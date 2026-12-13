@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.0.9",
-  "buildNumber": 9,
+  "centralVersion": "0.0.10",
+  "buildNumber": 10,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-13",
-  "title": "Atualização v0.0.9 Beta",
+  "title": "Atualização v0.0.10 Beta",
   "notes": [
-    "Conexões exatas por I.A. no Fênix Estética v0.0.4: ChatGPT (OpenAPI), Claude/Cursor (MCP /api/mcp), Gemini (Link Direto /api/v1/ler sem Bearer) e exportação 1-clique.",
-    "Servidor MCP oficial somente leitura no ar em https://u-gamma-five.vercel.app/api/mcp e rota /api/v1/ler para leitura direta."
+    "Removida a função de API / Conexões por I.A. do Fênix Estética (v0.0.5 Beta) e desativados os endpoints /api/v1 e /api/mcp.",
+    "Mantido o botão Sair do Fênix Estética para voltar à Fênix Central."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,15 +16,15 @@
     },
     {
       "path": "version.json",
-      "size": 6983
+      "size": 7179
     },
     {
-      "path": "assets/index-C1gXSjhH.js",
-      "size": 1074449
+      "path": "assets/index-Bip03Mtw.js",
+      "size": 1074744
     },
     {
-      "path": "assets/index-Viyyj_hY.css",
-      "size": 122878
+      "path": "assets/index-CrXemkk-.css",
+      "size": 122566
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -32,7 +32,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 316291
+      "size": 278303
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -49,10 +49,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.4",
+      "latestVersion": "0.0.5",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-13",
       "versions": [
+        {
+          "version": "0.0.5",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.5 Beta",
+          "notes": [
+            "Removida a função de API / Conexões por I.A. nas Configurações (endpoints desativados e interface simplificada).",
+            "Mantido o botão Sair do Fênix Estética para voltar à Fênix Central."
+          ]
+        },
         {
           "version": "0.0.4",
           "date": "13/12/2026",

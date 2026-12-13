@@ -102,7 +102,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.4
+        BETA v0.0.5
       </span>
     </div>
 
@@ -199,7 +199,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.4
+        BETA v0.0.5
       </span>
     </div>
   </header>
@@ -316,8 +316,6 @@
 <script>
 const NUVEM_URL = 'https://fenix-api.geniterapeuta12.workers.dev';
 const NUVEM_KEY = 'fenix-publica-2026';
-const PUBLIC_API_BASE = 'https://u-gamma-five.vercel.app/api/v1';
-const PUBLIC_MCP_URL = 'https://u-gamma-five.vercel.app/api/mcp';
 const SB = (window.supabase && NUVEM_URL && NUVEM_KEY) ? window.supabase.createClient(NUVEM_URL, NUVEM_KEY) : null;
 const REMOTE = !!SB;
 const SESSION_KEY = 'fenix_sessao';
@@ -329,7 +327,7 @@ let sidebarCollapsed = false;
 
 const DB = {
   cli: [], pkg: [], ses: [], pay: [], ag: [], fin: [], arq: [], doc: [],
-  alarm: [], iac: [], iam: [], form: [], resp: [], cat: [], kit: [], usu: [], msg: [], pub: [], iatok: [], ofertas: [], pastas: []
+  alarm: [], iac: [], iam: [], form: [], resp: [], cat: [], kit: [], usu: [], msg: [], pub: [], ofertas: [], pastas: []
 };
 
 const jsonArr = v => { if (Array.isArray(v)) return v; if (typeof v === 'string') { try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch {} } return []; };
@@ -347,23 +345,6 @@ const TABLES = {
   cat:  { table: 'catalogo_itens', fromDb: r => r, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, tipo: x.tipo || 'procedimento', nome: x.nome || '', descr: x.descr || '', preco: x.preco != null ? x.preco : null, ts: x.ts || Date.now() }) },
   kit:  { table: 'catalogo_kits', fromDb: r => ({ ...r, itens: jsonArr(r.itens) }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', descr: x.descr || '', preco: x.preco != null ? x.preco : null, itens: x.itens || [], ts: x.ts || Date.now() }) },
   usu:  { table: 'usuarios', fromDb: r => r, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', cargo: x.cargo || '', email: x.email || null, status: x.status || 'ativo', ts: x.ts || Date.now() }) },
-  iatok: {
-    table: 'ia_tokens',
-    fromDb: r => {
-      let es = [];
-      try {
-        const parsed = typeof r.escopos === 'string' ? JSON.parse(r.escopos || '{}') : (r.escopos || {});
-        if (Array.isArray(parsed)) es = parsed.map(String);
-        else if (parsed && typeof parsed === 'object') es = Object.keys(parsed).filter(k => Boolean(parsed[k]));
-      } catch { es = []; }
-      return { id: r.id, nome: r.nome || '', hash: r.hash || '', escopos: es, criadoEm: r.criado_em || '', expiraEm: r.expira_em || '', revogado: Number(r.revogado || 0), ultimoUso: r.ultimo_uso || '' };
-    },
-    toDb: x => {
-      const escMap = {};
-      (Array.isArray(x.escopos) ? x.escopos : []).forEach(s => { if (s) escMap[String(s)] = true; });
-      return { id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', hash: x.hash || '', escopos: JSON.stringify(escMap), criado_em: x.criadoEm || '', expira_em: x.expiraEm || '', revogado: Number(x.revogado || 0), ultimo_uso: x.ultimoUso || '' };
-    },
-  },
 };
 
 const CORE_TABLES = Object.keys(TABLES);
@@ -385,7 +366,6 @@ const state = {
   docSearch: '',
   plnPastaAtiva: null,
   cfgSub: 'main',
-  iaTab: 'chatgpt',
   search: '',
   relScope: 'clinica',
   relClientId: '',
@@ -455,7 +435,6 @@ const getDoc = () => DB.doc;
 const getArq = () => DB.arq;
 const getForm = () => DB.form;
 const getResp = () => DB.resp;
-const getIatok = () => DB.iatok || [];
 
 const cliById = id => getCli().find(c => c.id === id);
 const pkgById = id => getPkg().find(p => p.id === id);
@@ -2782,307 +2761,18 @@ function renderTermosFaqPage() {
   `;
 }
 
-function buildClinicSnapshotText() {
-  const clis = getCli();
-  const pkgs = getPkg();
-  const sess = getSes();
-  const pays = getPay();
-  const ags = getAg();
-  const fins = finRows();
-  const cats = getCat();
-  const kits = getKit();
-  const totIn = fins.filter(x => x.tipo === 'in').reduce((s, x) => s + (Number(x.valor) || 0), 0);
-  const totOut = fins.filter(x => x.tipo === 'out').reduce((s, x) => s + (Number(x.valor) || 0), 0);
-
-  const lines = [
-    'FÊNIX ESTÉTICA — CONTEXTO DA CLÍNICA (MODO SOMENTE LEITURA)',
-    `Clínica: ${currentKey || 'Minha Clínica'}`,
-    `Exportado em: ${new Date().toLocaleString('pt-BR')}`,
-    `Resumo: ${clis.length} clientes | ${pkgs.length} pacotes | ${sess.length} sessões | ${pays.length} pagamentos | ${ags.length} agendamentos | ${cats.length + kits.length} itens no catálogo`,
-    `Financeiro geral: Entradas ${fmtBRL(totIn)} | Saídas ${fmtBRL(totOut)} | Saldo ${fmtBRL(totIn - totOut)}`,
-    '',
-    `=== CLIENTES (${clis.length}) ===`,
-  ];
-  clis.forEach((c, idx) => {
-    const f = cliTotals(c.id);
-    lines.push(`${idx + 1}. ${c.nome || 'Sem nome'}${c.tel ? ' | Tel: ' + c.tel : ''}${c.email ? ' | E-mail: ' + c.email : ''} | Total: ${fmtBRL(f.total)} | Pago: ${fmtBRL(f.paid)} | Saldo: ${fmtBRL(f.saldo)}${c.obs ? ' | Obs: ' + c.obs : ''}`);
-  });
-  lines.push('', `=== PACOTES (${pkgs.length}) ===`);
-  pkgs.forEach((p, idx) => {
-    const c = cliById(p.clientId);
-    const done = pkgSes(p.id).filter(s => s.feita).length;
-    lines.push(`${idx + 1}. ${p.nome || 'Pacote'} | Cliente: ${c ? c.nome : '—'} | Sessões: ${done}/${p.sessoes || 0} | Valor: ${fmtBRL(p.valor)}`);
-  });
-  lines.push('', `=== AGENDA (${ags.length}) ===`);
-  ags.slice(0, 120).forEach((a, idx) => {
-    lines.push(`${idx + 1}. ${a.data || '—'} ${a.hora || ''} | ${a.cliente || 'Cliente'} | ${a.proc || 'Procedimento'}${a.obs ? ' | Obs: ' + a.obs : ''}`);
-  });
-  lines.push('', `=== FINANCEIRO (${fins.length}) ===`);
-  fins.slice(0, 150).forEach((r, idx) => {
-    lines.push(`${idx + 1}. [${r.tipo === 'out' ? 'SAÍDA' : 'ENTRADA'}] ${r.data || '—'} | ${r.desc || 'Lançamento'} | ${fmtBRL(r.valor)}${r.obs ? ' | Obs: ' + r.obs : ''}`);
-  });
-  lines.push('', `=== CATÁLOGO (${cats.length + kits.length}) ===`);
-  cats.forEach((it, idx) => {
-    lines.push(`${idx + 1}. [${it.tipo || 'item'}] ${it.nome || 'Item'} | ${it.preco != null ? fmtBRL(it.preco) : 'Sem preço'}${it.descr ? ' | ' + it.descr : ''}`);
-  });
-  kits.forEach((k, idx) => {
-    lines.push(`${cats.length + idx + 1}. [kit] ${k.nome || 'Kit'} | ${k.preco != null ? fmtBRL(k.preco) : 'Sem preço'}${k.descr ? ' | ' + k.descr : ''}`);
-  });
-  return lines.join('\n');
-}
-
-function renderIatokPage() {
-  const tokens = getIatok().slice().sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
-  const activeCount = tokens.filter(x => !x.revogado && !(x.expiraEm && Date.parse(x.expiraEm) < Date.now())).length;
-  const escLabels = { clientes: 'Clientes', agenda: 'Agenda', financeiro: 'Financeiro', catalogo: 'Catálogo' };
-  const apiUrl = PUBLIC_API_BASE;
-  const openApiUrl = `${PUBLIC_API_BASE}/openapi.json`;
-  const lerTemplateUrl = `${PUBLIC_API_BASE}/ler?api_key=SEU_TOKEN`;
-  const mcpTemplateUrl = `${PUBLIC_MCP_URL}?api_key=SEU_TOKEN`;
-  const tab = state.iaTab || 'chatgpt';
-
-  const tabsDef = [
-    ['chatgpt', 'ChatGPT'],
-    ['claude', 'Claude (MCP)'],
-    ['gemini', 'Gemini'],
-    ['rest', 'n8n / Make / API'],
-    ['offline', 'Qualquer I.A. (1 Clique)'],
-  ];
-
-  let tabPanelHtml = '';
-  if (tab === 'chatgpt') {
-    tabPanelHtml = `
-      <div class="space-y-3 text-xs">
-        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-          <strong>Por que não colar Bearer no chat comum:</strong> o chat padrão do ChatGPT bloqueia requisições com <code>Authorization: Bearer</code>. Use em <strong>Explorar GPTs &gt; Criar &gt; Configurar &gt; Ações</strong> (fora do chat comum o ChatGPT conecta direto e para sempre).
-        </div>
-        <ol class="list-decimal space-y-1.5 pl-4 text-zinc-600 dark:text-zinc-300">
-          <li>Clique em <strong>Gerar novo token</strong> acima e copie o token gerado.</li>
-          <li>No ChatGPT, crie um <strong>GPT da Clínica</strong> &gt; vá em <strong>Ações (Actions)</strong> &gt; <strong>Importar de URL</strong> e cole o link OpenAPI abaixo.</li>
-          <li>Em <strong>Autenticação</strong>, selecione <strong>Chave da API</strong> &gt; Tipo <strong>Bearer</strong> e cole seu token.</li>
-        </ol>
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all dark:border-zinc-800 dark:bg-zinc-950">
-          ${esc(openApiUrl)}
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="copyTextToClipboard('${openApiUrl}', 'Link OpenAPI copiado para o ChatGPT!')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-            <i data-lucide="file-json" class="h-3.5 w-3.5"></i><span>Copiar URL OpenAPI (ChatGPT)</span>
-          </button>
-          <button onclick="copyChatGptInstructions()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
-            <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>Copiar instruções do GPT</span>
-          </button>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'claude') {
-    tabPanelHtml = `
-      <div class="space-y-3 text-xs">
-        <p class="leading-relaxed text-zinc-600 dark:text-zinc-300">
-          Conecte o <strong>Claude</strong>, <strong>Antigravity</strong> ou <strong>Cursor</strong> diretamente ao nosso <strong>Servidor MCP Somente Leitura</strong>. Ele expõe 6 ferramentas nativas de consulta sem permitir nenhuma edição ou clique.
-        </p>
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all dark:border-zinc-800 dark:bg-zinc-950">
-          URL MCP: ${esc(mcpTemplateUrl)}
-        </div>
-        <div class="grid gap-1.5 font-mono text-[11px] sm:grid-cols-2">
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70">fenix_resumo_clinica</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70">fenix_listar_clientes</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70">fenix_listar_agenda</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70">fenix_listar_financeiro</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70">fenix_listar_catalogo</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70">fenix_ler_tudo</div>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="copyTextToClipboard('${PUBLIC_MCP_URL}', 'URL MCP copiada!')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-            <i data-lucide="plug" class="h-3.5 w-3.5"></i><span>Copiar URL MCP</span>
-          </button>
-          <button onclick="copyClaudeMcpJson()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
-            <i data-lucide="braces" class="h-3.5 w-3.5"></i><span>Copiar config mcpServers</span>
-          </button>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'gemini') {
-    tabPanelHtml = `
-      <div class="space-y-3 text-xs">
-        <p class="leading-relaxed text-zinc-600 dark:text-zinc-300">
-          O <strong>Google Gemini</strong> não aceita cabeçalho <code>Bearer</code> no chat comum. Por isso criamos o <strong>Link Direto de Leitura</strong> (sem <code>Bearer</code>) e a opção de baixar um arquivo <code>.txt</code> pronto para anexar em um <strong>Gem</strong> do Gemini.
-        </p>
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all dark:border-zinc-800 dark:bg-zinc-950">
-          ${esc(lerTemplateUrl)}
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="copyTextToClipboard('${lerTemplateUrl}', 'Modelo do Link Direto copiado! Troque SEU_TOKEN pelo token gerado.')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-            <i data-lucide="link" class="h-3.5 w-3.5"></i><span>Copiar Link Direto (/ler)</span>
-          </button>
-          <button onclick="downloadClinicContextTxt()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
-            <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar .txt para Gemini Gem</span>
-          </button>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'rest') {
-    tabPanelHtml = `
-      <div class="space-y-3 text-xs">
-        <p class="leading-relaxed text-zinc-600 dark:text-zinc-300">
-          Para <strong>n8n, Make, Zapier, Typebot ou sistemas próprios</strong>. Aceita <code>Authorization: Bearer SEU_TOKEN</code>, <code>X-API-Key: SEU_TOKEN</code> ou <code>?api_key=SEU_TOKEN</code>. Apenas requisições <code>GET</code> são aceitas.
-        </p>
-        <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all dark:border-zinc-800 dark:bg-zinc-950">
-          <span class="text-zinc-400">Base:</span> ${esc(apiUrl)}<br/>
-          <span class="text-zinc-400">OpenAPI:</span> ${esc(openApiUrl)}
-        </div>
-        <div class="grid gap-1.5 font-mono text-[11px] sm:grid-cols-2">
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70"><span class="font-semibold text-emerald-600 dark:text-emerald-400">GET</span> /resumo</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70"><span class="font-semibold text-emerald-600 dark:text-emerald-400">GET</span> /clientes?q=nome</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70"><span class="font-semibold text-emerald-600 dark:text-emerald-400">GET</span> /agenda?data=2026-12</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70"><span class="font-semibold text-emerald-600 dark:text-emerald-400">GET</span> /financeiro?tipo=in</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70"><span class="font-semibold text-emerald-600 dark:text-emerald-400">GET</span> /catalogo?q=acelera</div>
-          <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950/70"><span class="font-semibold text-emerald-600 dark:text-emerald-400">GET</span> /tudo</div>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="copyApiEndpoint()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-            <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>Copiar URL Base</span>
-          </button>
-          <button onclick="copyAiApiGuide()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
-            <i data-lucide="sparkles" class="h-3.5 w-3.5"></i><span>Copiar guia REST / cURL</span>
-          </button>
-        </div>
-      </div>
-    `;
-  } else {
-    tabPanelHtml = `
-      <div class="space-y-3 text-xs">
-        <p class="leading-relaxed text-zinc-600 dark:text-zinc-300">
-          Funciona em <strong>100% das I.A.s</strong> (mesmo contas gratuitas ou bloqueadas para internet): copia ou baixa agora um resumo completo e atualizado de todos os dados da clínica (sem senhas) para colar ou anexar direto no chat.
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="copyClinicContextForAi()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-            <i data-lucide="clipboard-copy" class="h-3.5 w-3.5"></i><span>Copiar Dados Completos para I.A.</span>
-          </button>
-          <button onclick="downloadClinicContextTxt()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
-            <i data-lucide="file-down" class="h-3.5 w-3.5"></i><span>Baixar Arquivo .txt da Clínica</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <button onclick="state.cfgSub='main';renderApp()" class="mb-2 inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-            <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Voltar para Configurações</span>
-          </button>
-          <h2 class="text-xl font-semibold">Conexões Exatas por I.A. (Somente Leitura)</h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Escolha sua I.A. abaixo para pegar a conexão certa — sem bloqueios de Bearer e sem permissão de clicar ou editar nada.</p>
-        </div>
-        <button onclick="openNewIatokModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-          <i data-lucide="key-round" class="h-3.5 w-3.5"></i><span>Gerar novo token</span>
-        </button>
-      </div>
-
-      <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-        <div class="flex items-start gap-3">
-          <i data-lucide="shield-check" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
-          <div class="space-y-1 text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
-            <p class="font-semibold text-emerald-800 dark:text-emerald-300">Modo 100% Somente Leitura (REST GET + MCP readOnlyHint + Link /ler)</p>
-            <p>A I.A. lê clientes, agenda, financeiro e catálogo em tempo real, mas <strong>não tem controle de cliques</strong> e qualquer tentativa de escrita retorna erro <code>405</code>.</p>
-          </div>
-        </div>
-      </div>
-
-      ${!CLINIC_ID ? `
-        <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-          <strong>Clínica em modo local:</strong> entre na conta da sua clínica na Nuvem Fênix (botão <strong>Entrar / Ligar Nuvem</strong> em Configurações) antes de gerar um token online, ou use a aba <strong>Qualquer I.A. (1 Clique)</strong>.
-        </div>
-      ` : ''}
-
-      <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="flex flex-wrap gap-1.5 border-b border-zinc-200 pb-3 dark:border-zinc-800">
-          ${tabsDef.map(([id, label]) => `
-            <button onclick="state.iaTab='${id}';renderApp()"
-              class="rounded-xl px-3 py-1.5 text-xs font-medium transition ${
-                tab === id
-                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                  : 'border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800'
-              }">
-              ${esc(label)}
-            </button>
-          `).join('')}
-        </div>
-        <div class="pt-4">
-          ${tabPanelHtml}
-        </div>
-      </div>
-
-      <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-semibold">Tokens gerados (${activeCount} ativo${activeCount === 1 ? '' : 's'} de ${tokens.length})</h3>
-            <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Por segurança, o token completo só aparece ao gerar; depois guardamos apenas a impressão digital SHA-256.</p>
-          </div>
-        </div>
-
-        <div class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
-          ${tokens.length ? tokens.map(t => {
-            const exp = t.expiraEm && Date.parse(t.expiraEm) < Date.now();
-            const statusHtml = t.revogado
-              ? '<span class="rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">Revogado</span>'
-              : (exp
-                ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Expirado</span>'
-                : '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ativo</span>');
-            const areas = (t.escopos || []).map(s => escLabels[s] || s).join(' · ') || 'Nenhuma';
-            return `
-              <div class="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <p class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">${esc(t.nome || 'Token I.A.')}</p>
-                    ${statusHtml}
-                  </div>
-                  <p class="mt-0.5 text-zinc-500 dark:text-zinc-400">Acesso: ${esc(areas)} · Criado em ${t.criadoEm ? fmtDate(t.criadoEm) : '—'}${t.expiraEm ? ' · Expira em ' + fmtDate(t.expiraEm) : ''}</p>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  ${!t.revogado ? `<button onclick="revokeIatok('${t.id}')" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">Revogar</button>` : ''}
-                  <button onclick="deleteIatok('${t.id}')" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40" title="Excluir registro"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
-                </div>
-              </div>
-            `;
-          }).join('') : '<p class="py-4 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhum token criado ainda. Clique em <strong>Gerar novo token</strong> acima.</p>'}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
 function renderConfig() {
   if (state.cfgSub === 'termos') return renderTermosFaqPage();
-  if (state.cfgSub === 'iatok') return renderIatokPage();
 
   const isDark = document.documentElement.classList.contains('dark');
   const usus = DB.usu || [];
   const totalBytes = getArq().reduce((s, x) => s + (Number(x.tamanho) || 0), 0);
   const mbStr = (totalBytes / (1024 * 1024)).toFixed(2) + ' MB';
-  const iaActiveCount = getIatok().filter(x => !x.revogado && !(x.expiraEm && Date.parse(x.expiraEm) < Date.now())).length;
 
   return `
     <div class="space-y-6">
-      <div><h2 class="text-xl font-semibold">Configurações & Sistema</h2><p class="text-xs text-zinc-500 dark:text-zinc-400">API I.A. (somente leitura), termos, privacidade, FAQ, aparência, nuvem e equipe.</p></div>
+      <div><h2 class="text-xl font-semibold">Configurações & Sistema</h2><p class="text-xs text-zinc-500 dark:text-zinc-400">Termos, privacidade, FAQ, aparência, nuvem, backup e equipe.</p></div>
       <div class="grid gap-4 sm:grid-cols-2">
-        <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-sm font-semibold">Conexões por I.A. (ChatGPT, Claude, Gemini & Outras)</h3>
-                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">${iaActiveCount} token${iaActiveCount === 1 ? '' : 's'} ativo${iaActiveCount === 1 ? '' : 's'}</span>
-              </div>
-              <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Conexões dedicadas e somente leitura: OpenAPI para ChatGPT, servidor MCP para Claude/Cursor, Link Direto sem Bearer para Gemini e cópia 1-clique para qualquer I.A.</p>
-            </div>
-            <button onclick="state.cfgSub='iatok';renderApp()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i><span>Configurar conexões de I.A.</span>
-            </button>
-          </div>
-        </div>
-
         <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-900/95">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -3137,7 +2827,7 @@ function renderConfig() {
           <div class="mt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             <p>Registros: <strong>${getCli().length}</strong> clientes · <strong>${getPkg().length}</strong> pacotes · <strong>${getAg().length}</strong> agendamentos</p>
             <p>Armazenamento de anexos: <strong>${mbStr}</strong> (${getArq().length} arquivos)</p>
-            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.4 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
+            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.5 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
           </div>
         </div>
       </div>
@@ -4704,323 +4394,6 @@ window.openTermosModal = () => {
       <p><strong>Fichas e Documentos:</strong> Os arquivos enviados nas fichas ficam vinculados diretamente a cada cliente e pacote. O Atestado de Comparecimento e Relatórios usam o modo de impressão limpa para geração de PDF.</p>
     </div>
   `);
-};
-
-window.copyTextToClipboard = async (text, okMsg = 'Copiado!') => {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      throw new Error('fallback');
-    }
-    alert(okMsg);
-  } catch {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      alert(okMsg);
-    } catch {
-      alert('Não foi possível copiar automaticamente. Selecione e copie manualmente.');
-    }
-  }
-};
-
-function sha256FallbackHex(ascii) {
-  const bytes = new TextEncoder().encode(ascii);
-  const K = [
-    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-  ];
-  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-  const l = bytes.length;
-  const paddedLen = Math.ceil((l + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(bytes);
-  padded[l] = 0x80;
-  const dv = new DataView(padded.buffer);
-  dv.setUint32(paddedLen - 8, Math.floor((l * 8) / 0x100000000), false);
-  dv.setUint32(paddedLen - 4, (l * 8) >>> 0, false);
-  const W = new Uint32Array(64);
-  const rr = (n, x) => (x >>> n) | (x << (32 - n));
-  for (let i = 0; i < paddedLen; i += 64) {
-    for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4, false);
-    for (let t = 16; t < 64; t++) {
-      const s0 = rr(7, W[t - 15]) ^ rr(18, W[t - 15]) ^ (W[t - 15] >>> 3);
-      const s1 = rr(17, W[t - 2]) ^ rr(19, W[t - 2]) ^ (W[t - 2] >>> 10);
-      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
-    }
-    let [a, b, c, d, e, f, g, h] = H;
-    for (let t = 0; t < 64; t++) {
-      const S1 = rr(6, e) ^ rr(11, e) ^ rr(25, e);
-      const ch = (e & f) ^ ((~e) & g);
-      const t1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
-      const S0 = rr(2, a) ^ rr(13, a) ^ rr(22, a);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-      const t2 = (S0 + maj) >>> 0;
-      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-    }
-    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
-    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
-  }
-  return H.map(v => v.toString(16).padStart(8, '0')).join('');
-}
-
-async function sha256Hex(str) {
-  try {
-    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
-      const hb = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-      return [...new Uint8Array(hb)].map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-  } catch {}
-  return sha256FallbackHex(str);
-}
-
-window.copyApiEndpoint = () => {
-  copyTextToClipboard(PUBLIC_API_BASE, 'URL base da API copiada!');
-};
-
-window.copyAiApiGuide = () => {
-  const guide = [
-    'API REST Somente Leitura — Fênix Estética',
-    `URL Base: ${PUBLIC_API_BASE}`,
-    `OpenAPI 3.1 (ChatGPT / n8n / Make): ${PUBLIC_API_BASE}/openapi.json`,
-    'Autenticação (escolha 1):',
-    '  - Cabeçalho: Authorization: Bearer SEU_TOKEN',
-    '  - Cabeçalho: X-API-Key: SEU_TOKEN',
-    '  - Query URL: ?api_key=SEU_TOKEN',
-    'Rotas GET disponíveis: /resumo, /clientes, /agenda, /financeiro, /catalogo, /tudo',
-    'Permissões: 100% somente leitura (POST/PUT/PATCH/DELETE retornam HTTP 405).',
-  ].join('\n');
-  copyTextToClipboard(guide, 'Instruções completas da API copiadas!');
-};
-
-window.openNewIatokModal = () => {
-  openModal('Gerar Token da API para I.A.', `
-    <form id="mIatokForm" class="space-y-3 text-xs">
-      ${!CLINIC_ID ? '<div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">Conecte sua clínica na Nuvem Fênix antes de criar um token da API.</div>' : ''}
-      <div>
-        <label class="mb-1 block font-medium">Nome do token *</label>
-        <input id="mIatokNome" required maxlength="60" placeholder="Ex.: ChatGPT da Clínica" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
-      </div>
-      <div class="space-y-1.5 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-        <p class="font-medium text-zinc-500">Áreas que a I.A. pode LER (nunca editar):</p>
-        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="clientes" checked class="rounded" /><span>Clientes (nomes, telefones, e-mails, observações)</span></label>
-        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="agenda" checked class="rounded" /><span>Agenda de atendimentos</span></label>
-        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="financeiro" checked class="rounded" /><span>Financeiro, caixa e lançamentos</span></label>
-        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="catalogo" checked class="rounded" /><span>Catálogo de procedimentos e produtos</span></label>
-      </div>
-      <div>
-        <label class="mb-1 block font-medium">Validade</label>
-        <select id="mIatokExp" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-          <option value="">Sem expiração</option>
-          <option value="30">Expira em 30 dias</option>
-          <option value="90">Expira em 90 dias</option>
-        </select>
-      </div>
-      <div id="mIatokErr" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"></div>
-      <button id="mIatokSubmit" type="submit" class="h-10 w-full rounded-xl bg-zinc-900 font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950">Gerar token somente leitura</button>
-    </form>
-  `);
-  $('mIatokForm').onsubmit = async e => {
-    e.preventDefault();
-    const nome = $('mIatokNome').value.trim();
-    const escopos = [...document.querySelectorAll('input[name="iatokScope"]:checked')].map(el => el.value);
-    const errEl = $('mIatokErr');
-    errEl.classList.add('hidden');
-    if (!REMOTE || !CLINIC_ID) {
-      errEl.textContent = 'Conecte sua clínica na Nuvem Fênix (Configurações > Entrar / Ligar Nuvem) para ativar tokens na API.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-    if (nome.length < 2) {
-      errEl.textContent = 'Informe um nome com pelo menos 2 caracteres.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-    if (!escopos.length) {
-      errEl.textContent = 'Selecione pelo menos uma área para leitura.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-    $('mIatokSubmit').disabled = true;
-    try {
-      const bytes = new Uint8Array(32);
-      if (window.crypto && window.crypto.getRandomValues) {
-        window.crypto.getRandomValues(bytes);
-      } else {
-        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-      }
-      let bin = '';
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      const rawToken = 'fkia_' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      const hash = await sha256Hex(rawToken);
-      const expDias = parseInt($('mIatokExp').value || '0', 10);
-      const item = {
-        id: uid(),
-        nome: nome.slice(0, 60),
-        hash,
-        escopos,
-        criadoEm: todayISO(),
-        expiraEm: expDias ? new Date(Date.now() + expDias * 864e5).toISOString().slice(0, 10) : '',
-        revogado: 0,
-        ultimoUso: '',
-      };
-
-      const q = await SB.from('ia_tokens').insert([TABLES.iatok.toDb(item)]);
-      if (q && q.error) {
-        throw new Error(q.error.message || 'Falha ao salvar o token na Nuvem Fênix.');
-      }
-
-      DB.iatok = [item, ...(DB.iatok || [])];
-      synced.iatok = JSON.parse(JSON.stringify(DB.iatok));
-      saveLocalCache();
-      setCloudBadge('ok', 'Nuvem sincronizada');
-      openIatokResultModal(rawToken);
-      renderApp();
-    } catch (err) {
-      errEl.textContent = err?.message || 'Erro ao gerar token.';
-      errEl.classList.remove('hidden');
-      $('mIatokSubmit').disabled = false;
-    }
-  };
-};
-
-window.copyChatGptInstructions = () => {
-  const txt = [
-    'GPT Personalizado — Fênix Estética (Somente Leitura)',
-    `1. URL OpenAPI (Actions > Importar de URL): ${PUBLIC_API_BASE}/openapi.json`,
-    '2. Autenticação: Chave da API (API Key) -> Tipo Bearer -> cole seu token fkia_...',
-    '3. Instruções sugeridas para o GPT: Você é o assistente de leitura da clínica Fênix Estética. Consulte os endpoints getClinicSummary, listClients, listSchedule, listFinancials e listCatalog para responder com exatidão.',
-  ].join('\n');
-  copyTextToClipboard(txt, 'Instruções para ChatGPT GPTs copiadas!');
-};
-
-window.copyClaudeMcpJson = () => {
-  const cfg = JSON.stringify({
-    mcpServers: {
-      'fenix-estetica': {
-        type: 'http',
-        url: `${PUBLIC_MCP_URL}?api_key=SEU_TOKEN`,
-      },
-    },
-  }, null, 2);
-  copyTextToClipboard(cfg, 'Configuração mcpServers copiada! Troque SEU_TOKEN pelo token gerado.');
-};
-
-window.copyClinicContextForAi = () => {
-  copyTextToClipboard(buildClinicSnapshotText(), 'Dados completos da clínica copiados! Agora dê Ctrl+V em qualquer I.A.');
-};
-
-window.downloadClinicContextTxt = () => {
-  try {
-    const txt = buildClinicSnapshotText();
-    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `clinica-fenix-${todayISO()}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } catch (err) {
-    alert('Não foi possível baixar o arquivo: ' + (err?.message || err));
-  }
-};
-
-window.openIatokResultModal = (rawToken) => {
-  window.__lastGeneratedIatok = rawToken;
-  const openApiUrl = `${PUBLIC_API_BASE}/openapi.json`;
-  const mcpFullUrl = `${PUBLIC_MCP_URL}?api_key=${rawToken}`;
-  const lerFullUrl = `${PUBLIC_API_BASE}/ler?api_key=${rawToken}`;
-  openModal('Token gerado — escolha sua I.A.', `
-    <div class="space-y-3 text-xs">
-      <p class="leading-relaxed text-zinc-600 dark:text-zinc-300">
-        Por segurança, este token é exibido <strong>apenas uma vez</strong>. Escolha abaixo o formato pronto para a sua I.A.:
-      </p>
-      <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">${esc(rawToken)}</div>
-      <div class="grid gap-2 sm:grid-cols-2">
-        <button type="button" onclick="copyTextToClipboard('OpenAPI: ${openApiUrl}\\nAuth: Bearer ' + window.__lastGeneratedIatok, 'Dados prontos para ChatGPT GPT Actions copiados!')" class="rounded-xl bg-zinc-900 px-3 py-2 font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Copiar p/ ChatGPT</button>
-        <button type="button" onclick="copyTextToClipboard('${mcpFullUrl}', 'URL MCP pronta para Claude/Cursor copiada!')" class="rounded-xl bg-zinc-900 px-3 py-2 font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Copiar p/ Claude MCP</button>
-        <button type="button" onclick="copyTextToClipboard('${lerFullUrl}', 'Link direto para Gemini copiado!')" class="rounded-xl border border-zinc-200 px-3 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Copiar Link p/ Gemini</button>
-        <button type="button" onclick="copyTextToClipboard(window.__lastGeneratedIatok, 'Token copiado!')" class="rounded-xl border border-zinc-200 px-3 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Copiar só o Token</button>
-      </div>
-      <button type="button" onclick="testIatokNow(window.__lastGeneratedIatok)" class="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
-        Testar conexões agora (REST + MCP + Link /ler)
-      </button>
-      <div id="iatokTestOut" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-950"></div>
-    </div>
-  `);
-};
-
-window.testIatokNow = async (rawToken) => {
-  const out = $('iatokTestOut');
-  if (!out) return;
-  out.textContent = 'Testando REST (/resumo), MCP (/api/mcp) e Link Direto (/ler)...';
-  out.classList.remove('hidden');
-  try {
-    const [rRest, rLer, rMcp] = await Promise.all([
-      fetch(`${PUBLIC_API_BASE}/resumo`, { headers: { Authorization: 'Bearer ' + rawToken } }),
-      fetch(`${PUBLIC_API_BASE}/ler?api_key=${encodeURIComponent(rawToken)}&formato=texto`),
-      fetch(PUBLIC_MCP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + rawToken },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'fenix_resumo_clinica', arguments: {} } }),
-      }),
-    ]);
-    const jRest = await rRest.json().catch(() => ({}));
-    const tLer = await rLer.text().catch(() => '');
-    const jMcp = await rMcp.json().catch(() => ({}));
-    const tot = jRest.totais || {};
-    const mcpOk = Boolean(jMcp?.result?.content?.[0]?.text);
-    out.textContent = [
-      `1) REST /resumo: HTTP ${rRest.status} ${jRest.ok ? 'OK' : 'ERRO'} (${tot.clientes ?? 0} clientes · ${tot.catalogo ?? 0} itens)`,
-      `2) Link Direto /ler (sem Bearer): HTTP ${rLer.status} ${rLer.ok && tLer.includes('FÊNIX ESTÉTICA') ? 'OK' : 'ERRO'}`,
-      `3) MCP /api/mcp (fenix_resumo_clinica): HTTP ${rMcp.status} ${mcpOk ? 'OK' : 'ERRO'}`,
-    ].join('\n');
-  } catch (err) {
-    out.textContent = 'Falha ao testar conexões: ' + (err?.message || err);
-  }
-};
-
-window.revokeIatok = async (id) => {
-  const it = (DB.iatok || []).find(x => x.id === id);
-  if (!it) return;
-  if (REMOTE && CLINIC_ID) {
-    const q = await SB.from('ia_tokens').update({ revogado: 1 }).eq('id', id);
-    if (q && q.error) {
-      alert('Erro ao revogar token na nuvem: ' + (q.error.message || q.error));
-      return;
-    }
-  }
-  it.revogado = 1;
-  synced.iatok = JSON.parse(JSON.stringify(DB.iatok));
-  saveLocalCache();
-  renderApp();
-};
-
-window.deleteIatok = async (id) => {
-  if (REMOTE && CLINIC_ID) {
-    const q = await SB.from('ia_tokens').delete().eq('id', id);
-    if (q && q.error) {
-      alert('Erro ao excluir token na nuvem: ' + (q.error.message || q.error));
-      return;
-    }
-  }
-  DB.iatok = (DB.iatok || []).filter(x => x.id !== id);
-  synced.iatok = JSON.parse(JSON.stringify(DB.iatok));
-  saveLocalCache();
-  renderApp();
 };
 
 (async function boot() {
