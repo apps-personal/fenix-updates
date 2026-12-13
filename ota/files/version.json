@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.0.5",
-  "buildNumber": 5,
+  "centralVersion": "0.0.6",
+  "buildNumber": 6,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-13",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,11 +8,23 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Atualização dentro da mesma janela sem abrir nova guia ou segundo aplicativo.",
-    "Tela de atualização exibindo o progresso real e todas as novidades que mudaram.",
-    "Atualização real automática no .exe e .apk salvando o pacote OTA localmente e encerrando ao concluir."
+    "Fênix Chat v0.0.4: botão explícito Baixar em arquivos e player inline para vídeos.",
+    "Fênix Chat v0.0.4: gravação e envio de áudio diretamente pelo microfone.",
+    "Fênix Chat v0.0.4: função Limpar conversa e criação de grupos com vários participantes.",
+    "Android e Windows preparados com permissão de microfone e download direto de arquivos."
   ],
   "centralVersions": [
+    {
+      "version": "0.0.6",
+      "date": "13/12/2026",
+      "title": "Atualização v0.0.6 Beta",
+      "notes": [
+        "Fênix Chat v0.0.4: botão explícito Baixar em arquivos e player inline para vídeos.",
+        "Fênix Chat v0.0.4: gravação e envio de áudio diretamente pelo microfone.",
+        "Fênix Chat v0.0.4: função Limpar conversa e criação de grupos com vários participantes.",
+        "Android e Windows preparados com permissão de microfone e download direto de arquivos."
+      ]
+    },
     {
       "version": "0.0.5",
       "date": "13/12/2026",
@@ -73,10 +85,19 @@
       ]
     },
     "fenix-chat": {
-      "latestVersion": "0.0.3",
+      "latestVersion": "0.0.4",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-13",
       "versions": [
+        {
+          "version": "0.0.4",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.4 Beta",
+          "notes": [
+            "Botão explícito Baixar em arquivos (não imagem/vídeo) e reprodução inline de vídeos.",
+            "Gravação e envio de áudio no chat, Limpar conversa e criação de grupos."
+          ]
+        },
         {
           "version": "0.0.3",
           "date": "13/12/2026",

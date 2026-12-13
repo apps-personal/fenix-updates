@@ -80,7 +80,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.3
+        BETA v0.0.4
       </span>
     </div>
 
@@ -119,7 +119,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
           <h1 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Fênix Chat</h1>
-          <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">v0.0.3</span>
+          <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">v0.0.4</span>
         </div>
         <p id="userEmailLabel" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">—</p>
       </div>
@@ -157,6 +157,15 @@
         </div>
         <div id="connectFeedback" class="mt-2 hidden rounded-lg border px-2.5 py-1.5 text-[11px]"></div>
       </form>
+
+      <!-- Criar grupo -->
+      <div class="border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
+        <button id="btnNewGroup" type="button"
+          class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+          <i data-lucide="users" class="h-3.5 w-3.5"></i>
+          <span>Criar grupo</span>
+        </button>
+      </div>
 
       <!-- Tabs -->
       <div class="grid grid-cols-3 gap-1 border-b border-zinc-200 p-1.5 dark:border-zinc-800">
@@ -209,11 +218,23 @@
               <p id="activePeerEmail" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">—</p>
             </div>
           </div>
-          <button id="btnRenameActive" type="button" title="Salvar contato com nome diferente"
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
-            <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
-            <span class="hidden sm:inline">Salvar nome</span>
-          </button>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button id="btnGroupInfo" type="button" title="Ver participantes do grupo"
+              class="hidden inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
+              <i data-lucide="users" class="h-3.5 w-3.5"></i>
+              <span class="hidden sm:inline">Participantes</span>
+            </button>
+            <button id="btnRenameActive" type="button" title="Salvar contato com nome diferente"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
+              <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+              <span class="hidden sm:inline">Salvar nome</span>
+            </button>
+            <button id="btnClearChat" type="button" title="Limpar conversa"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-red-50 hover:text-red-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-red-950/40 dark:hover:text-red-400">
+              <i data-lucide="eraser" class="h-3.5 w-3.5"></i>
+              <span class="hidden sm:inline">Limpar conversa</span>
+            </button>
+          </div>
         </div>
 
         <div id="messagesList" class="min-h-0 flex-1 overflow-y-auto p-4 space-y-2.5"></div>
@@ -239,9 +260,13 @@
 
         <form id="formMessage" class="flex shrink-0 items-center gap-2 border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
           <input id="fileInput" type="file" class="hidden" />
-          <button id="btnAttach" type="button" title="Enviar arquivo ou imagem"
+          <button id="btnAttach" type="button" title="Enviar arquivo, imagem ou vídeo"
             class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
             <i data-lucide="paperclip" class="h-4 w-4"></i>
+          </button>
+          <button id="btnRecordAudio" type="button" title="Gravar áudio"
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
+            <i data-lucide="mic" class="h-4 w-4"></i>
           </button>
           <input id="msgInput" type="text" autocomplete="off" placeholder="Digite uma mensagem..."
             class="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600" />
@@ -251,6 +276,27 @@
             <span class="hidden sm:inline">Enviar</span>
           </button>
         </form>
+
+        <!-- Audio Recording Bar -->
+        <div id="audioRecordingBar" class="hidden shrink-0 items-center justify-between gap-2 border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <span class="inline-block h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500"></span>
+            <span class="text-xs font-medium text-zinc-900 dark:text-zinc-100">Gravando áudio</span>
+            <span id="audioRecTimer" class="font-mono text-xs font-semibold text-red-600 dark:text-red-400">00:00</span>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <button id="btnCancelAudio" type="button"
+              class="inline-flex h-9 items-center gap-1 rounded-xl border border-zinc-200 px-3 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">
+              <i data-lucide="x" class="h-3.5 w-3.5"></i>
+              <span>Cancelar</span>
+            </button>
+            <button id="btnSendAudio" type="button"
+              class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
+              <i data-lucide="send" class="h-3.5 w-3.5"></i>
+              <span>Enviar áudio</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -399,6 +445,121 @@
   </div>
 </div>
 
+<!-- ================= CLEAR CHAT MODAL ================= -->
+<div id="clearChatModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+  <div class="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+    <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Limpar conversa?</h3>
+    <p class="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+      As mensagens anteriores serão removidas apenas da sua tela. Novas mensagens enviadas depois continuarão aparecendo normalmente.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <button id="btnCancelClearChat" type="button"
+        class="rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">
+        Cancelar
+      </button>
+      <button id="btnConfirmClearChat" type="button"
+        class="rounded-xl bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50">
+        Limpar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CREATE GROUP MODAL ================= -->
+<div id="createGroupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+  <div class="flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      <div class="flex items-center gap-2">
+        <i data-lucide="users" class="h-4 w-4 text-zinc-500 dark:text-zinc-400"></i>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Criar novo grupo</h3>
+      </div>
+      <button id="btnCloseCreateGroup" type="button" class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+
+    <form id="formCreateGroup" class="mt-4 flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pr-0.5">
+      <div class="flex items-center gap-3">
+        <div id="groupPhotoPreview" class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-200 bg-zinc-900 text-sm font-semibold text-white dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
+          <i data-lucide="users" class="h-5 w-5"></i>
+        </div>
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <p class="text-xs font-medium text-zinc-900 dark:text-zinc-100">Foto do grupo (opcional)</p>
+          <div class="flex flex-wrap gap-2">
+            <input id="groupPhotoInput" type="file" accept="image/*" class="hidden" />
+            <button id="btnChangeGroupPhoto" type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+              <i data-lucide="camera" class="h-3 w-3"></i>
+              <span>Escolher foto</span>
+            </button>
+            <button id="btnRemoveGroupPhoto" type="button"
+              class="hidden rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-medium text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+              Remover
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="groupNameInput" class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">Nome do grupo</label>
+        <input id="groupNameInput" type="text" required maxlength="80" placeholder="Ex.: Equipe Fênix Estética"
+          class="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">Adicionar participante por Gmail (opcional)</label>
+        <div class="mt-1 flex gap-2">
+          <input id="groupExtraEmailInput" type="email" placeholder="pessoa@gmail.com"
+            class="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600" />
+          <button id="btnAddGroupExtraEmail" type="button"
+            class="shrink-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+            Adicionar
+          </button>
+        </div>
+      </div>
+
+      <div class="flex min-h-0 flex-col">
+        <label class="mb-1.5 block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">Selecionar participantes</label>
+        <div id="groupMembersList" class="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-950"></div>
+      </div>
+
+      <div id="createGroupError" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"></div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnCancelCreateGroup" type="button"
+          class="rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">
+          Cancelar
+        </button>
+        <button id="btnConfirmCreateGroup" type="submit"
+          class="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
+          Criar grupo
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= GROUP INFO MODAL ================= -->
+<div id="groupInfoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+  <div class="flex max-h-[85vh] w-full max-w-sm flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <div id="groupInfoAvatar" class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">
+          <i data-lucide="users" class="h-4 w-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 id="groupInfoTitle" class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Grupo</h3>
+          <p id="groupInfoCount" class="text-[11px] text-zinc-500 dark:text-zinc-400">0 participantes</p>
+        </div>
+      </div>
+      <button id="btnCloseGroupInfo" type="button" class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+    <div id="groupInfoMembers" class="mt-3 flex-1 space-y-2 overflow-y-auto pr-0.5"></div>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
@@ -452,15 +613,25 @@ const state = {
   outgoingReqs: [],
   chats: [],
   contacts: {},
+  clearedChats: {},
   profiles: {},
   profileUnsubs: {},
   renameTargetEmail: null,
   activeChatId: null,
+  activeIsGroup: false,
   activePeerEmail: null,
   messages: [],
   pendingAttachment: null,
   pendingDeleteMsgId: null,
   settingsDraftPhoto: null,
+  groupDraftPhoto: null,
+  groupExtraEmails: [],
+  mediaRecorder: null,
+  audioStream: null,
+  audioChunks: [],
+  audioRecTimerId: null,
+  audioRecStart: 0,
+  audioCancelFlag: false,
   unsubs: [],
   unsubMsgs: null,
 };
@@ -492,6 +663,66 @@ function persistContacts() {
   try {
     localStorage.setItem(contactsStorageKey(), JSON.stringify(state.contacts));
   } catch {}
+}
+
+function clearedStorageKey() {
+  return 'fenix_chat_cleared_' + (state.user?.uid || 'guest');
+}
+
+function loadClearedChats() {
+  try {
+    state.clearedChats = JSON.parse(localStorage.getItem(clearedStorageKey()) || '{}') || {};
+  } catch {
+    state.clearedChats = {};
+  }
+}
+
+function persistClearedChats() {
+  try {
+    localStorage.setItem(clearedStorageKey(), JSON.stringify(state.clearedChats));
+  } catch {}
+}
+
+function downloadAttachment(dataUrl, fileName, mimeType) {
+  const safeName = fileName || 'arquivo';
+  const safeMime = mimeType || 'application/octet-stream';
+  if (!dataUrl) return;
+  if (window.fenixAndroid && typeof window.fenixAndroid.downloadBase64File === 'function') {
+    window.fenixAndroid.downloadBase64File(safeName, safeMime, dataUrl);
+    return;
+  }
+  const triggerDirect = (hrefUrl, shouldRevoke) => {
+    const a = document.createElement('a');
+    a.href = hrefUrl;
+    a.download = safeName;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (shouldRevoke) {
+      setTimeout(() => {
+        try { URL.revokeObjectURL(hrefUrl); } catch {}
+      }, 1500);
+    }
+  };
+  if (dataUrl.startsWith('data:')) {
+    try {
+      const parts = dataUrl.split(',');
+      const meta = parts[0] || '';
+      const b64 = parts[1] || '';
+      const mimeMatch = meta.match(/data:([^;]+);/i);
+      const finalMime = (mimeMatch && mimeMatch[1]) || safeMime;
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i += 1) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: finalMime });
+      const blobUrl = URL.createObjectURL(blob);
+      triggerDirect(blobUrl, true);
+      return;
+    } catch {}
+  }
+  triggerDirect(dataUrl, false);
 }
 
 function makeChatId(a, b) {
@@ -572,6 +803,20 @@ function subscribeProfile(email) {
           });
           if (changed) persistContacts();
         }
+        if (myProfile?.clearedChats && typeof myProfile.clearedChats === 'object') {
+          let clearedChanged = false;
+          Object.entries(myProfile.clearedChats).forEach(([cid, ts]) => {
+            const num = Number(ts || 0);
+            if (cid && num > Number(state.clearedChats[cid] || 0)) {
+              state.clearedChats[cid] = num;
+              clearedChanged = true;
+            }
+          });
+          if (clearedChanged) {
+            persistClearedChats();
+            if (state.activeChatId) renderMessages();
+          }
+        }
         updateHeaderUser();
       }
       updateActiveChatHeader();
@@ -589,15 +834,57 @@ function updateHeaderUser() {
   $('btnHeaderAvatar').innerHTML = renderAvatarHtml(myEmail, myName);
 }
 
+function getChatDisplay(chat) {
+  const myEmail = (state.user?.email || '').trim().toLowerCase();
+  if (chat?.isGroup) {
+    const participants = Array.isArray(chat.participants) ? chat.participants : [];
+    const title = chat.groupName || 'Grupo';
+    const count = participants.length;
+    const subtitle = `${count} ${count === 1 ? 'participante' : 'participantes'}`;
+    const avatarHtml = chat.groupPhotoDataUrl
+      ? `<img src="${esc(chat.groupPhotoDataUrl)}" alt="${esc(title)}" class="h-full w-full object-cover" />`
+      : '<i data-lucide="users" class="h-4 w-4"></i>';
+    return { isGroup: true, title, subtitle, avatarHtml, peerEmail: null };
+  }
+  const peerEmail = (chat?.participants || []).find((p) => p !== myEmail) || myEmail;
+  const fallbackName = (chat?.participantNames && chat.participantNames[peerEmail]) || peerEmail;
+  const title = getDisplayName(peerEmail, fallbackName);
+  return {
+    isGroup: false,
+    title,
+    subtitle: peerEmail,
+    avatarHtml: renderAvatarHtml(peerEmail, title),
+    peerEmail,
+  };
+}
+
 function updateActiveChatHeader() {
-  if (!state.activePeerEmail) return;
-  const peerEmail = state.activePeerEmail;
+  if (!state.activeChatId) return;
   const chat = state.chats.find((c) => c.id === state.activeChatId);
+  if (chat?.isGroup) {
+    state.activeIsGroup = true;
+    state.activePeerEmail = null;
+    const info = getChatDisplay(chat);
+    $('activeAvatar').innerHTML = info.avatarHtml;
+    $('activePeerName').textContent = info.title;
+    $('activePeerEmail').textContent = info.subtitle;
+    $('btnRenameActive').classList.add('hidden');
+    $('btnGroupInfo').classList.remove('hidden');
+    refreshIcons();
+    return;
+  }
+  state.activeIsGroup = false;
+  const peerEmail = state.activePeerEmail || (chat ? getChatDisplay(chat).peerEmail : '');
+  if (!peerEmail) return;
+  state.activePeerEmail = peerEmail;
   const fallback = chat?.participantNames?.[peerEmail] || peerEmail;
   const peerName = getDisplayName(peerEmail, fallback);
   $('activeAvatar').innerHTML = renderAvatarHtml(peerEmail, peerName);
   $('activePeerName').textContent = peerName;
   $('activePeerEmail').textContent = peerEmail;
+  $('btnGroupInfo').classList.add('hidden');
+  $('btnRenameActive').classList.remove('hidden');
+  refreshIcons();
 }
 
 function syncContactsFromChats() {
@@ -605,9 +892,11 @@ function syncContactsFromChats() {
   if (!myEmail) return;
   let changed = false;
   state.chats.forEach((chat) => {
-    const peerEmail = (chat.participants || []).find((p) => p !== myEmail);
+    const others = (chat.participants || []).filter((p) => p && p !== myEmail);
+    others.forEach((p) => subscribeProfile(p));
+    if (chat.isGroup) return;
+    const peerEmail = others[0];
     if (!peerEmail) return;
-    subscribeProfile(peerEmail);
     const defaultName = (chat.participantNames && chat.participantNames[peerEmail]) || peerEmail;
     if (!state.contacts[peerEmail]) {
       state.contacts[peerEmail] = { email: peerEmail, defaultName, customName: '' };
@@ -706,12 +995,17 @@ function renderList() {
   const container = $('listArea');
   if (state.leftTab === 'chats') {
     if (state.chats.length === 0) {
-      container.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhuma conversa ainda.<br>Envie um convite por Gmail acima.</div>';
+      container.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhuma conversa ainda.<br>Envie um convite por Gmail acima ou crie um grupo.</div>';
       return;
     }
     container.innerHTML = state.chats.map((chat) => {
-      const { peerEmail, peerName } = getPeerInfo(chat);
+      const info = getChatDisplay(chat);
       const active = chat.id === state.activeChatId;
+      const clearedAt = Number(state.clearedChats[chat.id] || 0);
+      const lastAtMs = chat.lastMessageAt?.toMillis?.() || 0;
+      const previewMsg = (clearedAt && (!lastAtMs || lastAtMs <= clearedAt))
+        ? 'Conversa limpa'
+        : (chat.lastMessage || info.subtitle);
       return `
         <button type="button" data-chat-id="${esc(chat.id)}" class="chat-row flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
           active
@@ -720,13 +1014,16 @@ function renderList() {
         }">
           <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ${
             active ? 'bg-white/15 text-white dark:bg-zinc-900/15 dark:text-zinc-950' : 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200'
-          }">${renderAvatarHtml(peerEmail, peerName)}</div>
+          }">${info.avatarHtml}</div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <p class="truncate text-xs font-semibold">${esc(peerName)}</p>
+              <div class="flex min-w-0 items-center gap-1.5">
+                ${info.isGroup ? '<i data-lucide="users" class="h-3 w-3 shrink-0 opacity-75"></i>' : ''}
+                <p class="truncate text-xs font-semibold">${esc(info.title)}</p>
+              </div>
               <span class="shrink-0 text-[10px] opacity-70">${esc(formatTime(chat.lastMessageAt))}</span>
             </div>
-            <p class="mt-0.5 truncate text-[11px] opacity-75">${esc(chat.lastMessage || peerEmail)}</p>
+            <p class="mt-0.5 truncate text-[11px] opacity-75">${esc(previewMsg)}</p>
           </div>
         </button>
       `;
@@ -734,6 +1031,7 @@ function renderList() {
     container.querySelectorAll('.chat-row').forEach((btn) => {
       btn.addEventListener('click', () => openChat(btn.dataset.chatId));
     });
+    refreshIcons();
   } else if (state.leftTab === 'contacts') {
     const contactList = Object.values(state.contacts).sort((a, b) =>
       getDisplayName(a.email, a.defaultName).localeCompare(getDisplayName(b.email, b.defaultName), 'pt-BR')
@@ -853,16 +1151,24 @@ function renderList() {
 }
 
 function openChat(chatId, fallbackPeerEmail) {
+  stopAudioRecording(false);
   state.activeChatId = chatId;
   const chat = state.chats.find((c) => c.id === chatId);
-  let peerEmail = fallbackPeerEmail ? fallbackPeerEmail.trim().toLowerCase() : '';
-  if (chat) {
-    const info = getPeerInfo(chat);
-    peerEmail = info.peerEmail;
+  if (chat?.isGroup) {
+    state.activeIsGroup = true;
+    state.activePeerEmail = null;
+    (chat.participants || []).forEach((p) => { if (p) subscribeProfile(p); });
+  } else {
+    state.activeIsGroup = false;
+    let peerEmail = fallbackPeerEmail ? fallbackPeerEmail.trim().toLowerCase() : '';
+    if (chat) {
+      const info = getPeerInfo(chat);
+      peerEmail = info.peerEmail;
+    }
+    if (!peerEmail) return;
+    state.activePeerEmail = peerEmail;
+    subscribeProfile(peerEmail);
   }
-  if (!peerEmail) return;
-  state.activePeerEmail = peerEmail;
-  subscribeProfile(peerEmail);
 
   updateActiveChatHeader();
   $('chatEmpty').classList.add('hidden');
@@ -893,9 +1199,12 @@ function openChat(chatId, fallbackPeerEmail) {
   }, 80);
 }
 
-function renderAttachmentHtml(att, mine) {
+function renderAttachmentHtml(att, mine, msgId) {
   if (!att || !att.dataUrl) return '';
-  const isImage = String(att.type || '').startsWith('image/');
+  const mime = String(att.type || '').toLowerCase();
+  const isImage = mime.startsWith('image/');
+  const isVideo = mime.startsWith('video/');
+  const isAudio = mime.startsWith('audio/');
   if (isImage) {
     return `
       <div class="mb-1.5 overflow-hidden rounded-xl border ${mine ? 'border-white/15 dark:border-zinc-900/15' : 'border-zinc-200 dark:border-zinc-700'}">
@@ -905,32 +1214,84 @@ function renderAttachmentHtml(att, mine) {
       </div>
     `;
   }
-  return `
-    <a href="${esc(att.dataUrl)}" download="${esc(att.name || 'arquivo')}"
-      class="mb-1.5 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
-        mine
-          ? 'border-white/20 bg-white/10 text-white hover:bg-white/15 dark:border-zinc-900/20 dark:bg-zinc-900/10 dark:text-zinc-950 dark:hover:bg-zinc-900/15'
-          : 'border-zinc-200 bg-zinc-50 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100 dark:hover:bg-zinc-800'
-      }">
-      <i data-lucide="file-down" class="h-4 w-4 shrink-0"></i>
-      <div class="min-w-0 flex-1">
-        <p class="truncate text-xs font-medium">${esc(att.name || 'Arquivo')}</p>
-        <p class="text-[10px] opacity-70">${esc(formatBytes(att.size))}</p>
+  if (isVideo) {
+    return `
+      <div class="mb-1.5 overflow-hidden rounded-xl border ${mine ? 'border-white/15 dark:border-zinc-900/15' : 'border-zinc-200 dark:border-zinc-700'}">
+        <video controls playsinline preload="metadata" src="${esc(att.dataUrl)}" class="max-h-60 w-full rounded-xl bg-black"></video>
       </div>
-    </a>
+    `;
+  }
+  if (isAudio) {
+    return `
+      <div class="mb-1.5 flex flex-col gap-1 rounded-xl border px-3 py-2 ${
+        mine
+          ? 'border-white/20 bg-white/10 text-white dark:border-zinc-900/20 dark:bg-zinc-900/10 dark:text-zinc-950'
+          : 'border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100'
+      }">
+        <div class="flex items-center gap-2">
+          <i data-lucide="mic" class="h-4 w-4 shrink-0 opacity-80"></i>
+          <audio controls preload="metadata" src="${esc(att.dataUrl)}" class="h-9 w-56 max-w-full"></audio>
+        </div>
+        <p class="truncate text-[10px] opacity-70">${esc(att.name || 'Áudio')} · ${esc(formatBytes(att.size))}</p>
+      </div>
+    `;
+  }
+  return `
+    <div class="mb-1.5 flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 ${
+      mine
+        ? 'border-white/20 bg-white/10 text-white dark:border-zinc-900/20 dark:bg-zinc-900/10 dark:text-zinc-950'
+        : 'border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100'
+    }">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+          mine ? 'bg-white/15 dark:bg-zinc-900/15' : 'bg-zinc-200/70 dark:bg-zinc-700/70'
+        }">
+          <i data-lucide="file-text" class="h-4 w-4"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="truncate text-xs font-medium">${esc(att.name || 'Arquivo')}</p>
+          <p class="text-[10px] opacity-70">${esc(formatBytes(att.size))}</p>
+        </div>
+      </div>
+      <button type="button" data-msg-id="${esc(msgId)}"
+        class="btn-download-file inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+          mine
+            ? 'bg-white text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800'
+            : 'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200'
+        }">
+        <i data-lucide="download" class="h-3.5 w-3.5"></i>
+        <span>Baixar</span>
+      </button>
+    </div>
   `;
 }
 
 function renderMessages() {
   const myEmail = (state.user?.email || '').trim().toLowerCase();
   const list = $('messagesList');
-  if (state.messages.length === 0) {
-    list.innerHTML = '<div class="py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhuma mensagem ainda. Diga olá!</div>';
+  const clearedAt = Number(state.clearedChats[state.activeChatId] || 0);
+  const activeChat = state.chats.find((c) => c.id === state.activeChatId);
+  const isGroup = Boolean(activeChat?.isGroup || state.activeIsGroup);
+  const visibleMessages = clearedAt
+    ? state.messages.filter((m) => {
+        const ms = m.createdAt?.toMillis?.();
+        if (!ms) return true;
+        return ms > clearedAt;
+      })
+    : state.messages;
+
+  if (visibleMessages.length === 0) {
+    list.innerHTML = `<div class="py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">${
+      clearedAt ? 'Conversa limpa. Novas mensagens aparecerão aqui.' : 'Nenhuma mensagem ainda. Diga olá!'
+    }</div>`;
     return;
   }
-  list.innerHTML = state.messages.map((m) => {
-    const mine = (m.senderEmail || '').toLowerCase() === myEmail;
+  const placeholderTexts = new Set(['🎤 Áudio', '🎬 Vídeo', '📷 Imagem']);
+  list.innerHTML = visibleMessages.map((m) => {
+    const senderEmail = (m.senderEmail || '').toLowerCase();
+    const mine = senderEmail === myEmail;
     const isDeleted = Boolean(m.deleted);
+    const senderLabel = isGroup && !mine ? getDisplayName(senderEmail, m.senderName || senderEmail) : '';
     if (isDeleted) {
       return `
         <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
@@ -939,6 +1300,7 @@ function renderMessages() {
               ? 'border-zinc-700 bg-zinc-800/70 text-zinc-300 dark:border-zinc-300 dark:bg-zinc-200/80 dark:text-zinc-600'
               : 'border-zinc-200 bg-zinc-100 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400'
           }">
+            ${senderLabel ? `<p class="mb-0.5 text-[10px] font-semibold not-italic opacity-75">${esc(senderLabel)}</p>` : ''}
             <div class="flex items-center gap-1.5">
               <i data-lucide="ban" class="h-3.5 w-3.5 shrink-0 opacity-75"></i>
               <span>Mensagem apagada</span>
@@ -948,8 +1310,8 @@ function renderMessages() {
         </div>
       `;
     }
-    const attHtml = renderAttachmentHtml(m.attachment, mine);
-    const showText = m.text && !(m.attachment && m.text.startsWith('📎 '));
+    const attHtml = renderAttachmentHtml(m.attachment, mine, m.id);
+    const showText = m.text && !(m.attachment && (m.text.startsWith('📎 ') || placeholderTexts.has(m.text)));
     return `
       <div class="group flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'}">
         ${mine ? `
@@ -963,6 +1325,7 @@ function renderMessages() {
             ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
             : 'border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100'
         }">
+          ${senderLabel ? `<p class="mb-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">${esc(senderLabel)}</p>` : ''}
           ${attHtml}
           ${showText ? `<p class="whitespace-pre-wrap break-words text-[13px] leading-relaxed">${esc(m.text)}</p>` : ''}
           <p class="mt-1 text-right text-[10px] opacity-60">${esc(formatTime(m.createdAt))}</p>
@@ -982,6 +1345,14 @@ function renderMessages() {
       $('imageViewerModal').classList.remove('hidden');
       $('imageViewerModal').classList.add('flex');
       refreshIcons();
+    });
+  });
+  list.querySelectorAll('.btn-download-file').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msg = state.messages.find((x) => x.id === btn.dataset.msgId);
+      if (msg?.attachment?.dataUrl) {
+        downloadAttachment(msg.attachment.dataUrl, msg.attachment.name, msg.attachment.type);
+      }
     });
   });
 
@@ -1086,6 +1457,7 @@ async function cancelRequest(reqId) {
 function enterApp(user) {
   state.user = user;
   loadContacts();
+  loadClearedChats();
   const myEmail = (user.email || '').trim().toLowerCase();
   subscribeProfile(myEmail);
   updateHeaderUser();
@@ -1142,6 +1514,7 @@ function enterApp(user) {
 }
 
 function showNoAuth() {
+  stopAudioRecording(false);
   state.user = null;
   clearSubscriptions();
   $('appScreen').classList.add('hidden');
@@ -1212,8 +1585,13 @@ function setPendingAttachment(att) {
   }
   $('attachmentName').textContent = att.name;
   $('attachmentSize').textContent = formatBytes(att.size);
-  if (String(att.type || '').startsWith('image/')) {
+  const mime = String(att.type || '').toLowerCase();
+  if (mime.startsWith('image/')) {
     $('attachmentThumb').innerHTML = `<img src="${esc(att.dataUrl)}" alt="Anexo" class="h-full w-full object-cover" />`;
+  } else if (mime.startsWith('video/')) {
+    $('attachmentThumb').innerHTML = '<i data-lucide="video" class="h-4 w-4"></i>';
+  } else if (mime.startsWith('audio/')) {
+    $('attachmentThumb').innerHTML = '<i data-lucide="mic" class="h-4 w-4"></i>';
   } else {
     $('attachmentThumb').innerHTML = '<i data-lucide="file" class="h-4 w-4"></i>';
   }
@@ -1441,6 +1819,402 @@ $('btnCloseImageViewer').addEventListener('click', () => {
   $('imageViewerModal').classList.add('hidden');
   $('imageViewerModal').classList.remove('flex');
 });
+$('viewerDownload').addEventListener('click', (e) => {
+  if (window.fenixAndroid && typeof window.fenixAndroid.downloadBase64File === 'function') {
+    e.preventDefault();
+    downloadAttachment($('viewerDownload').href, $('viewerDownload').download || 'imagem.jpg', 'image/jpeg');
+  }
+});
+
+// ================= CLEAR CHAT =================
+function openClearChatModal() {
+  if (!state.activeChatId) return;
+  $('clearChatModal').classList.remove('hidden');
+  $('clearChatModal').classList.add('flex');
+}
+
+function closeClearChatModal() {
+  $('clearChatModal').classList.add('hidden');
+  $('clearChatModal').classList.remove('flex');
+}
+
+async function confirmClearChat() {
+  const chatId = state.activeChatId;
+  if (!chatId || !state.user) return;
+  $('btnConfirmClearChat').disabled = true;
+  try {
+    state.clearedChats[chatId] = Date.now();
+    persistClearedChats();
+    closeClearChatModal();
+    renderMessages();
+    renderList();
+    const myEmail = state.user.email.trim().toLowerCase();
+    setDoc(doc(db, 'chatProfiles', myEmail), {
+      uid: state.user.uid,
+      email: myEmail,
+      clearedChats: state.clearedChats,
+      updatedAt: serverTimestamp(),
+    }, { merge: true }).catch(() => {});
+  } finally {
+    $('btnConfirmClearChat').disabled = false;
+  }
+}
+
+$('btnClearChat').addEventListener('click', openClearChatModal);
+$('btnCancelClearChat').addEventListener('click', closeClearChatModal);
+$('btnConfirmClearChat').addEventListener('click', confirmClearChat);
+
+// ================= CREATE GROUP & GROUP INFO =================
+function updateCreateGroupAvatar() {
+  if (state.groupDraftPhoto) {
+    $('groupPhotoPreview').innerHTML = `<img src="${esc(state.groupDraftPhoto)}" alt="Grupo" class="h-full w-full object-cover" />`;
+    $('btnRemoveGroupPhoto').classList.remove('hidden');
+  } else {
+    $('groupPhotoPreview').innerHTML = '<i data-lucide="users" class="h-5 w-5"></i>';
+    $('btnRemoveGroupPhoto').classList.add('hidden');
+    refreshIcons();
+  }
+}
+
+function renderGroupMemberChoices(preserveChecked) {
+  const listEl = $('groupMembersList');
+  const prevChecked = new Set();
+  if (preserveChecked) {
+    listEl.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => prevChecked.add(cb.value));
+  }
+  const myEmail = (state.user?.email || '').trim().toLowerCase();
+  const candidates = new Map();
+  Object.values(state.contacts).forEach((c) => {
+    const email = (c.email || '').trim().toLowerCase();
+    if (email && email !== myEmail) {
+      candidates.set(email, getDisplayName(email, c.defaultName));
+    }
+  });
+  state.groupExtraEmails.forEach((email) => {
+    if (email && email !== myEmail && !candidates.has(email)) {
+      candidates.set(email, getDisplayName(email, email));
+    }
+  });
+
+  if (candidates.size === 0) {
+    listEl.innerHTML = '<p class="p-2 text-center text-[11px] text-zinc-500 dark:text-zinc-400">Nenhum contato salvo. Adicione participantes digitando o Gmail acima.</p>';
+    return;
+  }
+
+  listEl.innerHTML = Array.from(candidates.entries())
+    .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+    .map(([email, name]) => {
+      const isExtraNewlyAdded = state.groupExtraEmails.includes(email);
+      const checked = prevChecked.has(email) || (!preserveChecked && isExtraNewlyAdded);
+      return `
+        <label class="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-transparent px-2 py-1.5 hover:bg-white dark:hover:bg-zinc-900">
+          <div class="flex min-w-0 items-center gap-2">
+            <div class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-[10px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+              ${renderAvatarHtml(email, name)}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">${esc(name)}</p>
+              <p class="truncate text-[10px] text-zinc-500 dark:text-zinc-400">${esc(email)}</p>
+            </div>
+          </div>
+          <input type="checkbox" value="${esc(email)}" ${checked ? 'checked' : ''} class="h-4 w-4 shrink-0 rounded accent-zinc-900 dark:accent-zinc-100" />
+        </label>
+      `;
+    }).join('');
+}
+
+function openCreateGroupModal() {
+  if (!state.user) return;
+  state.groupDraftPhoto = null;
+  state.groupExtraEmails = [];
+  $('groupNameInput').value = '';
+  $('groupExtraEmailInput').value = '';
+  $('createGroupError').classList.add('hidden');
+  updateCreateGroupAvatar();
+  renderGroupMemberChoices(false);
+  $('createGroupModal').classList.remove('hidden');
+  $('createGroupModal').classList.add('flex');
+  refreshIcons();
+  setTimeout(() => $('groupNameInput').focus(), 50);
+}
+
+function closeCreateGroupModal() {
+  $('createGroupModal').classList.add('hidden');
+  $('createGroupModal').classList.remove('flex');
+}
+
+$('btnNewGroup').addEventListener('click', openCreateGroupModal);
+$('btnCloseCreateGroup').addEventListener('click', closeCreateGroupModal);
+$('btnCancelCreateGroup').addEventListener('click', closeCreateGroupModal);
+
+$('btnChangeGroupPhoto').addEventListener('click', () => $('groupPhotoInput').click());
+$('btnRemoveGroupPhoto').addEventListener('click', () => {
+  state.groupDraftPhoto = null;
+  updateCreateGroupAvatar();
+});
+$('groupPhotoInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    state.groupDraftPhoto = await compressImageToDataUrl(file, 256, 0.8, 220000);
+    updateCreateGroupAvatar();
+  } catch (err) {
+    $('createGroupError').textContent = err?.message || 'Erro ao processar foto do grupo.';
+    $('createGroupError').classList.remove('hidden');
+  }
+});
+
+$('btnAddGroupExtraEmail').addEventListener('click', () => {
+  const raw = $('groupExtraEmailInput').value.trim().toLowerCase();
+  const myEmail = (state.user?.email || '').trim().toLowerCase();
+  $('createGroupError').classList.add('hidden');
+  if (!raw || !raw.includes('@')) {
+    $('createGroupError').textContent = 'Informe um Gmail válido para adicionar ao grupo.';
+    $('createGroupError').classList.remove('hidden');
+    return;
+  }
+  if (raw === myEmail) {
+    $('createGroupError').textContent = 'Você já é incluído automaticamente no grupo.';
+    $('createGroupError').classList.remove('hidden');
+    return;
+  }
+  if (!state.groupExtraEmails.includes(raw)) {
+    state.groupExtraEmails.push(raw);
+  }
+  $('groupExtraEmailInput').value = '';
+  renderGroupMemberChoices(true);
+  const cb = Array.from($('groupMembersList').querySelectorAll('input[type="checkbox"]')).find((el) => el.value === raw);
+  if (cb) cb.checked = true;
+});
+
+$('formCreateGroup').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.user) return;
+  const groupName = $('groupNameInput').value.trim();
+  const errEl = $('createGroupError');
+  errEl.classList.add('hidden');
+  if (!groupName) {
+    errEl.textContent = 'Informe o nome do grupo.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  const selected = Array.from($('groupMembersList').querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+  const myEmail = state.user.email.trim().toLowerCase();
+  const participants = Array.from(new Set([myEmail, ...selected])).sort();
+  if (participants.length < 2) {
+    errEl.textContent = 'Selecione pelo menos 1 participante para criar o grupo.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (participants.length > 50) {
+    errEl.textContent = 'O grupo pode ter no máximo 50 participantes.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  $('btnConfirmCreateGroup').disabled = true;
+  try {
+    const participantNames = {};
+    participants.forEach((p) => {
+      participantNames[p] = p === myEmail
+        ? (state.profiles[myEmail]?.displayName || state.user.displayName || myEmail)
+        : getDisplayName(p, p);
+    });
+    const chatId = 'group_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    await setDoc(doc(db, 'chats', chatId), {
+      isGroup: true,
+      groupName,
+      groupPhotoDataUrl: state.groupDraftPhoto || null,
+      participants,
+      participantNames,
+      createdBy: myEmail,
+      lastMessage: 'Grupo criado',
+      lastMessageAt: serverTimestamp(),
+    });
+    closeCreateGroupModal();
+    setLeftTab('chats');
+    openChat(chatId);
+  } catch (err) {
+    errEl.textContent = err?.message || 'Erro ao criar grupo.';
+    errEl.classList.remove('hidden');
+  } finally {
+    $('btnConfirmCreateGroup').disabled = false;
+  }
+});
+
+function openGroupInfoModal() {
+  const chat = state.chats.find((c) => c.id === state.activeChatId);
+  if (!chat?.isGroup) return;
+  const info = getChatDisplay(chat);
+  $('groupInfoAvatar').innerHTML = info.avatarHtml;
+  $('groupInfoTitle').textContent = info.title;
+  $('groupInfoCount').textContent = info.subtitle;
+  const myEmail = (state.user?.email || '').trim().toLowerCase();
+  const members = Array.isArray(chat.participants) ? chat.participants : [];
+  $('groupInfoMembers').innerHTML = members.map((email) => {
+    const norm = String(email || '').trim().toLowerCase();
+    const fallback = (chat.participantNames && chat.participantNames[norm]) || norm;
+    const name = getDisplayName(norm, fallback);
+    const badge = norm === myEmail ? 'Você' : (norm === chat.createdBy ? 'Criador' : '');
+    return `
+      <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+            ${renderAvatarHtml(norm, name)}
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">${esc(name)}</p>
+            <p class="truncate text-[10px] text-zinc-500 dark:text-zinc-400">${esc(norm)}</p>
+          </div>
+        </div>
+        ${badge ? `<span class="shrink-0 rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">${esc(badge)}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+  $('groupInfoModal').classList.remove('hidden');
+  $('groupInfoModal').classList.add('flex');
+  refreshIcons();
+}
+
+$('btnGroupInfo').addEventListener('click', openGroupInfoModal);
+$('btnCloseGroupInfo').addEventListener('click', () => {
+  $('groupInfoModal').classList.add('hidden');
+  $('groupInfoModal').classList.remove('flex');
+});
+
+// ================= AUDIO RECORDING =================
+function formatRecTimer(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function cleanupAudioStreams() {
+  if (state.audioRecTimerId) {
+    clearInterval(state.audioRecTimerId);
+    state.audioRecTimerId = null;
+  }
+  if (state.audioStream) {
+    try { state.audioStream.getTracks().forEach((t) => t.stop()); } catch {}
+    state.audioStream = null;
+  }
+  state.mediaRecorder = null;
+  state.audioChunks = [];
+  $('audioRecordingBar').classList.add('hidden');
+  $('audioRecordingBar').classList.remove('flex');
+  $('formMessage').classList.remove('hidden');
+  $('formMessage').classList.add('flex');
+}
+
+function stopAudioRecording(shouldSend) {
+  if (!state.mediaRecorder) {
+    cleanupAudioStreams();
+    return;
+  }
+  state.audioCancelFlag = !shouldSend;
+  try {
+    if (state.mediaRecorder.state !== 'inactive') {
+      state.mediaRecorder.stop();
+    } else {
+      cleanupAudioStreams();
+    }
+  } catch {
+    cleanupAudioStreams();
+  }
+}
+
+async function startAudioRecording() {
+  if (!state.user || !state.activeChatId || state.mediaRecorder) return;
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof window.MediaRecorder === 'undefined') {
+    showChatError('Seu dispositivo ou navegador não suporta gravação de áudio.');
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    state.audioStream = stream;
+    state.audioChunks = [];
+    state.audioCancelFlag = false;
+
+    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const supportedMime = mimeCandidates.find((m) => {
+      try { return MediaRecorder.isTypeSupported(m); } catch { return false; }
+    });
+    const recOpts = { audioBitsPerSecond: 32000 };
+    if (supportedMime) recOpts.mimeType = supportedMime;
+
+    let recorder;
+    try {
+      recorder = new MediaRecorder(stream, recOpts);
+    } catch {
+      recorder = new MediaRecorder(stream);
+    }
+    state.mediaRecorder = recorder;
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) state.audioChunks.push(ev.data);
+    };
+
+    recorder.onstop = async () => {
+      const shouldSend = !state.audioCancelFlag;
+      const chunks = state.audioChunks.slice();
+      const recMime = recorder.mimeType || supportedMime || 'audio/webm';
+      cleanupAudioStreams();
+
+      if (!shouldSend || chunks.length === 0) return;
+      const blob = new Blob(chunks, { type: recMime });
+      if (blob.size > 650 * 1024) {
+        showChatError('Áudio ficou acima de 650 KB. Tente gravar um áudio um pouco mais curto.');
+        return;
+      }
+      try {
+        const dataUrl = await readFileAsDataUrl(blob);
+        if (dataUrl.length > 940000) {
+          showChatError('Áudio excedeu o limite permitido para envio.');
+          return;
+        }
+        const ext = recMime.includes('mp4') ? 'm4a' : (recMime.includes('ogg') ? 'ogg' : 'webm');
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        await sendChatMessage('', {
+          name: `audio-${stamp}.${ext}`,
+          type: recMime.split(';')[0] || 'audio/webm',
+          size: blob.size,
+          dataUrl,
+        });
+      } catch (err) {
+        showChatError(err?.message || 'Erro ao enviar áudio gravado.');
+      }
+    };
+
+    $('formMessage').classList.add('hidden');
+    $('formMessage').classList.remove('flex');
+    $('audioRecordingBar').classList.remove('hidden');
+    $('audioRecordingBar').classList.add('flex');
+    $('audioRecTimer').textContent = '00:00';
+    refreshIcons();
+
+    state.audioRecStart = Date.now();
+    state.audioRecTimerId = setInterval(() => {
+      const elapsed = Date.now() - state.audioRecStart;
+      $('audioRecTimer').textContent = formatRecTimer(elapsed);
+      if (elapsed >= 120000) {
+        stopAudioRecording(true);
+      }
+    }, 250);
+
+    recorder.start(250);
+  } catch (err) {
+    cleanupAudioStreams();
+    showChatError(err?.name === 'NotAllowedError'
+      ? 'Permissão do microfone negada. Libere o microfone nas configurações do aparelho.'
+      : (err?.message || 'Não foi possível acessar o microfone.'));
+  }
+}
+
+$('btnRecordAudio').addEventListener('click', startAudioRecording);
+$('btnCancelAudio').addEventListener('click', () => stopAudioRecording(false));
+$('btnSendAudio').addEventListener('click', () => stopAudioRecording(true));
 
 $('formConnect').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1479,35 +2253,47 @@ $('formConnect').addEventListener('submit', async (e) => {
   }
 });
 
-$('formMessage').addEventListener('submit', async (e) => {
-  e.preventDefault();
+function getAttachmentPreviewLabel(att) {
+  const mime = String(att?.type || '').toLowerCase();
+  if (mime.startsWith('audio/')) return '🎤 Áudio';
+  if (mime.startsWith('video/')) return '🎬 Vídeo';
+  if (mime.startsWith('image/')) return '📷 Imagem';
+  return '📎 ' + (att?.name || 'Arquivo');
+}
+
+async function sendChatMessage(text, att) {
   if (!state.user || !state.activeChatId) return;
-  const text = $('msgInput').value.trim();
-  const att = state.pendingAttachment;
-  if (!text && !att) return;
+  const cleanText = String(text || '').trim();
+  if (!cleanText && !att) return;
 
-  $('msgInput').value = '';
-  setPendingAttachment(null);
   $('btnSendMsg').disabled = true;
-
   try {
     const myEmail = state.user.email.trim().toLowerCase();
     const myName = state.profiles[myEmail]?.displayName || state.user.displayName || myEmail;
-    const peerEmail = (state.activePeerEmail || $('activePeerEmail').textContent || '').trim().toLowerCase();
     const chatRef = doc(db, 'chats', state.activeChatId);
-    const previewText = text || ('📎 ' + (att?.name || 'Arquivo'));
+    const activeChat = state.chats.find((c) => c.id === state.activeChatId);
+    const isGroup = Boolean(activeChat?.isGroup || state.activeIsGroup);
+    const previewText = cleanText || getAttachmentPreviewLabel(att);
 
-    await setDoc(chatRef, {
-      participants: [myEmail, peerEmail || myEmail].sort(),
-      lastMessage: previewText,
-      lastMessageAt: serverTimestamp(),
-    }, { merge: true });
+    if (isGroup) {
+      await updateDoc(chatRef, {
+        lastMessage: previewText,
+        lastMessageAt: serverTimestamp(),
+      });
+    } else {
+      const peerEmail = (state.activePeerEmail || $('activePeerEmail').textContent || '').trim().toLowerCase();
+      await setDoc(chatRef, {
+        participants: [myEmail, peerEmail || myEmail].sort(),
+        lastMessage: previewText,
+        lastMessageAt: serverTimestamp(),
+      }, { merge: true });
+    }
 
     const payload = {
       senderUid: state.user.uid,
       senderEmail: myEmail,
       senderName: myName,
-      text: text || ('📎 ' + (att?.name || 'Arquivo')),
+      text: cleanText || getAttachmentPreviewLabel(att),
       createdAt: serverTimestamp(),
     };
     if (att) {
@@ -1521,13 +2307,25 @@ $('formMessage').addEventListener('submit', async (e) => {
 
     await addDoc(collection(db, 'chats', state.activeChatId, 'messages'), payload);
   } catch (err) {
-    if (text) $('msgInput').value = text;
-    if (att) setPendingAttachment(att);
+    if (cleanText) $('msgInput').value = cleanText;
+    if (att && !String(att.type || '').startsWith('audio/')) setPendingAttachment(att);
     showChatError(err?.message || 'Erro ao enviar mensagem.');
   } finally {
     $('btnSendMsg').disabled = false;
     $('msgInput').focus();
   }
+}
+
+$('formMessage').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.user || !state.activeChatId) return;
+  const text = $('msgInput').value.trim();
+  const att = state.pendingAttachment;
+  if (!text && !att) return;
+
+  $('msgInput').value = '';
+  setPendingAttachment(null);
+  await sendChatMessage(text, att);
 });
 
 (function boot() {
