@@ -1,0 +1,99 @@
+{
+  "centralVersion": "0.0.5",
+  "buildNumber": 5,
+  "releaseStage": "Beta",
+  "updatedAt": "2026-12-13",
+  "title": "Atualização v0.0.5 Beta",
+  "notes": [
+    "Atualização dentro da mesma janela sem abrir nova guia ou segundo aplicativo.",
+    "Tela de atualização exibindo o progresso real e todas as novidades que mudaram.",
+    "Atualização real automática no .exe e .apk salvando o pacote OTA localmente e encerrando ao concluir."
+  ],
+  "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
+  "files": [
+    {
+      "path": "index.html",
+      "size": 2025
+    },
+    {
+      "path": "version.json",
+      "size": 4033
+    },
+    {
+      "path": "assets/index-B60olZCq.js",
+      "size": 1072968
+    },
+    {
+      "path": "assets/index-DZIB02NU.css",
+      "size": 121600
+    },
+    {
+      "path": "apps/fenix-chat/index.html",
+      "size": 71712
+    },
+    {
+      "path": "apps/fenix-estetica/index.html",
+      "size": 276790
+    },
+    {
+      "path": "apps/fenix-estetica/clients/index.html",
+      "size": 30878
+    },
+    {
+      "path": "apps/fenix-estetica-novo/index.html",
+      "size": 276425
+    },
+    {
+      "path": "apps/fenix-estetica-novo/clients/index.html",
+      "size": 30878
+    }
+  ],
+  "apps": {
+    "fenix-estetica": {
+      "latestVersion": "0.0.1",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-10",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "date": "10/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Versão inicial v0.0.1 Beta completa com gestão de clientes, pacotes, sessões avulsas, agenda, financeiro, catálogo, documentos, atestado, relatórios e Fênix Clients."
+          ]
+        }
+      ]
+    },
+    "fenix-chat": {
+      "latestVersion": "0.0.3",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-13",
+      "versions": [
+        {
+          "version": "0.0.3",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.3 Beta",
+          "notes": [
+            "Botão Voltar para Central, conta vinculada automaticamente à Central, envio de arquivos/imagens, Configurações com foto de perfil, renomear contato direto no chat e apagar própria mensagem."
+          ]
+        },
+        {
+          "version": "0.0.2",
+          "date": "12/12/2026",
+          "title": "Atualização v0.0.2 Beta",
+          "notes": [
+            "Abertura imediata da conversa ao clicar em Conversar nos Contatos e envio/recebimento de mensagens em tempo real."
+          ]
+        },
+        {
+          "version": "0.0.1",
+          "date": "10/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Conexão por Gmail, aba de Solicitações e mensagens em tempo real."
+          ]
+        }
+      ]
+    }
+  }
+}

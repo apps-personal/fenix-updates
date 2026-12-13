@@ -1,0 +1,107 @@
+{
+  "centralVersion": "0.0.5",
+  "buildNumber": 5,
+  "releaseStage": "Beta",
+  "updatedAt": "2026-12-13",
+  "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
+  "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
+  "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
+  "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
+  "notes": [
+    "Atualização dentro da mesma janela sem abrir nova guia ou segundo aplicativo.",
+    "Tela de atualização exibindo o progresso real e todas as novidades que mudaram.",
+    "Atualização real automática no .exe e .apk salvando o pacote OTA localmente e encerrando ao concluir."
+  ],
+  "centralVersions": [
+    {
+      "version": "0.0.5",
+      "date": "13/12/2026",
+      "title": "Atualização v0.0.5 Beta",
+      "notes": [
+        "Atualização dentro da mesma janela sem abrir nova guia ou segundo aplicativo.",
+        "Tela de atualização exibindo o progresso real e todas as novidades que mudaram.",
+        "Atualização real automática no .exe e .apk salvando o pacote OTA localmente e encerrando ao concluir."
+      ]
+    },
+    {
+      "version": "0.0.4",
+      "date": "13/12/2026",
+      "title": "Atualização v0.0.4 Beta",
+      "notes": [
+        "Persistência definitiva do login Google no APK e EXE (porta fixa 45789, single-instance e CookieManager flush) e tela de atualização com barra de progresso e saída automática ao concluir."
+      ]
+    },
+    {
+      "version": "0.0.3",
+      "date": "13/12/2026",
+      "title": "Atualização v0.0.3 Beta",
+      "notes": [
+        "Fênix Chat: botão Voltar para Central, sessão vinculada à Central, envio de arquivos/imagens, Configurações com foto de perfil, renomear contato direto no chat e apagar própria mensagem."
+      ]
+    },
+    {
+      "version": "0.0.2",
+      "date": "12/12/2026",
+      "title": "Atualização v0.0.2 Beta",
+      "notes": [
+        "Fênix Chat: ao clicar em Conversar nos contatos, a conversa abre imediatamente e envia/recebe mensagens em tempo real."
+      ]
+    },
+    {
+      "version": "0.0.1",
+      "date": "10/12/2026",
+      "title": "Lançamento v0.0.1 Beta",
+      "notes": [
+        "Versão v0.0.1 Beta da Central de Apps Fênix Tech com Fênix Estética e Fênix Chat."
+      ]
+    }
+  ],
+  "apps": {
+    "fenix-estetica": {
+      "latestVersion": "0.0.1",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-10",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "date": "10/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Versão inicial v0.0.1 Beta completa com gestão de clientes, pacotes, sessões avulsas, agenda, financeiro, catálogo, documentos, atestado, relatórios e Fênix Clients."
+          ]
+        }
+      ]
+    },
+    "fenix-chat": {
+      "latestVersion": "0.0.3",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-13",
+      "versions": [
+        {
+          "version": "0.0.3",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.3 Beta",
+          "notes": [
+            "Botão Voltar para Central, conta vinculada automaticamente à Central, envio de arquivos/imagens, Configurações com foto de perfil, renomear contato direto no chat e apagar própria mensagem."
+          ]
+        },
+        {
+          "version": "0.0.2",
+          "date": "12/12/2026",
+          "title": "Atualização v0.0.2 Beta",
+          "notes": [
+            "Abertura imediata da conversa ao clicar em Conversar nos Contatos e envio/recebimento de mensagens em tempo real."
+          ]
+        },
+        {
+          "version": "0.0.1",
+          "date": "10/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Conexão por Gmail, aba de Solicitações e mensagens em tempo real."
+          ]
+        }
+      ]
+    }
+  }
+}
