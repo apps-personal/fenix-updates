@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.0.6",
-  "buildNumber": 6,
+  "centralVersion": "0.0.7",
+  "buildNumber": 7,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-13",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,25 +8,21 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Fênix Chat v0.0.4: botão explícito Baixar em arquivos e player inline para vídeos.",
-    "Fênix Chat v0.0.4: gravação e envio de áudio diretamente pelo microfone.",
-    "Fênix Chat v0.0.4: função Limpar conversa e criação de grupos com vários participantes.",
-    "Android e Windows preparados com permissão de microfone e download direto de arquivos."
+    "Fênix Estética v0.0.2: botão Sair do Fênix Estética na barra lateral para voltar à Fênix Central.",
+    "Fênix Estética v0.0.2: seção API do App para I.A. (Somente Leitura) nas Configurações com tokens fkia_ sem permissão para clicar ou alterar dados."
   ],
   "centralVersions": [
     {
-      "version": "0.0.6",
+      "version": "0.0.7",
       "date": "13/12/2026",
-      "title": "Atualização v0.0.6 Beta",
+      "title": "Atualização v0.0.7 Beta",
       "notes": [
-        "Fênix Chat v0.0.4: botão explícito Baixar em arquivos e player inline para vídeos.",
-        "Fênix Chat v0.0.4: gravação e envio de áudio diretamente pelo microfone.",
-        "Fênix Chat v0.0.4: função Limpar conversa e criação de grupos com vários participantes.",
-        "Android e Windows preparados com permissão de microfone e download direto de arquivos."
+        "Fênix Estética v0.0.2: botão Sair do Fênix Estética na barra lateral para voltar à Fênix Central.",
+        "Fênix Estética v0.0.2: seção API do App para I.A. (Somente Leitura) nas Configurações com tokens fkia_ sem permissão para clicar ou alterar dados."
       ]
     },
     {
-      "version": "0.0.5",
+      "version": "0.0.6",
       "date": "13/12/2026",
       "title": "Atualização v0.0.5 Beta",
       "notes": [
@@ -70,10 +66,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.1",
+      "latestVersion": "0.0.2",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-10",
+      "updatedAt": "2026-12-13",
       "versions": [
+        {
+          "version": "0.0.2",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.2 Beta",
+          "notes": [
+            "Botão Sair do Fênix Estética na barra lateral voltando para a Fênix Central.",
+            "Configurações > API do App para I.A. (Somente Leitura) com tokens fkia_ sem permissão para clicar ou editar dados."
+          ]
+        },
         {
           "version": "0.0.1",
           "date": "10/12/2026",

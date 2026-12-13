@@ -102,7 +102,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.1
+        BETA v0.0.2
       </span>
     </div>
 
@@ -161,6 +161,14 @@
         <span>Entrar com Google vinculado</span>
       </button>
     </div>
+
+    <div class="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+      <button id="btnLoginBackCentral" type="button"
+        class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
+        <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+        <span>Voltar para Fênix Central</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -191,7 +199,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.1
+        BETA v0.0.2
       </span>
     </div>
   </header>
@@ -258,13 +266,18 @@
         </div>
       </nav>
 
-      <div class="border-t border-zinc-200 p-3 dark:border-zinc-800">
+      <div class="space-y-2 border-t border-zinc-200 p-3 dark:border-zinc-800">
+        <button id="btnExitToCentral" type="button" title="Sair do Fênix Estética e voltar para a Fênix Central"
+          class="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+          <i data-lucide="arrow-left" class="h-3.5 w-3.5 shrink-0"></i>
+          <span class="nav-label truncate">Sair do Fênix Estética</span>
+        </button>
         <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
           <div class="min-w-0">
             <p id="sideClinicName" class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">Clínica</p>
             <p id="sideModeLabel" class="truncate text-[10px] text-zinc-500 dark:text-zinc-400">Sincronizado</p>
           </div>
-          <button id="btnSignOut" type="button" title="Sair da clínica"
+          <button id="btnSignOut" type="button" title="Trocar de clínica"
             class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
             <i data-lucide="log-out" class="h-3 w-3"></i>
             <span class="nav-label">Sair</span>
@@ -332,6 +345,15 @@ const TABLES = {
   cat:  { table: 'catalogo_itens', fromDb: r => r, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, tipo: x.tipo || 'procedimento', nome: x.nome || '', descr: x.descr || '', preco: x.preco != null ? x.preco : null, ts: x.ts || Date.now() }) },
   kit:  { table: 'catalogo_kits', fromDb: r => ({ ...r, itens: jsonArr(r.itens) }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', descr: x.descr || '', preco: x.preco != null ? x.preco : null, itens: x.itens || [], ts: x.ts || Date.now() }) },
   usu:  { table: 'usuarios', fromDb: r => r, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', cargo: x.cargo || '', email: x.email || null, status: x.status || 'ativo', ts: x.ts || Date.now() }) },
+  iatok: {
+    table: 'ia_tokens',
+    fromDb: r => {
+      let es = [];
+      try { es = JSON.parse(r.escopos || '[]'); if (!Array.isArray(es)) es = Object.keys(es || {}); } catch { es = []; }
+      return { id: r.id, nome: r.nome || '', hash: r.hash || '', escopos: es, criadoEm: r.criado_em || '', expiraEm: r.expira_em || '', revogado: Number(r.revogado || 0), ultimoUso: r.ultimo_uso || '' };
+    },
+    toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', hash: x.hash || '', escopos: JSON.stringify(x.escopos || []), criado_em: x.criadoEm || '', expira_em: x.expiraEm || '', revogado: Number(x.revogado || 0), ultimo_uso: x.ultimoUso || '' }),
+  },
 };
 
 const CORE_TABLES = Object.keys(TABLES);
@@ -422,6 +444,7 @@ const getDoc = () => DB.doc;
 const getArq = () => DB.arq;
 const getForm = () => DB.form;
 const getResp = () => DB.resp;
+const getIatok = () => DB.iatok || [];
 
 const cliById = id => getCli().find(c => c.id === id);
 const pkgById = id => getPkg().find(p => p.id === id);
@@ -711,6 +734,20 @@ $('btnGoogleEnter').addEventListener('click', async () => {
     showLoginMsg(err?.message || 'Erro ao vincular Google.');
   }
 });
+
+function exitToFenixCentral() {
+  if (window.fenixAndroid && typeof window.fenixAndroid.closeAppWindow === 'function') {
+    window.fenixAndroid.closeAppWindow();
+    return;
+  }
+  window.close();
+  setTimeout(() => {
+    window.location.href = '../../index.html';
+  }, 180);
+}
+
+$('btnExitToCentral').addEventListener('click', exitToFenixCentral);
+$('btnLoginBackCentral').addEventListener('click', exitToFenixCentral);
 
 $('btnSignOut').addEventListener('click', async () => {
   try { localStorage.removeItem(SESSION_KEY); } catch {}
@@ -2734,18 +2771,131 @@ function renderTermosFaqPage() {
   `;
 }
 
+function renderIatokPage() {
+  const tokens = getIatok().slice().sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  const activeCount = tokens.filter(x => !x.revogado && !(x.expiraEm && Date.parse(x.expiraEm) < Date.now())).length;
+  const escLabels = { clientes: 'Clientes & Fichas', agenda: 'Agenda', financeiro: 'Financeiro', catalogo: 'Catálogo' };
+  const apiUrl = `${NUVEM_URL}/pub/ia/dados`;
+
+  return `
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <button onclick="state.cfgSub='main';renderApp()" class="mb-2 inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+            <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Voltar para Configurações</span>
+          </button>
+          <h2 class="text-xl font-semibold">API do App para I.A. (Somente Leitura)</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Conecte assistentes externos (ChatGPT, Claude, automações) para consultar as informações da clínica sem permissão de alterar nada.</p>
+        </div>
+        <button onclick="openNewIatokModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+          <i data-lucide="key-round" class="h-3.5 w-3.5"></i><span>Gerar novo token</span>
+        </button>
+      </div>
+
+      <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+        <div class="flex items-start gap-3">
+          <i data-lucide="shield-check" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400"></i>
+          <div class="space-y-1 text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
+            <p class="font-semibold text-emerald-800 dark:text-emerald-300">Modo Somente Leitura Garantido (Sem controle de cliques ou edição)</p>
+            <p>Esta API entrega apenas a leitura em JSON das áreas autorizadas (Clientes, Pacotes, Sessões, Pagamentos, Agenda, Financeiro e Catálogo). A I.A. <strong>não consegue clicar</strong> na interface e <strong>não tem permissão</strong> para criar, editar ou apagar registros.</p>
+          </div>
+        </div>
+      </div>
+
+      ${!CLINIC_ID ? `
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong>Clínica em modo local:</strong> para uma I.A. externa consultar esta API pela internet, entre na sua conta da clínica na Nuvem Fênix (botão <strong>Entrar / Ligar Nuvem</strong> em Configurações).
+        </div>
+      ` : ''}
+
+      <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold">Endereço da API (Endpoint)</h3>
+            <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Aceita requisições <strong>POST</strong> ou <strong>GET</strong> enviando o cabeçalho <code>Authorization: Bearer SEU_TOKEN</code>.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="copyApiEndpoint()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+              <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>Copiar URL</span>
+            </button>
+            <button onclick="copyAiApiGuide()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5"></i><span>Copiar guia para I.A.</span>
+            </button>
+          </div>
+        </div>
+        <div class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+          ${esc(apiUrl)}
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">Tokens gerados (${activeCount} ativo${activeCount === 1 ? '' : 's'} de ${tokens.length})</h3>
+            <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Por segurança, o token completo só é exibido no momento da criação; depois armazenamos apenas a impressão digital SHA-256.</p>
+          </div>
+        </div>
+
+        <div class="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
+          ${tokens.length ? tokens.map(t => {
+            const exp = t.expiraEm && Date.parse(t.expiraEm) < Date.now();
+            const statusHtml = t.revogado
+              ? '<span class="rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">Revogado</span>'
+              : (exp
+                ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Expirado</span>'
+                : '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Ativo</span>');
+            const areas = (t.escopos || []).map(s => escLabels[s] || s).join(' · ') || 'Nenhuma';
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <p class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">${esc(t.nome || 'Token I.A.')}</p>
+                    ${statusHtml}
+                  </div>
+                  <p class="mt-0.5 text-zinc-500 dark:text-zinc-400">Acesso: ${esc(areas)} · Criado em ${t.criadoEm ? fmtDate(t.criadoEm) : '—'}${t.expiraEm ? ' · Expira em ' + fmtDate(t.expiraEm) : ''}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${!t.revogado ? `<button onclick="revokeIatok('${t.id}')" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">Revogar</button>` : ''}
+                  <button onclick="deleteIatok('${t.id}')" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40" title="Excluir registro"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('') : '<p class="py-4 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhum token criado ainda. Clique em <strong>Gerar novo token</strong> acima.</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderConfig() {
   if (state.cfgSub === 'termos') return renderTermosFaqPage();
+  if (state.cfgSub === 'iatok') return renderIatokPage();
 
   const isDark = document.documentElement.classList.contains('dark');
   const usus = DB.usu || [];
   const totalBytes = getArq().reduce((s, x) => s + (Number(x.tamanho) || 0), 0);
   const mbStr = (totalBytes / (1024 * 1024)).toFixed(2) + ' MB';
+  const iaActiveCount = getIatok().filter(x => !x.revogado && !(x.expiraEm && Date.parse(x.expiraEm) < Date.now())).length;
 
   return `
     <div class="space-y-6">
-      <div><h2 class="text-xl font-semibold">Configurações & Sistema</h2><p class="text-xs text-zinc-500 dark:text-zinc-400">Termos, privacidade, FAQ, aparência, nuvem, backup e equipe.</p></div>
+      <div><h2 class="text-xl font-semibold">Configurações & Sistema</h2><p class="text-xs text-zinc-500 dark:text-zinc-400">API I.A. (somente leitura), termos, privacidade, FAQ, aparência, nuvem e equipe.</p></div>
       <div class="grid gap-4 sm:grid-cols-2">
+        <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-900/95">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold">API do App para I.A. (Somente Leitura)</h3>
+                <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">${iaActiveCount} token${iaActiveCount === 1 ? '' : 's'} ativo${iaActiveCount === 1 ? '' : 's'}</span>
+              </div>
+              <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Permite que uma I.A. externa consulte clientes, agenda, financeiro e catálogo do seu app sem permissão para clicar, editar ou apagar nada.</p>
+            </div>
+            <button onclick="state.cfgSub='iatok';renderApp()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+              <i data-lucide="key-round" class="h-3.5 w-3.5"></i><span>Gerenciar API & Tokens I.A.</span>
+            </button>
+          </div>
+        </div>
+
         <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-900/95">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -2800,7 +2950,7 @@ function renderConfig() {
           <div class="mt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             <p>Registros: <strong>${getCli().length}</strong> clientes · <strong>${getPkg().length}</strong> pacotes · <strong>${getAg().length}</strong> agendamentos</p>
             <p>Armazenamento de anexos: <strong>${mbStr}</strong> (${getArq().length} arquivos)</p>
-            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.1 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
+            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.2 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
           </div>
         </div>
       </div>
@@ -4367,6 +4517,202 @@ window.openTermosModal = () => {
       <p><strong>Fichas e Documentos:</strong> Os arquivos enviados nas fichas ficam vinculados diretamente a cada cliente e pacote. O Atestado de Comparecimento e Relatórios usam o modo de impressão limpa para geração de PDF.</p>
     </div>
   `);
+};
+
+window.copyTextToClipboard = async (text, okMsg = 'Copiado!') => {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      throw new Error('fallback');
+    }
+    alert(okMsg);
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      alert(okMsg);
+    } catch {
+      alert('Não foi possível copiar automaticamente. Selecione e copie manualmente.');
+    }
+  }
+};
+
+window.copyApiEndpoint = () => {
+  copyTextToClipboard(`${NUVEM_URL}/pub/ia/dados`, 'Endereço da API copiado!');
+};
+
+window.copyAiApiGuide = () => {
+  const guide = [
+    'API Somente Leitura — Fênix Estética',
+    `Endpoint: ${NUVEM_URL}/pub/ia/dados`,
+    'Métodos: GET ou POST',
+    'Cabeçalho obrigatório: Authorization: Bearer SEU_TOKEN_FKIA',
+    'Permissões: Apenas leitura (consulta de clientes, agenda, financeiro e catálogo; sem permissão de editar, clicar ou apagar).',
+  ].join('\n');
+  copyTextToClipboard(guide, 'Instruções da API copiadas!');
+};
+
+window.openNewIatokModal = () => {
+  openModal('Gerar Token da API para I.A.', `
+    <form id="mIatokForm" class="space-y-3 text-xs">
+      <div>
+        <label class="mb-1 block font-medium">Nome do token *</label>
+        <input id="mIatokNome" required maxlength="60" placeholder="Ex.: ChatGPT da Clínica" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <div class="space-y-1.5 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+        <p class="font-medium text-zinc-500">Áreas que a I.A. pode LER (nunca editar):</p>
+        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="clientes" checked class="rounded" /><span>Clientes, pacotes, sessões e histórico</span></label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="agenda" checked class="rounded" /><span>Agenda de atendimentos</span></label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="financeiro" checked class="rounded" /><span>Financeiro, caixa e pagamentos</span></label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="iatokScope" value="catalogo" checked class="rounded" /><span>Catálogo de procedimentos, produtos e kits</span></label>
+      </div>
+      <div>
+        <label class="mb-1 block font-medium">Validade</label>
+        <select id="mIatokExp" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+          <option value="">Sem expiração</option>
+          <option value="30">Expira em 30 dias</option>
+          <option value="90">Expira em 90 dias</option>
+        </select>
+      </div>
+      <div id="mIatokErr" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"></div>
+      <button id="mIatokSubmit" type="submit" class="h-10 w-full rounded-xl bg-zinc-900 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Gerar token somente leitura</button>
+    </form>
+  `);
+  $('mIatokForm').onsubmit = async e => {
+    e.preventDefault();
+    const nome = $('mIatokNome').value.trim();
+    const escopos = [...document.querySelectorAll('input[name="iatokScope"]:checked')].map(el => el.value);
+    const errEl = $('mIatokErr');
+    errEl.classList.add('hidden');
+    if (nome.length < 2) {
+      errEl.textContent = 'Informe um nome com pelo menos 2 caracteres.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (!escopos.length) {
+      errEl.textContent = 'Selecione pelo menos uma área para leitura.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    $('mIatokSubmit').disabled = true;
+    try {
+      const bytes = new Uint8Array(32);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      const rawToken = 'fkia_' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      let hash = '';
+      try {
+        const hb = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken));
+        hash = [...new Uint8Array(hb)].map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch {
+        hash = 'fb_' + rawToken.slice(5);
+      }
+      const expDias = parseInt($('mIatokExp').value || '0', 10);
+      const item = {
+        id: uid(),
+        nome: nome.slice(0, 60),
+        hash,
+        escopos,
+        criadoEm: todayISO(),
+        expiraEm: expDias ? new Date(Date.now() + expDias * 864e5).toISOString().slice(0, 10) : '',
+        revogado: 0,
+        ultimoUso: '',
+      };
+      DB.iatok = [item, ...(DB.iatok || [])];
+      persist('iatok');
+      if (REMOTE && CLINIC_ID) {
+        await syncAll();
+      }
+      openIatokResultModal(rawToken);
+      renderApp();
+    } catch (err) {
+      errEl.textContent = err?.message || 'Erro ao gerar token.';
+      errEl.classList.remove('hidden');
+      $('mIatokSubmit').disabled = false;
+    }
+  };
+};
+
+window.openIatokResultModal = (rawToken) => {
+  window.__lastGeneratedIatok = rawToken;
+  const endpoint = `${NUVEM_URL}/pub/ia/dados`;
+  openModal('Token gerado — copie agora', `
+    <div class="space-y-3 text-xs">
+      <p class="leading-relaxed text-zinc-600 dark:text-zinc-300">
+        Por segurança, este token é mostrado <strong>apenas uma vez</strong>. Ele permite somente leitura (a I.A. não pode clicar nem alterar seus dados).
+      </p>
+      <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] break-all text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">${esc(rawToken)}</div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="copyTextToClipboard(window.__lastGeneratedIatok, 'Token copiado!')" class="flex-1 rounded-xl bg-zinc-900 px-3 py-2 font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Copiar token</button>
+        <button type="button" onclick="copyTextToClipboard('URL: ${endpoint}\\nAuthorization: Bearer ' + window.__lastGeneratedIatok, 'URL e Token copiados!')" class="flex-1 rounded-xl border border-zinc-200 px-3 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Copiar URL + Token</button>
+      </div>
+      <button type="button" onclick="testIatokNow(window.__lastGeneratedIatok)" class="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+        Testar leitura na API agora
+      </button>
+      <div id="iatokTestOut" class="hidden rounded-xl border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] dark:border-zinc-800 dark:bg-zinc-950"></div>
+    </div>
+  `);
+};
+
+window.testIatokNow = async (rawToken) => {
+  const out = $('iatokTestOut');
+  if (!out) return;
+  out.textContent = 'Testando conexão somente leitura...';
+  out.classList.remove('hidden');
+  try {
+    const r = await fetch(`${NUVEM_URL}/pub/ia/dados`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + rawToken,
+      },
+      body: '{}',
+    });
+    const txt = await r.text();
+    let summary = txt;
+    try {
+      const parsed = JSON.parse(txt);
+      const keys = Object.keys(parsed || {});
+      summary = `HTTP ${r.status} · Áreas retornadas: ${keys.join(', ') || 'OK'}`;
+    } catch {
+      summary = `HTTP ${r.status} · ${txt.slice(0, 160)}`;
+    }
+    out.textContent = summary;
+  } catch (err) {
+    out.textContent = 'Falha ao conectar: ' + (err?.message || err);
+  }
+};
+
+window.revokeIatok = async (id) => {
+  const it = (DB.iatok || []).find(x => x.id === id);
+  if (!it) return;
+  it.revogado = 1;
+  persist('iatok');
+  if (REMOTE && CLINIC_ID) {
+    try { await syncAll(); } catch {}
+  }
+  renderApp();
+};
+
+window.deleteIatok = async (id) => {
+  DB.iatok = (DB.iatok || []).filter(x => x.id !== id);
+  persist('iatok');
+  if (REMOTE && CLINIC_ID) {
+    try { await syncAll(); } catch {}
+  }
+  renderApp();
 };
 
 (async function boot() {
