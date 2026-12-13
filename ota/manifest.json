@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.0.8",
-  "buildNumber": 8,
+  "centralVersion": "0.0.9",
+  "buildNumber": 9,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-13",
-  "title": "Atualização v0.0.8 Beta",
+  "title": "Atualização v0.0.9 Beta",
   "notes": [
-    "API REST oficial somente leitura no ar em https://u-gamma-five.vercel.app/api/v1 (/resumo, /clientes, /agenda, /financeiro, /catalogo, /tudo e /openapi.json).",
-    "Fênix Estética v0.0.3: corrigido formato de escopos e salvamento direto dos tokens na nuvem + suporte a Authorization Bearer, X-API-Key e ?api_key=."
+    "Conexões exatas por I.A. no Fênix Estética v0.0.4: ChatGPT (OpenAPI), Claude/Cursor (MCP /api/mcp), Gemini (Link Direto /api/v1/ler sem Bearer) e exportação 1-clique.",
+    "Servidor MCP oficial somente leitura no ar em https://u-gamma-five.vercel.app/api/mcp e rota /api/v1/ler para leitura direta."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,15 +16,15 @@
     },
     {
       "path": "version.json",
-      "size": 6167
+      "size": 6983
     },
     {
-      "path": "assets/index-CrXemkk-.css",
-      "size": 122566
+      "path": "assets/index-C1gXSjhH.js",
+      "size": 1074449
     },
     {
-      "path": "assets/index-mdNoa5pi.js",
-      "size": 1074132
+      "path": "assets/index-Viyyj_hY.css",
+      "size": 122878
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -32,7 +32,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 303306
+      "size": 316291
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -49,10 +49,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.3",
+      "latestVersion": "0.0.4",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-13",
       "versions": [
+        {
+          "version": "0.0.4",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.4 Beta",
+          "notes": [
+            "Conexões exatas por I.A. (Somente Leitura): ChatGPT GPT Actions, Claude/Cursor (Servidor MCP /api/mcp), Gemini (Link Direto /api/v1/ler sem Bearer) e exportação 1-clique (.txt / copiar tudo)."
+          ]
+        },
         {
           "version": "0.0.3",
           "date": "13/12/2026",
