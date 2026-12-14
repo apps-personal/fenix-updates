@@ -424,7 +424,7 @@
         <div>
           <div class="flex items-center gap-2">
             <i data-lucide="sparkles" class="h-5 w-5 text-amber-500"></i>
-            <h2 class="text-base font-semibold">Consultor de Perfil com I.A. (Firebase AI Logic)</h2>
+            <h2 class="text-base font-semibold">Consultor de Perfil com I.A. (Cloudflare Workers AI)</h2>
           </div>
           <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
             Envie prints do seu Instagram para diagnóstico visual, estruture bio, cores, destaques com capas 1080×1080 e plano usando seus posts.
@@ -675,13 +675,9 @@
     query,
     serverTimestamp,
   } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
-  import {
-    getAI,
-    getGenerativeModel,
-    GoogleAIBackend,
-  } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-ai.js';
 
   const ADMIN_EMAIL = 'fenixtechnologi00@gmail.com';
+  const CLOUDFLARE_AI_URL = 'https://fenix-social-ai.genigvmg.workers.dev/ai';
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
     authDomain: 'fenix-tech.firebaseapp.com',
@@ -729,7 +725,6 @@
   const app = initializeApp(FIREBASE_CONFIG);
   const auth = getAuth(app);
   const db = getFirestore(app);
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
 
   // ---------- IndexedDB Local Studio DB ----------
   const DB_NAME = 'fenix_social_db';
@@ -992,22 +987,52 @@
     }
   }
 
-  async function runGemini(parts) {
-    const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
-    let lastError = null;
-    for (const modelName of models) {
-      try {
-        const model = getGenerativeModel(ai, { model: modelName });
-        const result = await model.generateContent(parts);
-        return result.response.text();
-      } catch (err) {
-        lastError = err;
-        console.warn(`Modelo ${modelName} falhou:`, err);
-      }
+  async function compressImageDataUrl(srcUrl, maxDim = 960, quality = 0.82) {
+    try {
+      const img = await loadImage(srcUrl);
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas.toDataURL('image/jpeg', quality);
+    } catch {
+      return srcUrl;
     }
-    const errCode = lastError && lastError.code ? ` (${lastError.code})` : '';
-    const errMsg = lastError && lastError.message ? lastError.message : String(lastError || 'Erro desconhecido');
-    throw new Error(`${errMsg}${errCode}`);
+  }
+
+  async function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.82) {
+    const raw = await fileToDataUrl(file);
+    return compressImageDataUrl(raw, maxDim, quality);
+  }
+
+  async function runCloudflareAI({ prompt, images = [], system, maxTokens = 1400 }) {
+    const defaultSystem =
+      'Você é um especialista sênior em marketing digital e Instagram para clínicas de estética no Brasil. Quando solicitado JSON, responda ESTRITAMENTE com um objeto JSON válido (sem texto antes ou depois e sem comentários), totalmente em português brasileiro.';
+    const res = await fetch(CLOUDFLARE_AI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        system: system || defaultSystem,
+        images,
+        maxTokens,
+        temperature: 0.55,
+      }),
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data?.ok || !data?.text) {
+      throw new Error(data?.error || `Falha na conexão com Cloudflare Workers AI (HTTP ${res.status})`);
+    }
+    return data.text;
   }
 
   function extractJsonBlock(rawText) {
@@ -2114,15 +2139,14 @@
     if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiCaption');
     btn.disabled = true;
-    showToast('Gerando legenda com I.A...');
+    showToast('Gerando legenda com Cloudflare Workers AI...');
     try {
-      const parts = [
-        `Você é estrategista de redes sociais para "${state.brand.name}" (${state.brand.handle}). Crie uma legenda envolvente em português brasileiro para o post "${post.title}" na rede ${post.network}. Responda em JSON puro: {"caption":"...","hashtags":"#...","firstComment":"..."}`,
-      ];
+      const prompt = `Você é estrategista de redes sociais para "${state.brand.name}" (${state.brand.handle}). Crie uma legenda envolvente em português brasileiro para o post "${post.title}" na rede ${post.network}. Responda SOMENTE em JSON puro: {"caption":"...","hashtags":"#...","firstComment":"..."}`;
+      const images = [];
       if (post.baseMediaDataUrl && (post.baseMediaType || '').startsWith('image/')) {
-        parts.push({ inlineData: { data: post.baseMediaDataUrl.split(',')[1], mimeType: post.baseMediaType } });
+        images.push(await compressImageDataUrl(post.baseMediaDataUrl, 768, 0.8));
       }
-      const raw = await runGemini(parts);
+      const raw = await runCloudflareAI({ prompt, images });
       const parsed = extractJsonBlock(raw);
       post.caption = parsed.caption || post.caption;
       post.hashtags = parsed.hashtags || post.hashtags;
@@ -2132,7 +2156,7 @@
       renderPostEditor();
       showToast('Legenda gerada pela I.A.!');
     } catch (err) {
-      showToast(`Erro na I.A.: ${err.message || err}. Confira se o Firebase AI Logic está ativo.`);
+      showToast(`Erro na I.A.: ${err.message || err}`);
     } finally {
       btn.disabled = false;
     }
@@ -2153,8 +2177,8 @@
     const files = Array.from(e.target.files || []).slice(0, 3);
     state.aiPrintFiles = [];
     for (const f of files) {
-      const dataUrl = await fileToDataUrl(f);
-      state.aiPrintFiles.push({ mimeType: f.type || 'image/png', base64: dataUrl.split(',')[1], dataUrl });
+      const dataUrl = await compressImageFileToDataUrl(f, 960, 0.82);
+      state.aiPrintFiles.push({ mimeType: 'image/jpeg', base64: dataUrl.split(',')[1], dataUrl });
     }
     document.getElementById('aiPrintsPreview').innerHTML = state.aiPrintFiles.map((p) =>
       `<img src="${p.dataUrl}" class="h-24 w-full rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />`
@@ -2166,13 +2190,11 @@
     if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiAnalyzePrints');
     btn.disabled = true;
-    showToast('Analisando prints com Firebase AI Logic...');
+    showToast('Analisando prints com Cloudflare Workers AI...');
     try {
-      const parts = [
-        `Analise este(s) print(s) de perfil social em português brasileiro (${state.brand.name}). Avalie bio, clareza visual, cores do feed, destaques e autoridade. Responda SOMENTE em JSON válido: {"score": 7, "summary": "...", "strengths": ["..."], "improvements": ["..."], "nextQuestion": "Quer que eu estruture seu perfil corretamente agora com bio, cores, destaques e plano de postagem?"}`,
-        ...state.aiPrintFiles.map((p) => ({ inlineData: { data: p.base64, mimeType: p.mimeType } })),
-      ];
-      const raw = await runGemini(parts);
+      const prompt = `Analise este(s) print(s) de perfil social em português brasileiro (${state.brand.name}). Avalie bio, clareza visual, cores do feed, destaques e autoridade. Responda SOMENTE em JSON válido: {"score": 7, "summary": "...", "strengths": ["..."], "improvements": ["..."], "nextQuestion": "Quer que eu estruture seu perfil corretamente agora com bio, cores, destaques e plano de postagem?"}`;
+      const images = state.aiPrintFiles.map((p) => p.dataUrl);
+      const raw = await runCloudflareAI({ prompt, images });
       state.aiLastDiagnosis = extractJsonBlock(raw);
       await recordAiCreditUsage('Análise de Print do Perfil');
       renderAiOutputs();
@@ -2209,7 +2231,7 @@ Responda SOMENTE em JSON válido neste formato exato:
   "planSummary": "Explicação clara da estratégia semanal usando os posts da biblioteca e novos",
   "schedule": [{"day":"Segunda","title":"...","format":"4:5","idea":"...","caption":"...","hashtags":"#..."}]
 }`;
-      const raw = await runGemini([prompt]);
+      const raw = await runCloudflareAI({ prompt });
       state.aiLastStructure = extractJsonBlock(raw);
       await recordAiCreditUsage('Estruturação Completa + Plano Editorial');
       renderAiOutputs();
@@ -2246,7 +2268,7 @@ Responda SOMENTE em JSON válido:
     {"title":"Chamada Principal","format":"4:5","network":"Instagram","visualStyle":"Como gravar/fotografar, cores e enquadramento","script":"Texto na tela ou fala do vídeo","caption":"Legenda pronta","hashtags":"#..."}
   ]
 }`;
-      const raw = await runGemini([prompt]);
+      const raw = await runCloudflareAI({ prompt });
       const parsed = extractJsonBlock(raw);
       state.campaigns.unshift({
         id: `camp_${Date.now()}`,

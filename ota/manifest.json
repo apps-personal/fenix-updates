@@ -1,13 +1,12 @@
 {
-  "centralVersion": "0.1.1",
-  "buildNumber": 16,
+  "centralVersion": "0.1.2",
+  "buildNumber": 17,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
-  "title": "Atualização v0.1.1 Beta",
+  "title": "Atualização v0.1.2 Beta",
   "notes": [
-    "Correção em Passaportes e Planos: ajuste no limite mensal de créditos de I.A. ao editar planos e clientes (agora permite digitar e salvar valores normalmente).",
-    "Conexão com Firebase AI Logic corrigida (App Check ajustado para modo monitoramento e créditos descontados apenas após resposta da I.A.).",
-    "Fênix Social Studio marcado temporariamente como Indisponível (Em breve) na Central enquanto concluímos os próximos ajustes."
+    "Motor de I.A. migrado para Cloudflare Workers AI (Worker fenix-social-ai no plano gratuito Workers Free — 10.000 Neurons/dia, texto + visão de prints).",
+    "Compressão automática de prints e fotos antes do envio para respostas rápidas da I.A. no Web, Windows (.exe) e Android (.apk)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -17,11 +16,11 @@
     },
     {
       "path": "version.json",
-      "size": 13575
+      "size": 13878
     },
     {
-      "path": "assets/index-BOHgDgGu.js",
-      "size": 1150091
+      "path": "assets/index-C6G1_IqG.js",
+      "size": 1150214
     },
     {
       "path": "assets/index-Cyy0XaUK.css",
@@ -65,7 +64,7 @@
     },
     {
       "path": "apps/fenix-social/index.html",
-      "size": 128026
+      "size": 128950
     }
   ],
   "apps": {
@@ -223,10 +222,10 @@
         {
           "version": "0.0.1",
           "date": "14/12/2026",
-          "title": "Lançamento v0.0.1 Beta (em manutenção)",
+          "title": "Lançamento v0.0.1 Beta (em preparação)",
           "notes": [
-            "Conexão com Firebase AI Logic ajustada e consumo de créditos aplicado apenas quando a resposta da I.A. é concluída.",
-            "Temporariamente pausado como Indisponível (Em breve) na Central enquanto focamos nos próximos ajustes.",
+            "Motor de I.A. migrado para Cloudflare Workers AI (texto + visão de prints no plano gratuito 10.000 Neurons/dia, sem App Check).",
+            "Temporariamente pausado como Indisponível (Em breve) enquanto adicionamos os novos recursos visuais.",
             "Posts multi-formato (1:1, 4:5, 9:16, 16:9 e Carrossel), Grade 3×3, Calendário, Consultor de Perfil I.A., Capas 1080×1080, Campanhas I.A. e Mini-Aulas."
           ]
         }
