@@ -102,7 +102,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.5
+        BETA v0.0.6
       </span>
     </div>
 
@@ -199,7 +199,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.5
+        BETA v0.0.6
       </span>
     </div>
   </header>
@@ -255,9 +255,6 @@
             </button>
             <button data-nav="arquivos" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="folder-open" class="h-4 w-4 shrink-0"></i><span class="nav-label">Arquivos</span>
-            </button>
-            <button data-nav="clients" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
-              <i data-lucide="smartphone" class="h-4 w-4 shrink-0"></i><span class="nav-label">Fênix Clients</span>
             </button>
             <button data-nav="config" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="settings" class="h-4 w-4 shrink-0"></i><span class="nav-label">Configurações</span>
@@ -2657,47 +2654,6 @@ function renderArquivos() {
   `;
 }
 
-function renderClientsPortal() {
-  const list = getCli().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-  return `
-    <div class="space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-semibold">Fênix Clients (${list.length})</h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Baixe o app da cliente (.html pronto para abrir no celular/PC), envie pelo WhatsApp ou gerencie o acesso.</p>
-        </div>
-        <div class="flex flex-wrap gap-2 text-xs">
-          <a href="../../downloads/Central-de-Apps.apk" download="Fenix-Central-Android.apk" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-            <i data-lucide="smartphone" class="h-3.5 w-3.5"></i><span>APK Android (Central)</span>
-          </a>
-        </div>
-      </div>
-      <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
-        ${list.length ? list.map(c => {
-          const ativo = c.acesso !== false;
-          return `<div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs">
-            <div>
-              <div class="flex items-center gap-2">
-                <p class="text-sm font-medium">${esc(c.nome)}</p>
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-medium ${ativo ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'}">${ativo ? 'Ativo' : 'Pausado'}</span>
-              </div>
-              <p class="text-zinc-500 dark:text-zinc-400">${esc(c.tel || 'Sem telefone')} · ID: ${esc(c.id.slice(0, 8))}</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <a href="./clients/index.html#cli=${c.id}" target="_blank" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950"><i data-lucide="external-link" class="h-3.5 w-3.5"></i><span>Abrir</span></a>
-              <button onclick="copyCliPortalLink('${c.id}')" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"><i data-lucide="copy" class="h-3.5 w-3.5"></i><span>Link</span></button>
-              <button onclick="downloadCliApp('${c.id}')" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800" title="Baixar arquivo do app da cliente"><i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar app</span></button>
-              <button onclick="zapCliPortal('${c.id}')" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i><span>WhatsApp</span></button>
-              <button onclick="openPersModal('${c.id}')" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"><i data-lucide="sliders" class="h-3.5 w-3.5"></i><span>Personalizar</span></button>
-              <button onclick="toggleCliPortalAcesso('${c.id}')" class="rounded-lg border px-2.5 py-1.5 font-medium ${ativo ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'}">${ativo ? 'Pausar' : 'Ativar'}</button>
-            </div>
-          </div>`;
-        }).join('') : emptyState('smartphone', 'Nenhuma cliente para liberar', 'Cadastre uma cliente para gerar o link do portal.')}
-      </div>
-    </div>
-  `;
-}
-
 function renderTermosFaqPage() {
   const faqs = [
     ['Quais conteúdos são proibidos na plataforma?', 'É estritamente proibido enviar, armazenar ou compartilhar fotos de nudez, conteúdo sexual explícito, íntimo indevido ou material ilícito. Os anexos devem ser apenas documentos clínicos, termos, comprovantes e fotos estritamente técnicas sem exposição íntima indevida.'],
@@ -2827,7 +2783,7 @@ function renderConfig() {
           <div class="mt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             <p>Registros: <strong>${getCli().length}</strong> clientes · <strong>${getPkg().length}</strong> pacotes · <strong>${getAg().length}</strong> agendamentos</p>
             <p>Armazenamento de anexos: <strong>${mbStr}</strong> (${getArq().length} arquivos)</p>
-            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.5 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
+            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.6 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
           </div>
         </div>
       </div>
@@ -2859,7 +2815,6 @@ function renderApp() {
     ofertas: renderOfertas,
     documentos: renderDocumentosHub,
     arquivos: renderArquivos,
-    clients: renderClientsPortal,
     config: renderConfig,
   };
   $('mainContent').innerHTML = (map[state.nav] || renderInicio)();
@@ -4269,80 +4224,6 @@ async function syncPortalClientsToFirebase(onlyCid = null) {
   }
 }
 
-window.toggleCliPortalAcesso = (cid) => {
-  const c = cliById(cid); if (!c) return;
-  c.acesso = c.acesso === false;
-  persist('cli'); syncPortalClientsToFirebase(cid); renderApp();
-};
-
-window.copyCliPortalLink = (cid) => {
-  syncPortalClientsToFirebase(cid);
-  const base = new URL('./clients/index.html#cli=' + cid, window.location.href).href;
-  if (navigator.clipboard) navigator.clipboard.writeText(base).catch(() => {});
-  alert('Link copiado:\n' + base);
-};
-
-window.zapCliPortal = (cid) => {
-  const c = cliById(cid); if (!c) return;
-  syncPortalClientsToFirebase(cid);
-  const tel = String(c.tel || '').replace(/\D/g, '');
-  if (!tel) return alert('Esta cliente não tem telefone cadastrado.');
-  const num = tel.startsWith('55') ? tel : '55' + tel;
-  const link = new URL('./clients/index.html#cli=' + cid, window.location.href).href;
-  const msg = `Olá ${c.nome}! Aqui está o acesso do seu portal Fênix Clients para acompanhar suas sessões, pacotes e pagamentos: ${link}`;
-  window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
-};
-
-window.downloadCliApp = async (cid) => {
-  const c = cliById(cid); if (!c) return;
-  await syncPortalClientsToFirebase(cid);
-  try {
-    const res = await fetch('./clients/index.html');
-    if (!res.ok) throw new Error('Portal HTML não encontrado');
-    let html = await res.text();
-    const inj = `<script>window.FENIX_CLIENT_ID=${JSON.stringify(cid)};</scr` + `ipt>\n`;
-    html = html.replace('</head>', inj + '</head>');
-    const slug = String(c.nome || 'cliente').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    a.download = `app-${slug || 'cliente'}-fenix.html`;
-    a.click();
-  } catch (e) {
-    alert('Não foi possível baixar o arquivo: ' + (e?.message || e));
-  }
-};
-
-window.openPersModal = (cid) => {
-  const c = cliById(cid); if (!c) return;
-  const cur = (c.ctabs && Array.isArray(c.ctabs.abas)) ? c.ctabs.abas : ['res', 'pac', 'ses', 'pag', 'doc'];
-  const tabsDef = [['res', 'Início'], ['pac', 'Pacotes & Avulsas'], ['ses', 'Sessões'], ['pag', 'Pagamentos'], ['doc', 'Documentos']];
-  openModal('Personalizar Portal · ' + esc(c.nome), `
-    <form id="mPersForm" class="space-y-3 text-xs">
-      <div class="space-y-1.5 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-        <p class="font-medium text-zinc-500">Abas visíveis para a cliente:</p>
-        ${tabsDef.map(([id, lbl]) => `
-          <label class="flex items-center gap-2">
-            <input type="checkbox" name="persTab" value="${id}" ${cur.includes(id) ? 'checked' : ''} class="rounded" />
-            <span>${lbl}</span>
-          </label>
-        `).join('')}
-      </div>
-      <div>
-        <label class="mb-1 block font-medium">Mensagem de boas-vindas no topo</label>
-        <input id="mPersMsg" maxlength="90" value="${esc((c.ctabs && c.ctabs.msg) || '')}" placeholder="Ex.: Bem-vinda ao seu portal!" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-      </div>
-      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar personalização</button>
-    </form>
-  `);
-  $('mPersForm').onsubmit = e => {
-    e.preventDefault();
-    const abas = [...document.querySelectorAll('input[name="persTab"]:checked')].map(el => el.value);
-    if (!abas.length) return alert('Selecione pelo menos uma aba.');
-    c.ctabs = { abas, cor: (c.ctabs && c.ctabs.cor) || '', msg: $('mPersMsg').value.trim() };
-    persist('cli'); closeModal(); renderApp();
-  };
-};
-
 window.openLoginPrompt = () => {
   $('appScreen').classList.add('hidden');
   $('appScreen').classList.remove('flex');
@@ -4400,13 +4281,14 @@ window.openTermosModal = () => {
   refreshIcons();
   const params = new URLSearchParams(window.location.search);
   const gEmail = (params.get('googleEmail') || '').trim().toLowerCase();
+  const forceLogin = params.get('forceLogin') === '1';
   if (gEmail && $('googleDetectedEmail')) $('googleDetectedEmail').textContent = gEmail;
   let restored = false;
 
   try {
     setNav('inicio');
 
-    if (SB) {
+    if (SB && !forceLogin) {
       try {
         const { data } = await SB.auth.getSession();
         if (data && data.session && data.session.user) {

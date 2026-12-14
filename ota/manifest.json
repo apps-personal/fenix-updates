@@ -1,12 +1,13 @@
 {
-  "centralVersion": "0.0.11",
-  "buildNumber": 11,
+  "centralVersion": "0.0.12",
+  "buildNumber": 12,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-13",
-  "title": "Atualização v0.0.11 Beta",
+  "updatedAt": "2026-12-14",
+  "title": "Atualização v0.0.12 Beta",
   "notes": [
-    "Fênix Chat v0.0.5 Beta: removida a aba Conversas, deixando apenas Contatos (unificada com pessoas e grupos) e Pedidos.",
-    "Fixar pessoas/grupos no topo, apagar contatos com confirmação, criação imediata de grupos e exibição real da foto de perfil para os outros usuários."
+    "Loja de Apps com Pacotes (Pacote Fênix Estética reunindo Fênix Estética e Portal Fênix Cliente) + novo app Portal Fênix Cliente com geração de .apk/.exe personalizado e mensagem pronta.",
+    "Novo app Fênix Vídeo Player (músicas, áudios, vídeos e imagens em sequência, bibliotecas pessoais e Biblioteca Pública, painel de volume com +/- e barra arrastável, loop e download).",
+    "Fênix Chat v0.0.6: aviso automático ao entrar em um grupo dizendo quem adicionou você; novas permissões nativas no .apk e .exe."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,27 +17,27 @@
     },
     {
       "path": "version.json",
-      "size": 8196
+      "size": 10701
     },
     {
-      "path": "assets/index-BNhqEV9u.css",
-      "size": 125729
+      "path": "assets/index-BvhqZoj5.css",
+      "size": 129063
     },
     {
-      "path": "assets/index-CUyLIi4C.js",
-      "size": 1075349
+      "path": "assets/index-mss-WyPC.js",
+      "size": 1082589
     },
     {
       "path": "apps/fenix-chat/index.html",
-      "size": 126884
+      "size": 132098
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 278303
+      "size": 270169
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
-      "size": 30878
+      "size": 34304
     },
     {
       "path": "apps/fenix-estetica-novo/index.html",
@@ -45,14 +46,38 @@
     {
       "path": "apps/fenix-estetica-novo/clients/index.html",
       "size": 30878
+    },
+    {
+      "path": "apps/portal-fenix-cliente/index.html",
+      "size": 52917
+    },
+    {
+      "path": "apps/portal-fenix-cliente/templates/Fenix-Client-Template.exe",
+      "size": 6656
+    },
+    {
+      "path": "apps/portal-fenix-cliente/templates/Fenix-Client-Template.apk",
+      "size": 895634
+    },
+    {
+      "path": "apps/fenix-video-player/index.html",
+      "size": 69026
     }
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.5",
+      "latestVersion": "0.0.6",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-14",
       "versions": [
+        {
+          "version": "0.0.6",
+          "date": "14/12/2026",
+          "title": "Atualização v0.0.6 Beta",
+          "notes": [
+            "Fênix Clients movido para o aplicativo dedicado Portal Fênix Cliente (Pacote Fênix Estética), mantendo sincronização automática dos dados da clínica."
+          ]
+        },
         {
           "version": "0.0.5",
           "date": "13/12/2026",
@@ -98,11 +123,34 @@
         }
       ]
     },
-    "fenix-chat": {
-      "latestVersion": "0.0.5",
+    "portal-fenix-cliente": {
+      "latestVersion": "0.0.1",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-13",
+      "updatedAt": "2026-12-14",
       "versions": [
+        {
+          "version": "0.0.1",
+          "date": "14/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Sincronizado ao Fênix Estética (exige login da clínica), controle de bloqueio e preparo guiado de .apk/.exe e mensagem personalizada."
+          ]
+        }
+      ]
+    },
+    "fenix-chat": {
+      "latestVersion": "0.0.6",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-14",
+      "versions": [
+        {
+          "version": "0.0.6",
+          "date": "14/12/2026",
+          "title": "Atualização v0.0.6 Beta",
+          "notes": [
+            "Aviso automático ao entrar em um grupo criado por outra pessoa dizendo quem adicionou você e selo Novo."
+          ]
+        },
         {
           "version": "0.0.5",
           "date": "13/12/2026",
@@ -144,6 +192,21 @@
           "title": "Lançamento v0.0.1 Beta",
           "notes": [
             "Conexão por Gmail, aba de Solicitações e mensagens em tempo real."
+          ]
+        }
+      ]
+    },
+    "fenix-video-player": {
+      "latestVersion": "0.0.1",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-14",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "date": "14/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Central para músicas, áudios, vídeos e imagens em sequência com bibliotecas próprias, Biblioteca Pública, volume (+/- e barra arrastável), loop e download."
           ]
         }
       ]

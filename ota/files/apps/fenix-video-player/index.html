@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Fênix Vídeo Player — Central UI</title>
+  <link rel="icon" type="image/jpeg" href="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('fenix_theme') || localStorage.getItem('central_theme');
+        if (saved === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    @theme {
+      --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    @keyframes splashBar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(0%); }
+    }
+    .splash-bar { animation: splashBar 1.2s linear forwards; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+
+<!-- ================= SPLASH SCREEN ================= -->
+<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
+  <div class="flex flex-col items-center text-center">
+    <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
+      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Vídeo Player" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
+      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Vídeo Player" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+    </span>
+    <h1 class="mt-4 text-xl font-semibold tracking-tight">Fênix Vídeo Player</h1>
+    <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Músicas · Áudios · Vídeos · Imagens</p>
+    <div class="mt-7 h-1 w-44 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+      <div class="splash-bar h-full w-full rounded-full bg-zinc-900 dark:bg-zinc-100"></div>
+    </div>
+    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Preparando bibliotecas...</p>
+  </div>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div id="appShell" class="flex min-h-screen flex-col">
+  <header class="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-3 backdrop-blur-xs sm:px-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+    <div class="flex min-w-0 items-center gap-2.5">
+      <button id="btnBackCentral" type="button" title="Voltar para a Fênix Central"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+        <span class="hidden sm:inline">Voltar para Central</span>
+      </button>
+
+      <span class="relative inline-flex h-8 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+        <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Vídeo Player" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
+        <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Vídeo Player" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+      </span>
+
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="truncate text-sm font-semibold">Fênix Vídeo Player</h1>
+          <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">BETA v0.0.1</span>
+        </div>
+        <p id="headerStatusLabel" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">Central de Mídia & Bibliotecas</p>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <input id="quickAddFilesInput" type="file" multiple accept="audio/*,video/*,image/*" class="hidden" />
+      <button id="btnQuickAddFiles" type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
+        <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+        <span class="hidden sm:inline">Adicionar mídias</span>
+      </button>
+      <button id="btnThemeToggle" type="button" title="Alternar tema"
+        class="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white p-2 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="sun-moon" class="h-3.5 w-3.5"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 p-4 lg:flex-row lg:p-6">
+    <!-- Left / Main Stage: Central Player + Sequence Queue -->
+    <section class="flex min-w-0 flex-1 flex-col gap-4">
+      <!-- Stage Card -->
+      <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div id="playerStage" class="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-zinc-950 text-zinc-100">
+          <div id="stageEmpty" class="flex flex-col items-center px-6 text-center">
+            <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900 text-zinc-400">
+              <i data-lucide="play-circle" class="h-7 w-7"></i>
+            </div>
+            <h2 class="mt-3 text-sm font-semibold">Nenhum item em reprodução</h2>
+            <p class="mt-1 max-w-sm text-xs text-zinc-400">Adicione músicas, áudios, vídeos ou imagens às suas bibliotecas ou escolha algo na Biblioteca Pública para montar sua lista em sequência.</p>
+          </div>
+
+          <video id="videoEl" class="hidden h-full w-full bg-black object-contain" playsinline></video>
+          <audio id="audioEl" class="hidden"></audio>
+
+          <div id="audioStage" class="hidden h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-6 text-center">
+            <div id="audioDisc" class="flex h-24 w-24 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800/80 text-white shadow-lg">
+              <i data-lucide="music" class="h-10 w-10"></i>
+            </div>
+            <p id="audioStageTitle" class="mt-4 max-w-md truncate text-base font-semibold text-white">—</p>
+            <p id="audioStageSub" class="mt-1 text-xs text-zinc-400">Áudio em reprodução</p>
+          </div>
+
+          <div id="imageStage" class="hidden h-full w-full items-center justify-center bg-black">
+            <img id="imageStageEl" src="" alt="Imagem" class="max-h-full max-w-full object-contain" />
+          </div>
+        </div>
+
+        <!-- Controls Panel -->
+        <div class="space-y-4 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p id="nowPlayingTitle" class="truncate text-sm font-semibold">Selecione ou adicione uma mídia</p>
+              <p id="nowPlayingMeta" class="text-[11px] text-zinc-500 dark:text-zinc-400">Fila vazia</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <label class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[11px] dark:border-zinc-800 dark:bg-zinc-950" title="Tempo para imagens na sequência">
+                <i data-lucide="image" class="h-3.5 w-3.5 text-zinc-500"></i>
+                <select id="slideDurationSelect" class="bg-transparent text-[11px] font-medium outline-none">
+                  <option value="5">Imagem: 5s</option>
+                  <option value="10" selected>Imagem: 10s</option>
+                  <option value="15">Imagem: 15s</option>
+                  <option value="0">Imagem: Manual</option>
+                </select>
+              </label>
+              <button id="btnDownloadCurrent" type="button" title="Baixar mídia atual"
+                class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                <span>Baixar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Seek Bar -->
+          <div class="flex items-center gap-2.5">
+            <span id="timeCurrentLabel" class="w-10 text-right font-mono text-[11px] text-zinc-500 tabular-nums">00:00</span>
+            <input id="seekRange" type="range" min="0" max="1000" value="0"
+              class="h-1.5 flex-1 cursor-pointer accent-zinc-900 dark:accent-zinc-100" />
+            <span id="timeTotalLabel" class="w-10 font-mono text-[11px] text-zinc-500 tabular-nums">00:00</span>
+          </div>
+
+          <!-- Playback & Repeat + Volume Panel -->
+          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <!-- Transport -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnPrev" type="button" title="Anterior"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                <i data-lucide="skip-back" class="h-4 w-4"></i>
+              </button>
+              <button id="btnPlayPause" type="button" title="Reproduzir / Pausar"
+                class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
+                <i id="playPauseIcon" data-lucide="play" class="h-4 w-4"></i>
+                <span id="playPauseLabel">Tocar</span>
+              </button>
+              <button id="btnNext" type="button" title="Próximo da sequência"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                <i data-lucide="skip-forward" class="h-4 w-4"></i>
+              </button>
+              <button id="btnLoopOne" type="button" title="Repetir esta música/item toda vez"
+                class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                <i data-lucide="repeat-1" class="h-3.5 w-3.5"></i>
+                <span>Repetir 1</span>
+              </button>
+              <button id="btnLoopAll" type="button" title="Repetir lista inteira em sequência"
+                class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                <i data-lucide="repeat" class="h-3.5 w-3.5"></i>
+                <span>Lista</span>
+              </button>
+            </div>
+
+            <!-- Dedicated Volume Panel (- button, draggable slider, + button, mute) -->
+            <div class="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
+              <button id="btnMute" type="button" title="Silenciar / Ativar som" class="text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white">
+                <i id="volIcon" data-lucide="volume-2" class="h-4 w-4"></i>
+              </button>
+              <button id="btnVolDown" type="button" title="Diminuir volume (-10%)"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                -
+              </button>
+              <input id="volRange" type="range" min="0" max="100" value="85" aria-label="Volume"
+                class="h-1.5 w-24 cursor-pointer accent-zinc-900 sm:w-28 dark:accent-zinc-100" />
+              <button id="btnVolUp" type="button" title="Aumentar volume (+10%)"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
+                +
+              </button>
+              <span id="volPercentLabel" class="w-9 text-right font-mono text-[11px] font-medium text-zinc-600 tabular-nums dark:text-zinc-300">85%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sequence Queue Panel -->
+      <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">Lista em Sequência (<span id="queueCount">0</span>)</h3>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Os itens tocam/exibem na ordem abaixo automaticamente.</p>
+          </div>
+          <button id="btnClearQueue" type="button" class="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">
+            Limpar lista
+          </button>
+        </div>
+        <div id="queueList" class="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-0.5"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Minhas Bibliotecas & Biblioteca Pública -->
+    <aside class="flex w-full shrink-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white lg:w-[400px] xl:w-[440px] dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="grid grid-cols-2 gap-1 border-b border-zinc-200 p-1.5 dark:border-zinc-800">
+        <button id="tabMyLibs" type="button"
+          class="flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-medium text-white transition dark:bg-zinc-100 dark:text-zinc-950">
+          <i data-lucide="folder-heart" class="h-3.5 w-3.5"></i>
+          <span>Minhas Bibliotecas</span>
+        </button>
+        <button id="tabPublicLibs" type="button"
+          class="flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+          <i data-lucide="globe" class="h-3.5 w-3.5"></i>
+          <span>Biblioteca Pública</span>
+        </button>
+      </div>
+
+      <div id="libraryPaneBody" class="min-h-0 flex-1 overflow-y-auto p-4"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div id="modalOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+  <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      <h3 id="modalTitle" class="text-sm font-semibold">Biblioteca</h3>
+      <button id="modalClose" type="button" class="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+    <div id="modalBody" class="mt-4"></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { collection, deleteDoc, doc, getDocs, getFirestore, onSnapshot, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const firebaseConfig = {
+  projectId: 'fenix-tech',
+  appId: '1:18388019659:web:80bbeec114ff0dab696e4e',
+  apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
+  authDomain: 'fenix-tech.firebaseapp.com',
+  storageBucket: 'fenix-tech.firebasestorage.app',
+  messagingSenderId: '18388019659',
+};
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+const db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const uid = () => 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+const refreshIcons = () => { try { if (window.lucide) window.lucide.createIcons(); } catch {} };
+
+// ================= BUILT-IN CURATED PUBLIC LIBRARIES (SYNTHETIC AUDIO & VISUALS) =================
+function buildWavDataUrl(freqs, durationSec, fadeTail = true) {
+  const sampleRate = 22050;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    const attack = Math.min(1, t / 0.15);
+    const release = fadeTail ? Math.min(1, (durationSec - t) / 0.6) : 1;
+    let val = 0;
+    freqs.forEach((f, idx) => {
+      val += Math.sin(2 * Math.PI * f * t) / (freqs.length * (1 + idx * 0.2));
+    });
+    const sample = Math.max(-1, Math.min(1, val * attack * release * 0.55));
+    view.setInt16(44 + i * 2, Math.floor(sample * 32767), true);
+  }
+  const bytes = new Uint8Array(buffer);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+
+function buildSvgImageDataUrl(title, subtitle, c1, c2) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><circle cx="1040" cy="140" r="220" fill="#ffffff" fill-opacity="0.06"/><circle cx="220" cy="580" r="260" fill="#ffffff" fill-opacity="0.05"/><text x="90" y="340" fill="#ffffff" font-family="sans-serif" font-size="60" font-weight="700">${title.replace(/[<>&]/g, '')}</text><text x="90" y="410" fill="#d4d4d8" font-family="sans-serif" font-size="30">${subtitle.replace(/[<>&]/g, '')}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const STARTER_PUBLIC_LIBS = [
+  {
+    id: 'pub_relaxamento',
+    name: 'Biblioteca de Áudios — Clínica & Spa',
+    ownerName: 'Fênix Tech Oficial',
+    description: 'Frequências suaves e trilhas relaxantes prontas para tocar em sequência ou baixar.',
+    builtIn: true,
+    items: [
+      { id: 'st_aud_1', title: 'Harmonia Suave 432 Hz.wav', kind: 'audio', mime: 'audio/wav', dataUrl: buildWavDataUrl([432, 540], 4.5) },
+      { id: 'st_aud_2', title: 'Acorde Relaxante de Cabine.wav', kind: 'audio', mime: 'audio/wav', dataUrl: buildWavDataUrl([261.63, 329.63, 392.0], 5.0) },
+      { id: 'st_aud_3', title: 'Brisa Profunda Solfeggio 528 Hz.wav', kind: 'audio', mime: 'audio/wav', dataUrl: buildWavDataUrl([528, 396], 4.5) },
+    ],
+  },
+  {
+    id: 'pub_vinhetas',
+    name: 'Avisos & Toques de Atendimento',
+    ownerName: 'Fênix Tech Oficial',
+    description: 'Toques limpos para início e encerramento de sessão.',
+    builtIn: true,
+    items: [
+      { id: 'st_vin_1', title: 'Toque Boas-Vindas.wav', kind: 'audio', mime: 'audio/wav', dataUrl: buildWavDataUrl([587.33, 880], 2.2) },
+      { id: 'st_vin_2', title: 'Sino Encerramento Suave.wav', kind: 'audio', mime: 'audio/wav', dataUrl: buildWavDataUrl([659.25, 987.77], 2.6) },
+    ],
+  },
+  {
+    id: 'pub_galeria',
+    name: 'Telas & Imagens para Recepção',
+    ownerName: 'Fênix Tech Oficial',
+    description: 'Cards visuais em alta definição para exibir em sequência na recepção.',
+    builtIn: true,
+    items: [
+      { id: 'st_img_1', title: 'Boas-Vindas Clínica.svg', kind: 'image', mime: 'image/svg+xml', dataUrl: buildSvgImageDataUrl('Bem-vinda à Clínica', 'Relaxe e aproveite seu momento de cuidado', '#09090b', '#27272a') },
+      { id: 'st_img_2', title: 'Protocolos Personalizados.svg', kind: 'image', mime: 'image/svg+xml', dataUrl: buildSvgImageDataUrl('Estética de Alta Performance', 'Consulte nossos pacotes e cuidados diários', '#064e3b', '#09090b') },
+      { id: 'st_img_3', title: 'Hidratação & Pós-Sessão.svg', kind: 'image', mime: 'image/svg+xml', dataUrl: buildSvgImageDataUrl('Dica de Cuidado', 'Beba água e siga as orientações da sua especialista', '#312e81', '#09090b') },
+    ],
+  },
+];
+
+// ================= INDEXEDDB STORAGE =================
+const IDB_NAME = 'fenix_video_player_db';
+const IDB_VER = 1;
+let idb = null;
+
+function openIdb() {
+  if (idb) return Promise.resolve(idb);
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VER);
+    req.onupgradeneeded = (ev) => {
+      const d = ev.target.result;
+      if (!d.objectStoreNames.contains('libraries')) d.createObjectStore('libraries', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('items')) d.createObjectStore('items', { keyPath: 'id' });
+    };
+    req.onsuccess = (ev) => { idb = ev.target.result; resolve(idb); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGetAll(storeName) {
+  const d = await openIdb();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbPut(storeName, val) {
+  const d = await openIdb();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(val);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbDelete(storeName, key) {
+  const d = await openIdb();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// ================= APP STATE =================
+const state = {
+  user: null,
+  rightTab: 'my', // 'my' | 'public'
+  myLibs: [],
+  myItems: [],
+  selectedMyLibId: null,
+  publicLibsCloud: [],
+  selectedPublicLibId: null,
+  publicLibItems: {},
+  queue: [],
+  currentIndex: -1,
+  isPlaying: false,
+  loopOne: false,
+  loopAll: true,
+  volume: 85,
+  muted: false,
+  slideTimer: null,
+  slideElapsed: 0,
+  slideDurationSec: 10,
+  objectUrls: {},
+};
+
+function persistPlayerPrefs() {
+  try {
+    localStorage.setItem('fenix_vp_prefs', JSON.stringify({
+      volume: state.volume,
+      muted: state.muted,
+      loopOne: state.loopOne,
+      loopAll: state.loopAll,
+      slideDurationSec: state.slideDurationSec,
+      queueIds: state.queue.map((q) => ({ id: q.id, title: q.title, kind: q.kind, mime: q.mime, dataUrl: q.dataUrl || null, url: q.url || null })),
+    }));
+  } catch {}
+}
+
+function loadPlayerPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('fenix_vp_prefs') || '{}');
+    if (typeof raw.volume === 'number') state.volume = Math.max(0, Math.min(100, raw.volume));
+    if (typeof raw.muted === 'boolean') state.muted = raw.muted;
+    if (typeof raw.loopOne === 'boolean') state.loopOne = raw.loopOne;
+    if (typeof raw.loopAll === 'boolean') state.loopAll = raw.loopAll;
+    if (typeof raw.slideDurationSec === 'number') state.slideDurationSec = raw.slideDurationSec;
+    if (Array.isArray(raw.queueIds)) {
+      state.queue = raw.queueIds.filter((x) => x && (x.dataUrl || x.url || state.myItems.some((m) => m.id === x.id)));
+    }
+  } catch {}
+}
+
+function resolvePlayableUrl(item) {
+  if (!item) return '';
+  if (item.url) return item.url;
+  if (item.dataUrl) return item.dataUrl;
+  const fromIdb = state.myItems.find((x) => x.id === item.id);
+  const blob = item.blob || fromIdb?.blob;
+  if (blob instanceof Blob) {
+    if (!state.objectUrls[item.id]) {
+      state.objectUrls[item.id] = URL.createObjectURL(blob);
+    }
+    return state.objectUrls[item.id];
+  }
+  return '';
+}
+
+function kindLabel(kind) {
+  if (kind === 'video') return 'Vídeo';
+  if (kind === 'image') return 'Imagem';
+  return 'Áudio';
+}
+
+function kindIcon(kind) {
+  if (kind === 'video') return 'film';
+  if (kind === 'image') return 'image';
+  return 'music';
+}
+
+function formatSec(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+function clearSlideTimer() {
+  if (state.slideTimer) {
+    clearInterval(state.slideTimer);
+    state.slideTimer = null;
+  }
+}
+
+function applyVolumeUi() {
+  const v = state.muted ? 0 : (state.volume / 100);
+  $('videoEl').volume = v;
+  $('audioEl').volume = v;
+  $('volRange').value = String(state.volume);
+  $('volPercentLabel').textContent = state.muted ? 'Mudo' : `${state.volume}%`;
+  const iconName = state.muted || state.volume === 0 ? 'volume-x' : (state.volume < 50 ? 'volume-1' : 'volume-2');
+  $('volIcon').setAttribute('data-lucide', iconName);
+  refreshIcons();
+}
+
+function updateLoopButtonsUi() {
+  const activeCls = 'inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-900 bg-zinc-900 px-3 text-xs font-medium text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950';
+  const idleCls = 'inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800';
+  $('btnLoopOne').className = state.loopOne ? activeCls : idleCls;
+  $('btnLoopAll').className = state.loopAll ? activeCls : idleCls;
+}
+
+function updatePlayButtonUi() {
+  $('playPauseIcon').setAttribute('data-lucide', state.isPlaying ? 'pause' : 'play');
+  $('playPauseLabel').textContent = state.isPlaying ? 'Pausar' : 'Tocar';
+  refreshIcons();
+}
+
+function stopMediaElements() {
+  clearSlideTimer();
+  $('videoEl').pause();
+  $('audioEl').pause();
+  $('videoEl').removeAttribute('src');
+  $('audioEl').removeAttribute('src');
+  $('videoEl').classList.add('hidden');
+  $('audioStage').classList.add('hidden');
+  $('audioStage').classList.remove('flex');
+  $('imageStage').classList.add('hidden');
+  $('imageStage').classList.remove('flex');
+}
+
+function startImageTimer() {
+  clearSlideTimer();
+  const dur = state.slideDurationSec;
+  if (dur <= 0) {
+    $('timeCurrentLabel').textContent = '00:00';
+    $('timeTotalLabel').textContent = 'Manual';
+    $('seekRange').value = '0';
+    return;
+  }
+  $('timeTotalLabel').textContent = formatSec(dur);
+  state.slideTimer = setInterval(() => {
+    if (!state.isPlaying) return;
+    state.slideElapsed += 0.25;
+    $('timeCurrentLabel').textContent = formatSec(state.slideElapsed);
+    $('seekRange').value = String(Math.min(1000, Math.round((state.slideElapsed / dur) * 1000)));
+    if (state.slideElapsed >= dur) {
+      if (state.loopOne) {
+        state.slideElapsed = 0;
+      } else {
+        handleTrackEnded();
+      }
+    }
+  }, 250);
+}
+
+function playQueueIndex(index) {
+  if (index < 0 || index >= state.queue.length) {
+    stopMediaElements();
+    state.currentIndex = -1;
+    state.isPlaying = false;
+    $('stageEmpty').classList.remove('hidden');
+    $('nowPlayingTitle').textContent = 'Selecione ou adicione uma mídia';
+    $('nowPlayingMeta').textContent = state.queue.length ? `${state.queue.length} itens na fila` : 'Fila vazia';
+    $('timeCurrentLabel').textContent = '00:00';
+    $('timeTotalLabel').textContent = '00:00';
+    $('seekRange').value = '0';
+    updatePlayButtonUi();
+    renderQueue();
+    return;
+  }
+
+  const item = state.queue[index];
+  const src = resolvePlayableUrl(item);
+  if (!src) {
+    playQueueIndex(index + 1);
+    return;
+  }
+
+  stopMediaElements();
+  $('stageEmpty').classList.add('hidden');
+  state.currentIndex = index;
+  state.isPlaying = true;
+  state.slideElapsed = 0;
+  $('nowPlayingTitle').textContent = item.title || 'Mídia';
+  $('nowPlayingMeta').textContent = `${kindLabel(item.kind)} · Item ${index + 1} de ${state.queue.length}`;
+
+  if (item.kind === 'video') {
+    const v = $('videoEl');
+    v.src = src;
+    v.loop = state.loopOne;
+    v.classList.remove('hidden');
+    v.play().catch(() => { state.isPlaying = false; updatePlayButtonUi(); });
+  } else if (item.kind === 'image') {
+    $('imageStageEl').src = src;
+    $('imageStage').classList.remove('hidden');
+    $('imageStage').classList.add('flex');
+    startImageTimer();
+  } else {
+    const a = $('audioEl');
+    a.src = src;
+    a.loop = state.loopOne;
+    $('audioStageTitle').textContent = item.title || 'Áudio';
+    $('audioStageSub').textContent = `Item ${index + 1} de ${state.queue.length}`;
+    $('audioStage').classList.remove('hidden');
+    $('audioStage').classList.add('flex');
+    a.play().catch(() => { state.isPlaying = false; updatePlayButtonUi(); });
+  }
+
+  applyVolumeUi();
+  updatePlayButtonUi();
+  renderQueue();
+}
+
+function handleTrackEnded() {
+  if (state.loopOne) {
+    playQueueIndex(state.currentIndex);
+    return;
+  }
+  const nextIdx = state.currentIndex + 1;
+  if (nextIdx < state.queue.length) {
+    playQueueIndex(nextIdx);
+  } else if (state.loopAll && state.queue.length > 0) {
+    playQueueIndex(0);
+  } else {
+    state.isPlaying = false;
+    updatePlayButtonUi();
+  }
+}
+
+function togglePlayPause() {
+  if (state.currentIndex < 0) {
+    if (state.queue.length > 0) playQueueIndex(0);
+    return;
+  }
+  const item = state.queue[state.currentIndex];
+  if (!item) return;
+  if (item.kind === 'video') {
+    const v = $('videoEl');
+    if (v.paused) { v.play().catch(() => {}); state.isPlaying = true; }
+    else { v.pause(); state.isPlaying = false; }
+  } else if (item.kind === 'image') {
+    state.isPlaying = !state.isPlaying;
+  } else {
+    const a = $('audioEl');
+    if (a.paused) { a.play().catch(() => {}); state.isPlaying = true; }
+    else { a.pause(); state.isPlaying = false; }
+  }
+  updatePlayButtonUi();
+}
+
+async function downloadMediaItem(item) {
+  if (!item) return;
+  const url = resolvePlayableUrl(item);
+  if (!url) return;
+  const fileName = item.title || ('midia-' + Date.now());
+  const mime = item.mime || (item.kind === 'video' ? 'video/mp4' : item.kind === 'image' ? 'image/png' : 'audio/mpeg');
+
+  if (window.fenixAndroid && typeof window.fenixAndroid.downloadBase64File === 'function') {
+    try {
+      let dataUrl = url;
+      if (!url.startsWith('data:')) {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        dataUrl = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result || ''));
+          fr.onerror = () => reject(new Error('Falha ao converter arquivo.'));
+          fr.readAsDataURL(blob);
+        });
+      }
+      window.fenixAndroid.downloadBase64File(fileName, mime, dataUrl);
+      return;
+    } catch {}
+  }
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function addItemToQueue(item, playNow = false) {
+  const copy = { ...item };
+  state.queue.push(copy);
+  persistPlayerPrefs();
+  renderQueue();
+  if (playNow || state.currentIndex < 0) {
+    playQueueIndex(playNow ? state.queue.length - 1 : 0);
+  }
+}
+
+function renderQueue() {
+  $('queueCount').textContent = String(state.queue.length);
+  const el = $('queueList');
+  if (!state.queue.length) {
+    el.innerHTML = '<div class="rounded-xl border border-dashed border-zinc-200 p-5 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">Sua lista em sequência está vazia. Adicione músicas, áudios ou imagens nas bibliotecas ao lado.</div>';
+    refreshIcons();
+    return;
+  }
+  el.innerHTML = state.queue.map((item, idx) => {
+    const active = idx === state.currentIndex;
+    return `
+      <div class="flex items-center justify-between gap-2 rounded-xl border p-2 text-xs transition ${
+        active
+          ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+          : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800/70'
+      }">
+        <button type="button" data-q-play="${idx}" class="btn-q-play flex min-w-0 flex-1 items-center gap-2.5 text-left">
+          <span class="font-mono text-[10px] opacity-65">${String(idx + 1).padStart(2, '0')}</span>
+          <i data-lucide="${kindIcon(item.kind)}" class="h-3.5 w-3.5 shrink-0"></i>
+          <span class="truncate font-medium">${esc(item.title)}</span>
+        </button>
+        <div class="flex shrink-0 items-center gap-0.5">
+          <button type="button" data-q-up="${idx}" title="Subir na lista" class="btn-q-up rounded p-1 opacity-75 hover:bg-black/10 dark:hover:bg-white/10"><i data-lucide="chevron-up" class="h-3.5 w-3.5"></i></button>
+          <button type="button" data-q-down="${idx}" title="Descer na lista" class="btn-q-down rounded p-1 opacity-75 hover:bg-black/10 dark:hover:bg-white/10"><i data-lucide="chevron-down" class="h-3.5 w-3.5"></i></button>
+          <button type="button" data-q-dl="${idx}" title="Baixar" class="btn-q-dl rounded p-1 opacity-75 hover:bg-black/10 dark:hover:bg-white/10"><i data-lucide="download" class="h-3.5 w-3.5"></i></button>
+          <button type="button" data-q-del="${idx}" title="Remover da lista" class="btn-q-del rounded p-1 opacity-75 hover:bg-red-500/20 hover:text-red-500"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  el.querySelectorAll('.btn-q-play').forEach((b) => b.addEventListener('click', () => playQueueIndex(Number(b.dataset.qPlay))));
+  el.querySelectorAll('.btn-q-up').forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.qUp);
+    if (i <= 0) return;
+    [state.queue[i - 1], state.queue[i]] = [state.queue[i], state.queue[i - 1]];
+    if (state.currentIndex === i) state.currentIndex = i - 1;
+    else if (state.currentIndex === i - 1) state.currentIndex = i;
+    persistPlayerPrefs();
+    renderQueue();
+  }));
+  el.querySelectorAll('.btn-q-down').forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.qDown);
+    if (i >= state.queue.length - 1) return;
+    [state.queue[i + 1], state.queue[i]] = [state.queue[i], state.queue[i + 1]];
+    if (state.currentIndex === i) state.currentIndex = i + 1;
+    else if (state.currentIndex === i + 1) state.currentIndex = i;
+    persistPlayerPrefs();
+    renderQueue();
+  }));
+  el.querySelectorAll('.btn-q-dl').forEach((b) => b.addEventListener('click', () => downloadMediaItem(state.queue[Number(b.dataset.qDl)])));
+  el.querySelectorAll('.btn-q-del').forEach((b) => b.addEventListener('click', () => {
+    const i = Number(b.dataset.qDel);
+    state.queue.splice(i, 1);
+    if (state.currentIndex === i) playQueueIndex(Math.min(i, state.queue.length - 1));
+    else if (state.currentIndex > i) state.currentIndex -= 1;
+    persistPlayerPrefs();
+    renderQueue();
+  }));
+  refreshIcons();
+}
+
+// ================= MODAL HELPERS =================
+function openModal(title, html) {
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = html;
+  $('modalOverlay').classList.remove('hidden');
+  $('modalOverlay').classList.add('flex');
+  refreshIcons();
+}
+function closeModal() {
+  $('modalOverlay').classList.add('hidden');
+  $('modalOverlay').classList.remove('flex');
+}
+$('modalClose').addEventListener('click', closeModal);
+
+// ================= PERSONAL & PUBLIC LIBRARIES =================
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(new Error('Falha ao ler arquivo.'));
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function createPersonalLibrary(name, description) {
+  const lib = {
+    id: uid(),
+    name: name.trim(),
+    description: (description || '').trim(),
+    isPublic: false,
+    createdAt: Date.now(),
+  };
+  await idbPut('libraries', lib);
+  state.myLibs.push(lib);
+  state.selectedMyLibId = lib.id;
+  renderLibraryPane();
+  return lib;
+}
+
+async function addLocalFilesToLibrary(files, targetLibId) {
+  if (!files || !files.length) return;
+  let libId = targetLibId || state.selectedMyLibId;
+  if (!libId || !state.myLibs.some((l) => l.id === libId)) {
+    const def = await createPersonalLibrary('Biblioteca Geral', 'Mídias salvas localmente');
+    libId = def.id;
+  }
+  const createdItems = [];
+  for (const file of files) {
+    const mime = String(file.type || '').toLowerCase();
+    const kind = mime.startsWith('video/') ? 'video' : mime.startsWith('image/') ? 'image' : 'audio';
+    const item = {
+      id: uid(),
+      libraryId: libId,
+      title: file.name || 'Mídia',
+      kind,
+      mime: mime || 'application/octet-stream',
+      size: file.size || 0,
+      blob: file,
+      createdAt: Date.now(),
+    };
+    await idbPut('items', item);
+    state.myItems.push(item);
+    createdItems.push(item);
+  }
+  const lib = state.myLibs.find((l) => l.id === libId);
+  if (lib?.isPublic) {
+    await syncLibraryPublicState(lib, true);
+  }
+  if (createdItems.length > 0 && state.currentIndex < 0) {
+    addItemToQueue(createdItems[0], true);
+    for (let i = 1; i < createdItems.length; i++) addItemToQueue(createdItems[i], false);
+  }
+  renderLibraryPane();
+}
+
+async function syncLibraryPublicState(lib, makePublic) {
+  if (!state.user) {
+    alert('Conecte-se na Fênix Central com sua conta Google para publicar uma biblioteca pública.');
+    return;
+  }
+  lib.isPublic = makePublic;
+  await idbPut('libraries', lib);
+  const libRef = doc(db, 'publicMediaLibraries', lib.id);
+  if (!makePublic) {
+    try { await deleteDoc(libRef); } catch {}
+    renderLibraryPane();
+    return;
+  }
+  await setDoc(libRef, {
+    ownerUid: state.user.uid,
+    ownerName: state.user.displayName || state.user.email || 'Usuário Fênix',
+    name: lib.name.slice(0, 80),
+    description: (lib.description || 'Biblioteca compartilhada').slice(0, 300),
+    isPublic: true,
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
+
+  const libItems = state.myItems.filter((x) => x.libraryId === lib.id);
+  let skippedLarge = 0;
+  for (const it of libItems) {
+    let dataUrl = it.dataUrl || null;
+    if (!dataUrl && !it.url && it.blob instanceof Blob) {
+      if (it.blob.size <= 600 * 1024) {
+        dataUrl = await blobToDataUrl(it.blob);
+      } else {
+        skippedLarge += 1;
+        continue;
+      }
+    }
+    if (dataUrl && dataUrl.length > 840000) {
+      skippedLarge += 1;
+      continue;
+    }
+    await setDoc(doc(db, 'publicMediaLibraries', lib.id, 'items', it.id), {
+      title: String(it.title || 'Mídia').slice(0, 120),
+      kind: it.kind || 'audio',
+      mime: it.mime || 'application/octet-stream',
+      dataUrl: dataUrl || null,
+      url: it.url || null,
+      createdAt: serverTimestamp(),
+    });
+  }
+  if (skippedLarge > 0) {
+    alert(`Biblioteca publicada! (${skippedLarge} arquivo(s) acima de 600 KB permaneceram apenas no seu aparelho).`);
+  }
+  renderLibraryPane();
+}
+
+function openCreateLibraryModal() {
+  openModal('Nova Biblioteca', `
+    <form id="mNewLibForm" class="space-y-3 text-xs">
+      <div>
+        <label class="mb-1 block font-medium">Nome da biblioteca *</label>
+        <input id="mLibName" required maxlength="80" placeholder="Ex.: Biblioteca de Áudios" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm outline-none dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <div>
+        <label class="mb-1 block font-medium">Descrição (opcional)</label>
+        <input id="mLibDesc" maxlength="200" placeholder="Ex.: Músicas e áudios para sessões" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Criar biblioteca</button>
+    </form>
+  `);
+  $('mNewLibForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const nm = $('mLibName').value.trim();
+    if (!nm) return;
+    await createPersonalLibrary(nm, $('mLibDesc').value.trim());
+    closeModal();
+  };
+}
+
+function openAddUrlModal(libId) {
+  openModal('Adicionar por Link Direto', `
+    <form id="mUrlForm" class="space-y-3 text-xs">
+      <div>
+        <label class="mb-1 block font-medium">Título *</label>
+        <input id="mUrlTitle" required maxlength="120" placeholder="Ex.: Música Ambiente 01" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm outline-none dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <div>
+        <label class="mb-1 block font-medium">Tipo</label>
+        <select id="mUrlKind" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+          <option value="audio">Áudio / Música</option>
+          <option value="video">Vídeo</option>
+          <option value="image">Imagem</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block font-medium">URL do arquivo *</label>
+        <input id="mUrlLink" type="url" required maxlength="950" placeholder="https://.../arquivo.mp3" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar na biblioteca</button>
+    </form>
+  `);
+  $('mUrlForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const item = {
+      id: uid(),
+      libraryId: libId,
+      title: $('mUrlTitle').value.trim(),
+      kind: $('mUrlKind').value,
+      url: $('mUrlLink').value.trim(),
+      mime: $('mUrlKind').value === 'video' ? 'video/mp4' : $('mUrlKind').value === 'image' ? 'image/jpeg' : 'audio/mpeg',
+      createdAt: Date.now(),
+    };
+    await idbPut('items', item);
+    state.myItems.push(item);
+    closeModal();
+    renderLibraryPane();
+  };
+}
+
+function openSavePublicItemModal(pubItem) {
+  if (!state.myLibs.length) {
+    createPersonalLibrary('Biblioteca Salva', 'Itens salvos da Biblioteca Pública').then(async (lib) => {
+      await savePublicItemIntoLib(pubItem, lib.id);
+    });
+    return;
+  }
+  openModal('Salvar na minha biblioteca', `
+    <div class="space-y-3 text-xs">
+      <p class="text-zinc-600 dark:text-zinc-300">Escolha em qual biblioteca pessoal deseja salvar <strong>${esc(pubItem.title)}</strong>:</p>
+      <div class="space-y-1.5">
+        ${state.myLibs.map((l) => `
+          <button type="button" data-save-lib="${esc(l.id)}" class="btn-pick-save-lib flex w-full items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-left font-medium hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+            <span>${esc(l.name)}</span>
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `);
+  $('modalBody').querySelectorAll('.btn-pick-save-lib').forEach((b) => {
+    b.addEventListener('click', async () => {
+      await savePublicItemIntoLib(pubItem, b.dataset.saveLib);
+      closeModal();
+    });
+  });
+  refreshIcons();
+}
+
+async function savePublicItemIntoLib(pubItem, targetLibId) {
+  const copy = {
+    id: uid(),
+    libraryId: targetLibId,
+    title: pubItem.title || 'Mídia Pública',
+    kind: pubItem.kind || 'audio',
+    mime: pubItem.mime || 'application/octet-stream',
+    dataUrl: pubItem.dataUrl || null,
+    url: pubItem.url || null,
+    createdAt: Date.now(),
+  };
+  await idbPut('items', copy);
+  state.myItems.push(copy);
+  state.selectedMyLibId = targetLibId;
+  setRightTab('my');
+}
+
+async function loadPublicLibItems(lib) {
+  if (lib.builtIn) {
+    state.publicLibItems[lib.id] = lib.items || [];
+    return;
+  }
+  try {
+    const snap = await getDocs(collection(db, 'publicMediaLibraries', lib.id, 'items'));
+    state.publicLibItems[lib.id] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    state.publicLibItems[lib.id] = [];
+  }
+}
+
+function setRightTab(tab) {
+  state.rightTab = tab === 'public' ? 'public' : 'my';
+  const activeCls = 'flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-medium text-white transition dark:bg-zinc-100 dark:text-zinc-950';
+  const idleCls = 'flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100';
+  $('tabMyLibs').className = state.rightTab === 'my' ? activeCls : idleCls;
+  $('tabPublicLibs').className = state.rightTab === 'public' ? activeCls : idleCls;
+  renderLibraryPane();
+}
+
+function renderLibraryPane() {
+  const pane = $('libraryPaneBody');
+  if (state.rightTab === 'my') {
+    const activeLib = state.myLibs.find((l) => l.id === state.selectedMyLibId) || state.myLibs[0] || null;
+    if (activeLib) state.selectedMyLibId = activeLib.id;
+    const libItems = activeLib ? state.myItems.filter((x) => x.libraryId === activeLib.id) : [];
+
+    pane.innerHTML = `
+      <div class="space-y-4 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">Suas bibliotecas (${state.myLibs.length})</p>
+          <button id="btnCreateLib" type="button" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="folder-plus" class="h-3.5 w-3.5"></i><span>Criar biblioteca</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${state.myLibs.map((l) => `
+            <button type="button" data-lib-id="${esc(l.id)}"
+              class="btn-select-lib inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-medium transition ${
+                activeLib && activeLib.id === l.id
+                  ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                  : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200'
+              }">
+              <span>${esc(l.name)}</span>
+              ${l.isPublic ? '<i data-lucide="globe" class="h-3 w-3 opacity-80"></i>' : ''}
+            </button>
+          `).join('')}
+        </div>
+
+        ${activeLib ? `
+          <div class="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="truncate text-sm font-semibold">${esc(activeLib.name)}</h3>
+                <p class="text-[11px] text-zinc-500">${esc(activeLib.description || `${libItems.length} item(ns)`)}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnToggleLibPublic" type="button" title="${activeLib.isPublic ? 'Tornar privada' : 'Compartilhar na Biblioteca Pública'}"
+                  class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                    activeLib.isPublic
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+                  }">
+                  <i data-lucide="globe" class="h-3 w-3"></i>
+                  <span>${activeLib.isPublic ? 'Pública' : 'Tornar Pública'}</span>
+                </button>
+                <button id="btnDeleteLib" type="button" title="Excluir biblioteca"
+                  class="rounded-lg border border-zinc-200 bg-white p-1.5 text-red-500 hover:bg-red-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-red-950/40">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <input id="libFileInput" type="file" multiple accept="audio/*,video/*,image/*" class="hidden" />
+              <button id="btnLibAddFiles" type="button" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="upload" class="h-3.5 w-3.5"></i><span>Adicionar arquivos</span>
+              </button>
+              <button id="btnLibAddUrl" type="button" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-900">
+                <i data-lucide="link" class="h-3.5 w-3.5"></i><span>Por link</span>
+              </button>
+              ${libItems.length ? `
+                <button id="btnQueueAllLib" type="button" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-900">
+                  <i data-lucide="list-plus" class="h-3.5 w-3.5"></i><span>Tocar tudo</span>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+              ${libItems.length ? libItems.map((it) => `
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <i data-lucide="${kindIcon(it.kind)}" class="h-4 w-4 shrink-0 text-zinc-500"></i>
+                    <div class="min-w-0">
+                      <p class="truncate font-medium">${esc(it.title)}</p>
+                      <p class="text-[10px] text-zinc-500">${kindLabel(it.kind)}</p>
+                    </div>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button type="button" data-it-play="${esc(it.id)}" title="Tocar agora" class="btn-it-play rounded-lg bg-zinc-900 p-1.5 text-white dark:bg-zinc-100 dark:text-zinc-950"><i data-lucide="play" class="h-3.5 w-3.5"></i></button>
+                    <button type="button" data-it-queue="${esc(it.id)}" title="Colocar na lista" class="btn-it-queue rounded-lg border border-zinc-200 p-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"><i data-lucide="list-plus" class="h-3.5 w-3.5"></i></button>
+                    <button type="button" data-it-dl="${esc(it.id)}" title="Baixar" class="btn-it-dl rounded-lg border border-zinc-200 p-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"><i data-lucide="download" class="h-3.5 w-3.5"></i></button>
+                    <button type="button" data-it-del="${esc(it.id)}" title="Excluir item" class="btn-it-del rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+                  </div>
+                </div>
+              `).join('') : '<p class="py-4 text-center text-[11px] text-zinc-500">Biblioteca vazia. Adicione áudios, músicas, vídeos ou imagens acima.</p>'}
+            </div>
+          </div>
+        ` : '<p class="text-center text-zinc-500">Crie sua primeira biblioteca clicando em Criar biblioteca.</p>'}
+      </div>
+    `;
+
+    $('btnCreateLib')?.addEventListener('click', openCreateLibraryModal);
+    pane.querySelectorAll('.btn-select-lib').forEach((b) => b.addEventListener('click', () => {
+      state.selectedMyLibId = b.dataset.libId;
+      renderLibraryPane();
+    }));
+    $('btnToggleLibPublic')?.addEventListener('click', () => syncLibraryPublicState(activeLib, !activeLib.isPublic));
+    $('btnDeleteLib')?.addEventListener('click', async () => {
+      if (activeLib.isPublic) await syncLibraryPublicState(activeLib, false);
+      const toDel = state.myItems.filter((x) => x.libraryId === activeLib.id);
+      for (const it of toDel) await idbDelete('items', it.id);
+      await idbDelete('libraries', activeLib.id);
+      state.myItems = state.myItems.filter((x) => x.libraryId !== activeLib.id);
+      state.myLibs = state.myLibs.filter((x) => x.id !== activeLib.id);
+      state.selectedMyLibId = state.myLibs[0]?.id || null;
+      renderLibraryPane();
+    });
+    $('btnLibAddFiles')?.addEventListener('click', () => $('libFileInput').click());
+    $('libFileInput')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      await addLocalFilesToLibrary(files, activeLib.id);
+    });
+    $('btnLibAddUrl')?.addEventListener('click', () => openAddUrlModal(activeLib.id));
+    $('btnQueueAllLib')?.addEventListener('click', () => {
+      libItems.forEach((it, idx) => addItemToQueue(it, idx === 0));
+    });
+    pane.querySelectorAll('.btn-it-play').forEach((b) => b.addEventListener('click', () => {
+      const it = state.myItems.find((x) => x.id === b.dataset.itPlay);
+      if (it) addItemToQueue(it, true);
+    }));
+    pane.querySelectorAll('.btn-it-queue').forEach((b) => b.addEventListener('click', () => {
+      const it = state.myItems.find((x) => x.id === b.dataset.itQueue);
+      if (it) addItemToQueue(it, false);
+    }));
+    pane.querySelectorAll('.btn-it-dl').forEach((b) => b.addEventListener('click', () => {
+      const it = state.myItems.find((x) => x.id === b.dataset.itDl);
+      if (it) downloadMediaItem(it);
+    }));
+    pane.querySelectorAll('.btn-it-del').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.itDel;
+      await idbDelete('items', id);
+      state.myItems = state.myItems.filter((x) => x.id !== id);
+      renderLibraryPane();
+    }));
+  } else {
+    const allPublic = [...STARTER_PUBLIC_LIBS, ...state.publicLibsCloud];
+    const selectedLib = allPublic.find((l) => l.id === state.selectedPublicLibId) || null;
+
+    if (!selectedLib) {
+      pane.innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div>
+            <h3 class="text-sm font-semibold">Bibliotecas Públicas</h3>
+            <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">Clique em uma biblioteca pública para ouvir, baixar ou salvar nas suas bibliotecas e listas.</p>
+          </div>
+          <div class="space-y-2">
+            ${allPublic.map((lib) => `
+              <button type="button" data-pub-id="${esc(lib.id)}"
+                class="btn-open-pub flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5 text-left transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800/70">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <i data-lucide="globe" class="h-3.5 w-3.5 shrink-0 text-emerald-500"></i>
+                    <p class="truncate text-xs font-semibold">${esc(lib.name)}</p>
+                  </div>
+                  <p class="mt-1 line-clamp-2 text-[11px] text-zinc-500 dark:text-zinc-400">${esc(lib.description || 'Biblioteca pública')}</p>
+                  <p class="mt-1 text-[10px] text-zinc-400">Por ${esc(lib.ownerName || 'Comunidade')}</p>
+                </div>
+                <i data-lucide="chevron-right" class="h-4 w-4 shrink-0 text-zinc-400"></i>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      pane.querySelectorAll('.btn-open-pub').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const lib = allPublic.find((x) => x.id === b.dataset.pubId);
+          if (!lib) return;
+          state.selectedPublicLibId = lib.id;
+          await loadPublicLibItems(lib);
+          renderLibraryPane();
+        });
+      });
+    } else {
+      const items = state.publicLibItems[selectedLib.id] || selectedLib.items || [];
+      pane.innerHTML = `
+        <div class="space-y-4 text-xs">
+          <div>
+            <button id="btnPubBack" type="button" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Todas as bibliotecas públicas</span>
+            </button>
+            <h3 class="mt-2.5 text-sm font-semibold">${esc(selectedLib.name)}</h3>
+            <p class="text-[11px] text-zinc-500">${esc(selectedLib.description || '')}</p>
+          </div>
+          ${items.length ? `
+            <button id="btnPubQueueAll" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
+              <i data-lucide="list-plus" class="h-3.5 w-3.5"></i><span>Colocar todos na lista</span>
+            </button>
+          ` : ''}
+          <div class="space-y-2">
+            ${items.length ? items.map((it) => `
+              <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <i data-lucide="${kindIcon(it.kind)}" class="h-4 w-4 shrink-0 text-zinc-500"></i>
+                    <div class="min-w-0">
+                      <p class="truncate font-medium">${esc(it.title)}</p>
+                      <p class="text-[10px] text-zinc-500">${kindLabel(it.kind)}</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                  <button type="button" data-pit-play="${esc(it.id)}" class="btn-pit-play inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-950"><i data-lucide="play" class="h-3 w-3"></i><span>Tocar</span></button>
+                  <button type="button" data-pit-queue="${esc(it.id)}" class="btn-pit-queue inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-900"><i data-lucide="list-plus" class="h-3 w-3"></i><span>Lista</span></button>
+                  <button type="button" data-pit-dl="${esc(it.id)}" class="btn-pit-dl inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-900"><i data-lucide="download" class="h-3 w-3"></i><span>Baixar</span></button>
+                  <button type="button" data-pit-save="${esc(it.id)}" class="btn-pit-save inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"><i data-lucide="folder-plus" class="h-3 w-3"></i><span>Salvar na minha</span></button>
+                </div>
+              </div>
+            `).join('') : '<p class="py-5 text-center text-zinc-500">Esta biblioteca pública ainda não possui itens.</p>'}
+          </div>
+        </div>
+      `;
+      $('btnPubBack')?.addEventListener('click', () => { state.selectedPublicLibId = null; renderLibraryPane(); });
+      $('btnPubQueueAll')?.addEventListener('click', () => items.forEach((it, idx) => addItemToQueue(it, idx === 0)));
+      pane.querySelectorAll('.btn-pit-play').forEach((b) => b.addEventListener('click', () => {
+        const it = items.find((x) => x.id === b.dataset.pitPlay);
+        if (it) addItemToQueue(it, true);
+      }));
+      pane.querySelectorAll('.btn-pit-queue').forEach((b) => b.addEventListener('click', () => {
+        const it = items.find((x) => x.id === b.dataset.pitQueue);
+        if (it) addItemToQueue(it, false);
+      }));
+      pane.querySelectorAll('.btn-pit-dl').forEach((b) => b.addEventListener('click', () => {
+        const it = items.find((x) => x.id === b.dataset.pitDl);
+        if (it) downloadMediaItem(it);
+      }));
+      pane.querySelectorAll('.btn-pit-save').forEach((b) => b.addEventListener('click', () => {
+        const it = items.find((x) => x.id === b.dataset.pitSave);
+        if (it) openSavePublicItemModal(it);
+      }));
+    }
+  }
+  refreshIcons();
+}
+
+// ================= MEDIA ELEMENT EVENTS & CONTROLS =================
+function bindMediaEvents() {
+  const bindElement = (el, kind) => {
+    el.addEventListener('timeupdate', () => {
+      const active = state.queue[state.currentIndex];
+      if (!active || active.kind !== kind) return;
+      const cur = el.currentTime || 0;
+      const dur = el.duration || 0;
+      $('timeCurrentLabel').textContent = formatSec(cur);
+      $('timeTotalLabel').textContent = dur ? formatSec(dur) : '00:00';
+      $('seekRange').value = dur ? String(Math.round((cur / dur) * 1000)) : '0';
+    });
+    el.addEventListener('ended', handleTrackEnded);
+  };
+  bindElement($('videoEl'), 'video');
+  bindElement($('audioEl'), 'audio');
+
+  $('seekRange').addEventListener('input', () => {
+    const item = state.queue[state.currentIndex];
+    if (!item) return;
+    const ratio = Number($('seekRange').value || 0) / 1000;
+    if (item.kind === 'video' && $('videoEl').duration) {
+      $('videoEl').currentTime = $('videoEl').duration * ratio;
+    } else if (item.kind === 'audio' && $('audioEl').duration) {
+      $('audioEl').currentTime = $('audioEl').duration * ratio;
+    } else if (item.kind === 'image' && state.slideDurationSec > 0) {
+      state.slideElapsed = state.slideDurationSec * ratio;
+    }
+  });
+
+  $('btnPlayPause').addEventListener('click', togglePlayPause);
+  $('btnPrev').addEventListener('click', () => {
+    if (!state.queue.length) return;
+    const prevIdx = state.currentIndex > 0 ? state.currentIndex - 1 : state.queue.length - 1;
+    playQueueIndex(prevIdx);
+  });
+  $('btnNext').addEventListener('click', () => {
+    if (!state.queue.length) return;
+    const nextIdx = (state.currentIndex + 1) % state.queue.length;
+    playQueueIndex(nextIdx);
+  });
+  $('btnLoopOne').addEventListener('click', () => {
+    state.loopOne = !state.loopOne;
+    $('videoEl').loop = state.loopOne;
+    $('audioEl').loop = state.loopOne;
+    updateLoopButtonsUi();
+    persistPlayerPrefs();
+  });
+  $('btnLoopAll').addEventListener('click', () => {
+    state.loopAll = !state.loopAll;
+    updateLoopButtonsUi();
+    persistPlayerPrefs();
+  });
+  $('btnDownloadCurrent').addEventListener('click', () => {
+    if (state.currentIndex >= 0) downloadMediaItem(state.queue[state.currentIndex]);
+  });
+  $('btnClearQueue').addEventListener('click', () => {
+    state.queue = [];
+    persistPlayerPrefs();
+    playQueueIndex(-1);
+  });
+  $('slideDurationSelect').addEventListener('change', (e) => {
+    state.slideDurationSec = Number(e.target.value || 10);
+    persistPlayerPrefs();
+    if (state.queue[state.currentIndex]?.kind === 'image') {
+      state.slideElapsed = 0;
+      startImageTimer();
+    }
+  });
+
+  // Volume panel (-, draggable slider, +, mute)
+  $('volRange').addEventListener('input', (e) => {
+    state.volume = Number(e.target.value || 0);
+    state.muted = state.volume === 0;
+    applyVolumeUi();
+    persistPlayerPrefs();
+  });
+  $('btnVolDown').addEventListener('click', () => {
+    state.muted = false;
+    state.volume = Math.max(0, state.volume - 10);
+    if (state.volume === 0) state.muted = true;
+    applyVolumeUi();
+    persistPlayerPrefs();
+  });
+  $('btnVolUp').addEventListener('click', () => {
+    state.muted = false;
+    state.volume = Math.min(100, state.volume + 10);
+    applyVolumeUi();
+    persistPlayerPrefs();
+  });
+  $('btnMute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    applyVolumeUi();
+    persistPlayerPrefs();
+  });
+}
+
+$('btnBackCentral').addEventListener('click', () => {
+  if (window.fenixAndroid && typeof window.fenixAndroid.closeAppWindow === 'function') {
+    window.fenixAndroid.closeAppWindow();
+    return;
+  }
+  window.close();
+  setTimeout(() => { window.location.href = '../../index.html'; }, 180);
+});
+
+$('btnThemeToggle').addEventListener('click', () => {
+  const isDark = document.documentElement.classList.toggle('dark');
+  try {
+    localStorage.setItem('fenix_theme', isDark ? 'dark' : 'light');
+    localStorage.setItem('central_theme', isDark ? 'dark' : 'light');
+  } catch {}
+});
+
+$('btnQuickAddFiles').addEventListener('click', () => $('quickAddFilesInput').click());
+$('quickAddFilesInput').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  await addLocalFilesToLibrary(files, state.selectedMyLibId);
+});
+
+$('tabMyLibs').addEventListener('click', () => setRightTab('my'));
+$('tabPublicLibs').addEventListener('click', () => setRightTab('public'));
+
+(async function boot() {
+  refreshIcons();
+  bindMediaEvents();
+
+  state.myLibs = await idbGetAll('libraries');
+  state.myItems = await idbGetAll('items');
+  if (state.myLibs.length === 0) {
+    await createPersonalLibrary('Biblioteca de Áudios', 'Seus áudios e músicas salvos');
+  } else {
+    state.selectedMyLibId = state.myLibs[0].id;
+  }
+
+  loadPlayerPrefs();
+  $('slideDurationSelect').value = String(state.slideDurationSec);
+  applyVolumeUi();
+  updateLoopButtonsUi();
+  updatePlayButtonUi();
+  renderQueue();
+  setRightTab('my');
+
+  onAuthStateChanged(auth, (user) => {
+    state.user = user || null;
+    $('headerStatusLabel').textContent = user?.email ? `Conectado: ${user.email}` : 'Modo local · Bibliotecas públicas oficiais disponíveis';
+    if (user) {
+      onSnapshot(query(collection(db, 'publicMediaLibraries'), where('isPublic', '==', true)), (snap) => {
+        state.publicLibsCloud = snap.docs.map((d) => ({ id: d.id, ...d.data(), builtIn: false }));
+        if (state.rightTab === 'public') renderLibraryPane();
+      }, () => {});
+    }
+  });
+
+  setTimeout(() => {
+    const sp = $('splashScreen');
+    if (sp) { sp.style.opacity = '0'; setTimeout(() => sp.classList.add('hidden'), 300); }
+  }, 1000);
+})();
+</script>
+</body>
+</html>
