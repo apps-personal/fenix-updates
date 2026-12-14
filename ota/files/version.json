@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.0.12",
-  "buildNumber": 12,
+  "centralVersion": "0.0.13",
+  "buildNumber": 13,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,11 +8,18 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Loja de Apps com Pacotes (Pacote Fênix Estética reunindo Fênix Estética e Portal Fênix Cliente) + novo app Portal Fênix Cliente com geração de .apk/.exe personalizado e mensagem pronta.",
-    "Novo app Fênix Vídeo Player (músicas, áudios, vídeos e imagens em sequência, bibliotecas pessoais e Biblioteca Pública, painel de volume com +/- e barra arrastável, loop e download).",
-    "Fênix Chat v0.0.6: aviso automático ao entrar em um grupo dizendo quem adicionou você; novas permissões nativas no .apk e .exe."
+    "Novo visual em pasta cobrindo os apps para Pacotes na Loja e em Início: apps do mesmo pacote ficam agrupados dentro da pasta, com abas aparecendo e botão Abrir/Fechar pasta."
   ],
   "centralVersions": [
+    {
+      "version": "0.0.13",
+      "date": "14/12/2026",
+      "title": "Atualização v0.0.13 Beta",
+      "notes": [
+        "Design em pasta cobrindo os apps para os Pacotes de Aplicativos na Loja e no painel Início (aba superior de pasta, cartões dos apps aparecendo pela borda e tampa expansível com Abrir/Fechar pasta).",
+        "Apps pertencentes a um pacote agora ficam reunidos exclusivamente dentro da respectiva pasta, evitando duplicação fora dela."
+      ]
+    },
     {
       "version": "0.0.12",
       "date": "14/12/2026",
