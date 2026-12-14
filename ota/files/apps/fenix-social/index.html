@@ -1,0 +1,2425 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Fênix Social Studio — Fênix Tech</title>
+  <link rel="icon" type="image/jpeg" href="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('fenix_theme') || localStorage.getItem('central_theme');
+        if (saved === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    @theme {
+      --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    @keyframes splashBar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(0%); }
+    }
+    .splash-bar { animation: splashBar 1.2s linear forwards; }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased selection:bg-amber-400 selection:text-zinc-950 dark:bg-zinc-950 dark:text-zinc-100">
+
+<!-- ================= SPLASH ================= -->
+<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
+  <div class="flex flex-col items-center text-center">
+    <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
+      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Social Studio" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
+      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Social Studio" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+    </span>
+    <h1 class="mt-4 text-xl font-semibold tracking-tight">Fênix Social Studio</h1>
+    <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Posts · Formatos · Consultor I.A. · Mini-Aulas</p>
+    <div class="mt-7 h-1 w-44 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+      <div class="splash-bar h-full w-full rounded-full bg-amber-500 dark:bg-amber-400"></div>
+    </div>
+    <p class="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Preparando seu estúdio social...</p>
+  </div>
+</div>
+
+<!-- ================= TOPBAR ================= -->
+<header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
+  <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
+    <div class="flex min-w-0 items-center gap-2.5">
+      <button id="btnBackCentral" type="button" title="Voltar para a Fênix Central"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+        <span class="hidden sm:inline">Voltar para Central</span>
+      </button>
+
+      <span class="relative inline-flex h-8 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+        <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Social Studio" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
+        <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Social Studio" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+      </span>
+
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="truncate text-sm font-semibold tracking-tight">Fênix Social Studio</span>
+          <span class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300">BETA v0.0.1</span>
+        </div>
+        <p id="headerSubtitle" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">Carregando perfil...</p>
+      </div>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <div id="aiCreditsBadge" class="hidden items-center gap-1.5 rounded-lg border border-amber-300/80 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 sm:inline-flex dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200">
+        <i data-lucide="sparkles" class="h-3.5 w-3.5 text-amber-600 dark:text-amber-300"></i>
+        <span id="aiCreditsText">--/-- I.A.</span>
+      </div>
+
+      <button id="btnBrandSettings" type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>
+        <span class="hidden sm:inline">Perfil & Logo</span>
+      </button>
+
+      <button id="btnTheme" type="button" title="Alternar tema"
+        class="rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
+        <i data-lucide="sun" class="h-4 w-4 dark:hidden"></i>
+        <i data-lucide="moon" class="hidden h-4 w-4 dark:block"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <nav class="border-t border-zinc-200/80 bg-zinc-50/80 dark:border-zinc-800 dark:bg-zinc-950/70">
+    <div id="mainTabs" class="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-3 py-1.5 sm:px-5">
+      <button data-tab="posts" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
+        <i data-lucide="layers" class="h-3.5 w-3.5"></i><span>Posts & Formatos</span>
+      </button>
+      <button data-tab="grid" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
+        <i data-lucide="grid-3x3" class="h-3.5 w-3.5"></i><span>Grade 3×3 & Calendário</span>
+      </button>
+      <button data-tab="ai" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
+        <i data-lucide="sparkles" class="h-3.5 w-3.5"></i><span>Consultor I.A.</span>
+      </button>
+      <button data-tab="campaigns" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
+        <i data-lucide="megaphone" class="h-3.5 w-3.5"></i><span>Campanhas</span>
+      </button>
+      <button data-tab="tutorials" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
+        <i data-lucide="graduation-cap" class="h-3.5 w-3.5"></i><span>Mini-Aulas</span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<div id="toastBanner" class="fixed right-4 bottom-4 z-[90] hidden max-w-sm rounded-xl border border-amber-300 bg-zinc-900 px-4 py-3 text-xs font-medium text-white shadow-xl dark:border-amber-700"></div>
+
+<main class="mx-auto max-w-7xl px-3 py-5 sm:px-5 sm:py-6">
+
+  <!-- ==================== TAB 1: POSTS & FORMATOS ==================== -->
+  <section id="tab-posts" class="tab-panel space-y-5">
+    <div class="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="filterSearch" type="text" placeholder="Buscar post..." class="h-9 w-48 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs focus:border-amber-400 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950" />
+        <select id="filterStatus" class="h-9 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+          <option value="all">Todos os status</option>
+          <option value="rascunho">Rascunho</option>
+          <option value="pronto">Pronto</option>
+          <option value="agendado">Agendado</option>
+          <option value="postado">Postado</option>
+        </select>
+        <select id="filterNetwork" class="h-9 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+          <option value="all">Todas as redes</option>
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="WhatsApp Status">WhatsApp Status</option>
+          <option value="YouTube">YouTube</option>
+          <option value="Facebook">Facebook</option>
+        </select>
+      </div>
+      <button id="btnNewPost" type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300">
+        <i data-lucide="plus" class="h-4 w-4"></i><span>Novo Post Multi-Formato</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Posts List -->
+      <div class="space-y-3 lg:col-span-5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">
+            Biblioteca de Posts (<span id="postsCountLabel">0</span>)
+          </h2>
+        </div>
+        <div id="postsListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Post Editor + Multi-format Workbench -->
+      <div class="lg:col-span-7">
+        <div id="postEditorEmpty" class="rounded-2xl border border-dashed border-zinc-300 bg-white/70 p-10 text-center dark:border-zinc-700 dark:bg-zinc-900/40">
+          <i data-lucide="layers" class="mx-auto h-8 w-8 text-amber-500"></i>
+          <h3 class="mt-3 text-sm font-semibold">Selecione ou crie um Post</h3>
+          <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            Cada post guarda todas as versões dele juntas: 1:1 (Feed), 4:5 (Retrato), 9:16 (Stories/Reels), 16:9 e Carrossel.
+          </p>
+        </div>
+
+        <div id="postEditorCard" class="hidden space-y-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+            <h3 class="text-sm font-semibold">Editor do Post & Versões</h3>
+            <div class="flex items-center gap-2">
+              <button id="btnDownloadAllFormats" type="button" class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar todas versões</span>
+              </button>
+              <button id="btnDeletePost" type="button" class="rounded-lg border border-zinc-200 p-1.5 text-red-600 hover:bg-red-50 dark:border-zinc-700 dark:text-red-400 dark:hover:bg-red-950/30" title="Excluir post">
+                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-medium text-zinc-500">Título do Post</label>
+              <input id="edTitle" type="text" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-950" placeholder="Ex.: Promoção Limpeza de Pele" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500">Rede Principal</label>
+              <select id="edNetwork" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+                <option value="Instagram">Instagram</option>
+                <option value="TikTok">TikTok</option>
+                <option value="WhatsApp Status">WhatsApp Status</option>
+                <option value="YouTube">YouTube</option>
+                <option value="Facebook">Facebook</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500">Status</label>
+              <select id="edStatus" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+                <option value="rascunho">Rascunho</option>
+                <option value="pronto">Pronto</option>
+                <option value="agendado">Agendado</option>
+                <option value="postado">Postado</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500">Data e Hora planejada</label>
+              <input id="edScheduledAt" type="datetime-local" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500">Campanha (opcional)</label>
+              <input id="edCampaignTag" type="text" placeholder="Ex.: Sabadão" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+            </div>
+          </div>
+
+          <!-- Base Media -->
+          <div class="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold">Mídia Principal do Post (Foto ou Vídeo)</p>
+                <p id="edBaseMediaLabel" class="text-[11px] text-zinc-500">Nenhuma mídia enviada ainda</p>
+              </div>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="upload" class="h-3.5 w-3.5"></i><span>Subir Foto / Vídeo</span>
+                <input id="edBaseMediaInput" type="file" accept="image/*,video/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Format Versions Selector -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold">Versões deste Post por Formato</span>
+              <div id="formatTabs" class="flex flex-wrap gap-1.5">
+                <button data-fmt="1:1" type="button" class="fmt-tab rounded-lg border px-2.5 py-1 text-[11px] font-semibold">1:1 Feed</button>
+                <button data-fmt="4:5" type="button" class="fmt-tab rounded-lg border px-2.5 py-1 text-[11px] font-semibold">4:5 Retrato</button>
+                <button data-fmt="9:16" type="button" class="fmt-tab rounded-lg border px-2.5 py-1 text-[11px] font-semibold">9:16 Stories/Reels</button>
+                <button data-fmt="16:9" type="button" class="fmt-tab rounded-lg border px-2.5 py-1 text-[11px] font-semibold">16:9 Capa/YT</button>
+                <button data-fmt="carousel" type="button" class="fmt-tab rounded-lg border px-2.5 py-1 text-[11px] font-semibold">Carrossel</button>
+              </div>
+            </div>
+
+            <!-- Format Controls & Live Stage -->
+            <div class="grid grid-cols-1 gap-4 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 md:grid-cols-12 dark:border-zinc-800 dark:bg-zinc-950/60">
+              <div class="flex flex-col items-center justify-center md:col-span-6">
+                <div id="previewStageWrapper" class="flex w-full items-center justify-center overflow-hidden rounded-xl border border-zinc-300 bg-zinc-200/80 p-2 dark:border-zinc-700 dark:bg-zinc-900">
+                  <canvas id="formatPreviewCanvas" class="hidden max-h-[340px] max-w-full rounded-lg shadow-sm"></canvas>
+                  <video id="formatPreviewVideo" controls class="hidden max-h-[340px] max-w-full rounded-lg bg-black"></video>
+                  <div id="formatPreviewEmpty" class="py-16 text-center text-xs text-zinc-500">
+                    Envie uma imagem ou vídeo para visualizar no formato <span id="emptyFmtName"></span>
+                  </div>
+                </div>
+                <button id="btnDownloadCurrentFmt" type="button" class="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300">
+                  <i data-lucide="download" class="h-3.5 w-3.5"></i><span id="btnDownloadCurrentLabel">Baixar versão HD</span>
+                </button>
+              </div>
+
+              <div class="space-y-3 md:col-span-6">
+                <!-- Carousel controls (shown when format === 'carousel') -->
+                <div id="carouselPanel" class="hidden space-y-2 rounded-lg border border-amber-300/70 bg-amber-50/40 p-2.5 dark:border-amber-800/60 dark:bg-amber-950/20">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold">Slides do Carrossel (<span id="carouselCount">0</span>)</span>
+                    <label class="inline-flex cursor-pointer items-center gap-1 rounded bg-amber-400 px-2 py-1 text-[10px] font-semibold text-zinc-950">
+                      <i data-lucide="plus" class="h-3 w-3"></i><span>Add slide(s)</span>
+                      <input id="carouselAddInput" type="file" accept="image/*,video/*" multiple class="hidden" />
+                    </label>
+                  </div>
+                  <div id="carouselSlidesList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium">
+                    <input id="edUseCustomMedia" type="checkbox" />
+                    <span>Usar arquivo próprio só neste formato</span>
+                  </label>
+                  <label id="edCustomUploadLabel" class="hidden cursor-pointer rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                    <span>Enviar mídia</span>
+                    <input id="edCustomMediaInput" type="file" accept="image/*,video/*" class="hidden" />
+                  </label>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-500">Enquadramento</label>
+                  <div class="mt-1 grid grid-cols-2 gap-1.5">
+                    <button id="btnFitCover" type="button" class="rounded-lg border px-2 py-1.5 text-[11px] font-medium">Preencher tela</button>
+                    <button id="btnFitBlur" type="button" class="rounded-lg border px-2 py-1.5 text-[11px] font-medium">Inteiro + Fundo Blur</button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px]"><span>Zoom</span><span id="zoomValLabel" class="font-mono">1.00x</span></div>
+                  <input id="edZoom" type="range" min="1" max="2.5" step="0.05" value="1" class="w-full accent-amber-400" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <div class="flex justify-between text-[11px]"><span>Posição X</span><span id="posXLabel" class="font-mono">0</span></div>
+                    <input id="edPosX" type="range" min="-50" max="50" step="1" value="0" class="w-full accent-amber-400" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[11px]"><span>Posição Y</span><span id="posYLabel" class="font-mono">0</span></div>
+                    <input id="edPosY" type="range" min="-50" max="50" step="1" value="0" class="w-full accent-amber-400" />
+                  </div>
+                </div>
+
+                <div class="space-y-2 border-t border-zinc-200 pt-2.5 dark:border-zinc-800">
+                  <div class="flex items-center justify-between">
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium">
+                      <input id="edShowLogo" type="checkbox" />
+                      <span>Logo / Marca d'água da clínica</span>
+                    </label>
+                    <select id="edLogoCorner" class="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[11px] dark:border-zinc-700 dark:bg-zinc-900">
+                      <option value="BR">Inferior Dir.</option>
+                      <option value="BL">Inferior Esq.</option>
+                      <option value="TR">Superior Dir.</option>
+                      <option value="TL">Superior Esq.</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="aiStyleHintBox" class="hidden rounded-lg border border-amber-300/80 bg-amber-50/60 p-2.5 text-[11px] text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Caption & Hashtags -->
+          <div class="space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-semibold">Legenda & Hashtags</label>
+              <div class="flex flex-wrap gap-2">
+                <button id="btnAiCaption" type="button" class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200">
+                  <i data-lucide="sparkles" class="h-3 w-3"></i><span>Gerar legenda I.A. (1 crédito)</span>
+                </button>
+                <button id="btnCopyCaptionAll" type="button" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                  <i data-lucide="copy" class="h-3 w-3"></i><span>Copiar tudo (1 clique)</span>
+                </button>
+              </div>
+            </div>
+            <textarea id="edCaption" rows="4" placeholder="Escreva a legenda do post..." class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-500">Hashtags</label>
+                <input id="edHashtags" type="text" placeholder="#estetica #limpezadepele #autocuidado" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-500">Primeiro comentário (opcional)</label>
+                <input id="edFirstComment" type="text" placeholder="Ex.: Agende pelo link da bio!" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+              </div>
+            </div>
+
+            <!-- Saved Hashtag Packs -->
+            <div class="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/50">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">Grupos de Hashtags salvos (clique para inserir):</span>
+                <button id="btnSaveHashPack" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline dark:text-amber-300">+ Salvar hashtags atuais</button>
+              </div>
+              <div id="hashPacksList" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: GRADE 3x3 & CALENDARIO ==================== -->
+  <section id="tab-grid" class="tab-panel hidden space-y-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Instagram 3x3 Preview -->
+      <div class="rounded-2xl border border-zinc-200 bg-white p-5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <h2 class="text-sm font-semibold">Prévia da Grade do Instagram (3×3)</h2>
+          <span class="text-[11px] text-zinc-500">Arraste/reordene com ← →</span>
+        </div>
+
+        <!-- Simulated Profile Header -->
+        <div class="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-950/70">
+          <div class="flex items-center gap-3">
+            <div id="igPreviewAvatar" class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-400 bg-white text-sm font-bold text-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">FX</div>
+            <div class="min-w-0 flex-1">
+              <p id="igPreviewHandle" class="truncate text-xs font-bold">@fenixestetica</p>
+              <p id="igPreviewName" class="truncate text-xs text-zinc-600 dark:text-zinc-300">Clínica Fênix Estética</p>
+              <div class="mt-1 flex gap-1.5" id="igPreviewPaletteDots"></div>
+            </div>
+          </div>
+          <p id="igPreviewBio" class="whitespace-pre-line text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300"></p>
+          <div id="igPreviewHighlights" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- 3x3 Grid -->
+        <div id="igGridContainer" class="mt-4 grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <!-- Editorial Calendar -->
+      <div class="rounded-2xl border border-zinc-200 bg-white p-5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <div>
+            <h2 class="text-sm font-semibold">Calendário & Fila de Postagens</h2>
+            <p class="text-[11px] text-zinc-500">Clique em qualquer dia para agendar ou concluir publicações</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnCalPrev" type="button" class="rounded-lg border border-zinc-200 p-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"><i data-lucide="chevron-left" class="h-4 w-4"></i></button>
+            <span id="calMonthLabel" class="min-w-[120px] text-center text-xs font-semibold capitalize"></span>
+            <button id="btnCalNext" type="button" class="rounded-lg border border-zinc-200 p-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"><i data-lucide="chevron-right" class="h-4 w-4"></i></button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-zinc-400 uppercase">
+          <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+        </div>
+        <div id="calGrid" class="mt-1.5 grid grid-cols-7 gap-1.5"></div>
+
+        <div class="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <h3 id="calSelectedDayTitle" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Posts agendados</h3>
+          <div id="calSelectedDayList" class="mt-2.5 space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: CONSULTOR I.A. ==================== -->
+  <section id="tab-ai" class="tab-panel hidden space-y-6">
+    <div class="rounded-2xl border border-amber-300/80 bg-white p-5 dark:border-amber-800/60 dark:bg-zinc-900">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="h-5 w-5 text-amber-500"></i>
+            <h2 class="text-base font-semibold">Consultor de Perfil com I.A. (Firebase AI Logic)</h2>
+          </div>
+          <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            Envie prints do seu Instagram para diagnóstico visual, estruture bio, cores, destaques com capas 1080×1080 e plano usando seus posts.
+          </p>
+        </div>
+        <div class="rounded-xl border border-amber-300/80 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200">
+          Saldo do mês: <span id="aiPanelCreditsLabel">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Step 1 & Step 2 -->
+      <div class="space-y-5 lg:col-span-5">
+        <!-- Step 1: Screenshots -->
+        <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <span class="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">Etapa 1 · Raio-X por Print</span>
+          <h3 class="text-sm font-semibold">Envie prints do seu perfil atual</h3>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">
+            Suba 1 a 3 prints (topo com bio/destaques e grade do feed). A I.A. analisa e dá dicas práticas.
+          </p>
+
+          <label class="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-5 text-center transition hover:border-amber-400 dark:border-zinc-700 dark:bg-zinc-950">
+            <i data-lucide="image-plus" class="h-6 w-6 text-amber-500"></i>
+            <span class="mt-1.5 text-xs font-medium">Selecionar prints do perfil (máx. 3)</span>
+            <input id="aiPrintInput" type="file" accept="image/*" multiple class="hidden" />
+          </label>
+          <div id="aiPrintsPreview" class="grid grid-cols-3 gap-2"></div>
+
+          <button id="btnAiAnalyzePrints" type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50">
+            <i data-lucide="scan-eye" class="h-4 w-4"></i><span>Analisar Perfil com I.A. (1 crédito)</span>
+          </button>
+        </div>
+
+        <!-- Step 2: Branding Interview -->
+        <div id="aiInterviewCard" class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <span class="rounded bg-zinc-200 px-2 py-0.5 text-[10px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">Etapa 2 · Estruturação do Perfil</span>
+          <h3 class="text-sm font-semibold">Responda sobre sua marca para estruturar</h3>
+
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Principais serviços / pilares (Brands importantes) *</label>
+            <textarea id="aiBrandsInput" rows="2" placeholder="Ex.: Limpeza de pele profunda, Harmonização natural, Pós-operatório" class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500">Público-alvo & Cidade</label>
+              <input id="aiAudienceInput" type="text" placeholder="Ex.: Mulheres 25-50 anos" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-500">Tom de voz</label>
+              <select id="aiToneInput" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+                <option value="Sofisticado e acolhedor">Sofisticado e acolhedor</option>
+                <option value="Direto e vendedor">Direto e vendedor</option>
+                <option value="Educativo e confiável">Educativo e confiável</option>
+                <option value="Jovem e dinâmico">Jovem e dinâmico</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Cores preferidas (ou deixe em branco para a I.A. escolher)</label>
+            <input id="aiColorsInput" type="text" placeholder="Ex.: Dourado suave, bege areia e preto fosco" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Destaques importantes que deseja ter</label>
+            <input id="aiHighlightsInput" type="text" value="Resultados, Procedimentos, Agendar, Depoimentos, Espaço" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+
+          <button id="btnAiStructureAll" type="button" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="wand-sparkles" class="h-4 w-4"></i><span>Estruturar Perfil + Plano com meus Posts (1 crédito)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Results & Highlight Cover Generator -->
+      <div class="space-y-5 lg:col-span-7">
+        <div id="aiAnalysisOutput" class="hidden space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"></div>
+
+        <div id="aiStructureOutput" class="hidden space-y-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"></div>
+
+        <div id="aiResultEmpty" class="rounded-2xl border border-dashed border-zinc-300 bg-white/70 p-10 text-center dark:border-zinc-700 dark:bg-zinc-900/40">
+          <i data-lucide="sparkles" class="mx-auto h-8 w-8 text-amber-500"></i>
+          <h3 class="mt-3 text-sm font-semibold">Seu diagnóstico e plano aparecerão aqui</h3>
+          <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            Na Etapa 1, a I.A. avalia seus prints e pergunta se você quer estruturar o perfil. Na Etapa 2, ela gera a Bio, Paleta HEX, Capas de Destaques HD e Plano Editorial cruzando com sua Biblioteca de Posts.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: CAMPANHAS ==================== -->
+  <section id="tab-campaigns" class="tab-panel hidden space-y-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <form id="campaignForm" class="space-y-3.5 rounded-2xl border border-zinc-200 bg-white p-5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="flex items-center gap-2 text-sm font-semibold">
+          <i data-lucide="megaphone" class="h-4 w-4 text-amber-500"></i>
+          <span>Criador de Campanha I.A.</span>
+        </div>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">
+          A I.A. organiza toda a campanha com todos os formatos, direção visual de estilo, roteiros de vídeo/Stories e legendas — para você gravar ou anexar suas fotos reais sem imagem artificial.
+        </p>
+
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500">Nome da Campanha *</label>
+          <input id="campName" required type="text" placeholder="Ex.: Campanha Sabadão da Beleza" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500">Objetivo *</label>
+          <input id="campObjective" required type="text" placeholder="Ex.: Lotar agenda de sábado com pacotes faciais" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500">Serviços / Ofertas incluídas</label>
+          <textarea id="campOffers" rows="2" placeholder="Ex.: Limpeza de pele + Peeling de diamante R$ 150 · 10 vagas" class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Data de início</label>
+            <input id="campStartDate" type="date" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Estilo visual</label>
+            <select id="campStyle" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+              <option value="Clean e sofisticado">Clean e sofisticado</option>
+              <option value="Energético e urgente">Energético e urgente</option>
+              <option value="Bastidores e natural">Bastidores e natural</option>
+              <option value="Editorial minimalista">Editorial minimalista</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btnGenerateCampaign" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50">
+          <i data-lucide="sparkles" class="h-4 w-4"></i><span>Gerar Campanha Completa com I.A. (1 crédito)</span>
+        </button>
+      </form>
+
+      <div class="space-y-4 lg:col-span-7">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">Campanhas criadas (<span id="campaignsCount">0</span>)</h2>
+        </div>
+        <div id="campaignsList" class="space-y-4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: MINI-AULAS / TUTORIAIS ==================== -->
+  <section id="tab-tutorials" class="tab-panel hidden space-y-6">
+    <div class="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
+      <div>
+        <h2 class="text-base font-semibold">Mini-Aulas & Tutoriais</h2>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400">Aprenda na prática a estruturar seu perfil, gravar Reels e organizar campanhas.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="min-w-[160px] space-y-1">
+          <div class="flex justify-between text-[11px]"><span>Seu progresso</span><span id="courseProgressLabel" class="font-mono font-semibold">0%</span></div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+            <div id="courseProgressBar" class="h-full rounded-full bg-amber-400 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+        <button id="btnAdminAddModule" type="button" class="hidden items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Gerenciar Aulas (Admin)</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="adminTutorialDrawer" class="hidden space-y-4 rounded-2xl border border-amber-300/80 bg-amber-50/40 p-5 dark:border-amber-800/70 dark:bg-amber-950/20">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">Adicionar Módulo / Mini-Aula (Admin)</h3>
+        <button id="btnCloseAdminTut" type="button" class="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">Fechar</button>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <input id="admModTitle" type="text" placeholder="Título do módulo" class="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <input id="admModDesc" type="text" placeholder="Descrição curta do módulo" class="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs sm:col-span-2 dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <input id="admLessonTitle" type="text" placeholder="Título da aula" class="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <input id="admLessonVideo" type="url" placeholder="URL do vídeo (YouTube Não-Listado, MP4 ou Vimeo)" class="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <input id="admLessonCover" type="url" placeholder="URL da capa (opcional)" class="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <input id="admLessonDuration" type="text" placeholder="Duração (ex.: 04:30)" class="h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <textarea id="admLessonCaption" rows="2" placeholder="Legenda / resumo escrito da aula..." class="w-full rounded-lg border border-zinc-200 bg-white p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+      <button id="btnSaveAdminLesson" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Publicar Aula no Firestore</button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Modules & Lessons Sidebar -->
+      <div id="tutorialModulesList" class="space-y-3 lg:col-span-4"></div>
+
+      <!-- Active Lesson Player -->
+      <div class="lg:col-span-8">
+        <div id="lessonPlayerCard" class="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= BRAND PROFILE MODAL ================= -->
+<div id="brandModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+  <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      <h3 class="text-sm font-semibold">Perfil & Logo da Clínica</h3>
+      <button id="btnCloseBrandModal" type="button" class="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <div class="mt-4 space-y-3.5">
+      <div class="flex items-center gap-3">
+        <div id="brandLogoPreview" class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-300 bg-zinc-100 text-xs font-bold dark:border-zinc-700 dark:bg-zinc-950">FX</div>
+        <label class="cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+          <span>Enviar Logo / Foto de Perfil</span>
+          <input id="brandLogoInput" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500">Nome do Perfil</label>
+          <input id="brandNameInput" type="text" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-500">@Usuário</label>
+          <input id="brandHandleInput" type="text" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-medium text-zinc-500">Bio do Perfil</label>
+        <textarea id="brandBioInput" rows="3" class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+      </div>
+      <div>
+        <label class="block text-[11px] font-medium text-zinc-500">Paleta Oficial (HEX separados por vírgula)</label>
+        <input id="brandPaletteInput" type="text" placeholder="#18181B, #F59E0B, #F4F4F5, #71717A" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnSaveBrandModal" type="button" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Salvar perfil</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
+  import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
+  import {
+    getFirestore,
+    collection,
+    doc,
+    getDoc,
+    setDoc,
+    onSnapshot,
+    orderBy,
+    query,
+    serverTimestamp,
+  } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+  import {
+    getAI,
+    getGenerativeModel,
+    GoogleAIBackend,
+  } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-ai.js';
+
+  const ADMIN_EMAIL = 'fenixtechnologi00@gmail.com';
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
+    authDomain: 'fenix-tech.firebaseapp.com',
+    projectId: 'fenix-tech',
+    storageBucket: 'fenix-tech.firebasestorage.app',
+    messagingSenderId: '18388019659',
+    appId: '1:18388019659:web:80bbeec114ff0dab696e4e',
+  };
+
+  const FORMAT_SPECS = {
+    '1:1': { label: '1:1 Feed', w: 1080, h: 1080 },
+    '4:5': { label: '4:5 Retrato', w: 1080, h: 1350 },
+    '9:16': { label: '9:16 Stories/Reels', w: 1080, h: 1920 },
+    '16:9': { label: '16:9 Capa/YT', w: 1920, h: 1080 },
+    'carousel': { label: 'Carrossel 4:5', w: 1080, h: 1350 },
+  };
+
+  const DEFAULT_TUTORIALS = [
+    {
+      id: 'mod-boas-vindas',
+      title: 'Módulo 1 — Começando no Fênix Social Studio',
+      description: 'Entenda como organizar cada post com múltiplos formatos, sua Grade 3×3 e o Consultor I.A.',
+      order: 1,
+      lessons: [
+        {
+          id: 'aula-1',
+          title: 'Como usar múltiplos formatos em 1 único post',
+          duration: 'Em breve',
+          coverUrl: '',
+          videoUrl: '',
+          caption: 'Neste espaço ficarão suas vídeo-aulas gravadas! Assim que enviar o vídeo para a equipe, ele aparecerá aqui com capa, legenda e acompanhamento de progresso.',
+        },
+        {
+          id: 'aula-2',
+          title: 'Estruturando Bio, Paleta e Destaques com I.A.',
+          duration: 'Em breve',
+          coverUrl: '',
+          videoUrl: '',
+          caption: 'Veja como subir o print do seu perfil no Consultor I.A., responder sobre seus principais procedimentos e baixar as capas 1080×1080 prontas.',
+        },
+      ],
+    },
+  ];
+
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+  // ---------- IndexedDB Local Studio DB ----------
+  const DB_NAME = 'fenix_social_db';
+  const DB_VERSION = 1;
+  let idb = null;
+
+  function openSocialDb() {
+    return new Promise((resolve, reject) => {
+      if (idb) return resolve(idb);
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (ev) => {
+        const database = ev.target.result;
+        if (!database.objectStoreNames.contains('kv')) database.createObjectStore('kv');
+      };
+      req.onsuccess = (ev) => {
+        idb = ev.target.result;
+        resolve(idb);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbGet(key, fallback) {
+    try {
+      const database = await openSocialDb();
+      return await new Promise((resolve) => {
+        const tx = database.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get(key);
+        req.onsuccess = () => resolve(req.result !== undefined ? req.result : fallback);
+        req.onerror = () => resolve(fallback);
+      });
+    } catch {
+      return fallback;
+    }
+  }
+
+  async function idbSet(key, val) {
+    try {
+      const database = await openSocialDb();
+      return await new Promise((resolve) => {
+        const tx = database.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  // ---------- App State ----------
+  const qp = new URLSearchParams(window.location.search);
+  let storedCentralPlan = null;
+  try {
+    storedCentralPlan = JSON.parse(localStorage.getItem('fenix_central_plan') || 'null');
+  } catch {}
+
+  const state = {
+    uid: qp.get('uid') || storedCentralPlan?.uid || '',
+    email: (qp.get('googleEmail') || storedCentralPlan?.email || '').trim().toLowerCase(),
+    displayName: qp.get('googleName') || storedCentralPlan?.displayName || '',
+    isAdmin: qp.get('isAdmin') === '1' || Boolean(storedCentralPlan?.isAdmin),
+    planName: qp.get('planName') || storedCentralPlan?.planName || 'Acesso Completo',
+    aiLimit: (() => {
+      const raw = qp.get('aiLimit');
+      if (raw !== null) return Number(raw) < 0 ? Infinity : Number(raw);
+      if (typeof storedCentralPlan?.aiMonthlyLimit === 'number') {
+        return storedCentralPlan.aiMonthlyLimit < 0 ? Infinity : storedCentralPlan.aiMonthlyLimit;
+      }
+      return 20;
+    })(),
+    aiUsedCount: 0,
+    activeTab: 'posts',
+    posts: [],
+    selectedPostId: null,
+    activeFmt: '4:5',
+    activeCarouselIndex: 0,
+    campaigns: [],
+    hashPacks: [
+      { id: 'hp1', name: 'Estética Facial', tags: '#esteticafacial #limpezadepele #skincare #cuidadoscomapele' },
+      { id: 'hp2', name: 'Promoções & Agenda', tags: '#agendamento #promocao #esteticacorporal #autocuidado' },
+    ],
+    brand: {
+      name: 'Clínica Fênix Estética',
+      handle: '@fenixestetica',
+      bio: 'Estética avançada e cuidados personalizados\nResultados reais com segurança\nAgende pelo link abaixo',
+      logoDataUrl: '',
+      palette: ['#18181B', '#F59E0B', '#F4F4F5', '#52525B'],
+      highlights: [
+        { title: 'Resultados', icon: 'sparkles', color: '#F59E0B', note: 'Antes e depois de clientes' },
+        { title: 'Procedimentos', icon: 'heart', color: '#18181B', note: 'Cardápio de tratamentos' },
+        { title: 'Agendar', icon: 'calendar', color: '#D97706', note: 'Link direto WhatsApp' },
+      ],
+    },
+    calMonth: new Date(),
+    calSelectedDate: new Date().toISOString().slice(0, 10),
+    aiPrintFiles: [],
+    aiLastDiagnosis: null,
+    aiLastStructure: null,
+    tutorials: DEFAULT_TUTORIALS,
+    activeModuleId: DEFAULT_TUTORIALS[0].id,
+    activeLessonId: DEFAULT_TUTORIALS[0].lessons[0].id,
+    completedLessons: [],
+  };
+
+  function getMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+
+  function refreshIcons() {
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  // Try pre-filling clinic name/logo from Fênix Estética session if untouched
+  function detectClinicIdentity() {
+    try {
+      const candidates = ['fenix_estetica_session', 'fenix_clinica_ativa', 'fenix_auth_session'];
+      for (const k of candidates) {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.nome || parsed?.clinicName) {
+            state.brand.name = parsed.nome || parsed.clinicName;
+            const cleanSlug = state.brand.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+            if (cleanSlug) state.brand.handle = '@' + cleanSlug;
+            break;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  function defaultVersionConfig() {
+    return {
+      useCustom: false,
+      mediaDataUrl: '',
+      mediaType: '',
+      mediaName: '',
+      fit: 'cover',
+      zoom: 1,
+      posX: 0,
+      posY: 0,
+      showLogo: false,
+      logoCorner: 'BR',
+      aiStyleNote: '',
+    };
+  }
+
+  function makeNewPost(partial = {}) {
+    const id = `post_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    return {
+      id,
+      title: partial.title || 'Novo Post',
+      network: partial.network || 'Instagram',
+      status: partial.status || 'rascunho',
+      scheduledAt: partial.scheduledAt || '',
+      campaignTag: partial.campaignTag || '',
+      baseMediaDataUrl: partial.baseMediaDataUrl || '',
+      baseMediaType: partial.baseMediaType || '',
+      baseMediaName: partial.baseMediaName || '',
+      caption: partial.caption || '',
+      hashtags: partial.hashtags || '',
+      firstComment: partial.firstComment || '',
+      versions: {
+        '1:1': defaultVersionConfig(),
+        '4:5': defaultVersionConfig(),
+        '9:16': defaultVersionConfig(),
+        '16:9': defaultVersionConfig(),
+        ...(partial.versions || {}),
+      },
+      carouselSlides: Array.isArray(partial.carouselSlides) ? partial.carouselSlides : [],
+      createdAt: Date.now(),
+    };
+  }
+
+  function getSelectedPost() {
+    return state.posts.find((p) => p.id === state.selectedPostId) || null;
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = (e) => reject(e);
+      img.src = src;
+    });
+  }
+
+  async function saveLocalStudio() {
+    await idbSet('posts', state.posts);
+    await idbSet('campaigns', state.campaigns);
+    await idbSet('brand', state.brand);
+    await idbSet('hashPacks', state.hashPacks);
+    await idbSet('completedLessons', state.completedLessons);
+  }
+
+  // ---------- Credits / Header UI ----------
+  function updateHeaderCredits() {
+    const sub = document.getElementById('headerSubtitle');
+    const txt = document.getElementById('aiCreditsText');
+    const panelLbl = document.getElementById('aiPanelCreditsLabel');
+    if (sub) sub.textContent = `${state.brand.name} · ${state.planName}`;
+    const label = state.isAdmin || !Number.isFinite(state.aiLimit)
+      ? `${state.aiUsedCount} usos (Ilimitado)`
+      : `${state.aiUsedCount} / ${state.aiLimit} I.A.`;
+    if (txt) txt.textContent = label;
+    if (panelLbl) panelLbl.textContent = label;
+  }
+
+  async function consumeAiCredit(actionName) {
+    if (state.isAdmin || !Number.isFinite(state.aiLimit)) {
+      state.aiUsedCount += 1;
+      updateHeaderCredits();
+      if (state.uid) {
+        const usageId = `${state.uid}_${getMonthKey()}`;
+        try {
+          await setDoc(doc(db, 'aiUsage', usageId), {
+            uid: state.uid,
+            email: state.email || '',
+            month: getMonthKey(),
+            count: state.aiUsedCount,
+            lastAction: String(actionName || '').slice(0, 120),
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+        } catch {}
+      }
+      return true;
+    }
+
+    if (state.aiUsedCount >= state.aiLimit) {
+      showToast(`Limite mensal de I.A. atingido (${state.aiUsedCount}/${state.aiLimit}). Veja Meu Plano na Central para expandir.`);
+      return false;
+    }
+
+    const nextCount = state.aiUsedCount + 1;
+    state.aiUsedCount = nextCount;
+    updateHeaderCredits();
+
+    if (state.uid) {
+      const usageId = `${state.uid}_${getMonthKey()}`;
+      try {
+        await setDoc(doc(db, 'aiUsage', usageId), {
+          uid: state.uid,
+          email: state.email || '',
+          month: getMonthKey(),
+          count: nextCount,
+          lastAction: String(actionName || '').slice(0, 120),
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Erro ao gravar aiUsage:', e);
+      }
+    }
+    return true;
+  }
+
+  async function runGemini(parts) {
+    const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    let lastError = null;
+    for (const modelName of models) {
+      try {
+        const model = getGenerativeModel(ai, { model: modelName });
+        const result = await model.generateContent(parts);
+        return result.response.text();
+      } catch (err) {
+        lastError = err;
+        console.warn(`Modelo ${modelName} falhou:`, err);
+      }
+    }
+    throw lastError || new Error('Não foi possível chamar a I.A.');
+  }
+
+  function extractJsonBlock(rawText) {
+    const cleaned = String(rawText || '').trim();
+    const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const jsonStr = fenceMatch ? fenceMatch[1].trim() : cleaned;
+    const firstBrace = jsonStr.indexOf('{');
+    const lastBrace = jsonStr.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      return JSON.parse(jsonStr.slice(firstBrace, lastBrace + 1));
+    }
+    return JSON.parse(jsonStr);
+  }
+
+  // ---------- Render Canvas Format & Export ----------
+  async function renderFormatToCanvas(canvas, mediaSrc, cfg, fmtKey) {
+    const spec = FORMAT_SPECS[fmtKey] || FORMAT_SPECS['4:5'];
+    canvas.width = spec.w;
+    canvas.height = spec.h;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, spec.w, spec.h);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(0, 0, spec.w, spec.h);
+
+    if (!mediaSrc) return;
+    const img = await loadImage(mediaSrc);
+
+    const imgRatio = img.width / img.height;
+    const canvasRatio = spec.w / spec.h;
+
+    if (cfg.fit === 'blur') {
+      // Blurred cover background
+      ctx.save();
+      ctx.filter = 'blur(36px) brightness(0.65)';
+      const bgScale = Math.max(spec.w / img.width, spec.h / img.height) * 1.15;
+      const bw = img.width * bgScale;
+      const bh = img.height * bgScale;
+      ctx.drawImage(img, (spec.w - bw) / 2, (spec.h - bh) / 2, bw, bh);
+      ctx.restore();
+
+      // Contained sharp foreground
+      const baseScale = Math.min(spec.w / img.width, spec.h / img.height);
+      const scale = baseScale * (cfg.zoom || 1);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const dx = (spec.w - dw) / 2 + ((cfg.posX || 0) / 100) * spec.w;
+      const dy = (spec.h - dh) / 2 + ((cfg.posY || 0) / 100) * spec.h;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    } else {
+      const baseScale = imgRatio > canvasRatio ? spec.h / img.height : spec.w / img.width;
+      const scale = baseScale * (cfg.zoom || 1);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const dx = (spec.w - dw) / 2 + ((cfg.posX || 0) / 100) * spec.w;
+      const dy = (spec.h - dh) / 2 + ((cfg.posY || 0) / 100) * spec.h;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    if (cfg.showLogo && state.brand.logoDataUrl) {
+      try {
+        const logo = await loadImage(state.brand.logoDataUrl);
+        const targetW = Math.round(spec.w * 0.14);
+        const targetH = Math.round((logo.height / logo.width) * targetW);
+        const pad = Math.round(spec.w * 0.045);
+        let lx = spec.w - targetW - pad;
+        let ly = spec.h - targetH - pad;
+        if (cfg.logoCorner === 'TL') { lx = pad; ly = pad; }
+        else if (cfg.logoCorner === 'TR') { lx = spec.w - targetW - pad; ly = pad; }
+        else if (cfg.logoCorner === 'BL') { lx = pad; ly = spec.h - targetH - pad; }
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        ctx.beginPath();
+        ctx.arc(lx + targetW / 2, ly + targetH / 2, Math.max(targetW, targetH) / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(logo, lx, ly, targetW, targetH);
+        ctx.restore();
+      } catch {}
+    }
+  }
+
+  function triggerFileDownload(dataUrl, filename, mimeType = 'image/png') {
+    if (window.fenixAndroid && typeof window.fenixAndroid.downloadBase64File === 'function') {
+      window.fenixAndroid.downloadBase64File(dataUrl, filename, mimeType);
+      showToast(`Arquivo ${filename} enviado para Downloads!`);
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(`Baixado: ${filename}`);
+  }
+
+  // ---------- Highlight Cover Canvas Generator ----------
+  async function drawHighlightCoverCanvas(canvas, highlight) {
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    const bg = highlight.color || '#18181B';
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, bg);
+    grad.addColorStop(1, '#18181B');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    // Subtle concentric ring
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(540, 540, 340, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(540, 540, 390, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Monogram or clean label
+    const words = String(highlight.title || 'Destaque').trim().split(/\s+/);
+    const monogram = words.length >= 2
+      ? (words[0][0] + words[1][0]).toUpperCase()
+      : String(highlight.title || 'FX').slice(0, 2).toUpperCase();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 210px Inter, system-ui, sans-serif';
+    ctx.fillText(monogram, 540, 495);
+
+    ctx.font = '600 48px Inter, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.86)';
+    ctx.fillText(String(highlight.title || '').toUpperCase().slice(0, 18), 540, 680);
+  }
+
+  // ---------- Render Tab 1: Posts & Formats ----------
+  function renderPostsList() {
+    const container = document.getElementById('postsListContainer');
+    const q = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
+    const st = document.getElementById('filterStatus')?.value || 'all';
+    const net = document.getElementById('filterNetwork')?.value || 'all';
+
+    const list = state.posts.filter((p) => {
+      if (st !== 'all' && p.status !== st) return false;
+      if (net !== 'all' && p.network !== net) return false;
+      if (q && !(p.title.toLowerCase().includes(q) || p.caption.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    document.getElementById('postsCountLabel').textContent = String(list.length);
+    if (list.length === 0) {
+      container.innerHTML = `
+        <div class="rounded-2xl border border-dashed border-zinc-300 bg-white/60 p-6 text-center text-xs text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/40">
+          Nenhum post encontrado. Clique em <strong>Novo Post Multi-Formato</strong> para criar.
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = list.map((p) => {
+      const selected = p.id === state.selectedPostId;
+      const thumb = p.baseMediaDataUrl || p.versions?.['4:5']?.mediaDataUrl || p.carouselSlides?.[0]?.mediaDataUrl || '';
+      const hasVideo = (p.baseMediaType || '').startsWith('video/');
+      const statusBadge = {
+        rascunho: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200',
+        pronto: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+        agendado: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200',
+        postado: 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950',
+      }[p.status] || 'bg-zinc-200 text-zinc-700';
+
+      return `
+        <button type="button" data-post-id="${p.id}"
+          class="post-item flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+            selected
+              ? 'border-amber-400 bg-amber-50/40 dark:border-amber-600 dark:bg-amber-950/25'
+              : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700'
+          }">
+          <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+            ${
+              thumb && !hasVideo
+                ? `<img src="${thumb}" class="h-full w-full object-cover" />`
+                : `<i data-lucide="${hasVideo ? 'video' : 'image'}" class="h-5 w-5 text-zinc-400"></i>`
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="truncate text-xs font-semibold">${escapeHtml(p.title)}</p>
+              <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${statusBadge}">${p.status}</span>
+            </div>
+            <p class="mt-0.5 truncate text-[11px] text-zinc-500">${escapeHtml(p.network)}${p.campaignTag ? ` · ${escapeHtml(p.campaignTag)}` : ''}</p>
+            <div class="mt-1.5 flex flex-wrap gap-1">
+              <span class="rounded border border-zinc-200 px-1 py-0.2 font-mono text-[9px] dark:border-zinc-700">1:1</span>
+              <span class="rounded border border-zinc-200 px-1 py-0.2 font-mono text-[9px] dark:border-zinc-700">4:5</span>
+              <span class="rounded border border-zinc-200 px-1 py-0.2 font-mono text-[9px] dark:border-zinc-700">9:16</span>
+              <span class="rounded border border-zinc-200 px-1 py-0.2 font-mono text-[9px] dark:border-zinc-700">16:9</span>
+              ${p.carouselSlides?.length ? `<span class="rounded border border-amber-300 bg-amber-50 px-1 py-0.2 font-mono text-[9px] text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">Carrossel (${p.carouselSlides.length})</span>` : ''}
+            </div>
+          </div>
+        </button>`;
+    }).join('');
+
+    container.querySelectorAll('.post-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedPostId = btn.dataset.postId;
+        state.activeCarouselIndex = 0;
+        renderPostsList();
+        renderPostEditor();
+      });
+    });
+    refreshIcons();
+  }
+
+  function getActiveFormatConfig(post) {
+    if (state.activeFmt === 'carousel') {
+      if (!post.carouselSlides || post.carouselSlides.length === 0) return null;
+      const idx = Math.min(state.activeCarouselIndex, post.carouselSlides.length - 1);
+      state.activeCarouselIndex = Math.max(0, idx);
+      return post.carouselSlides[state.activeCarouselIndex];
+    }
+    if (!post.versions) post.versions = {};
+    if (!post.versions[state.activeFmt]) post.versions[state.activeFmt] = defaultVersionConfig();
+    return post.versions[state.activeFmt];
+  }
+
+  async function renderPostEditor() {
+    const post = getSelectedPost();
+    const emptyEl = document.getElementById('postEditorEmpty');
+    const cardEl = document.getElementById('postEditorCard');
+    if (!post) {
+      emptyEl.classList.remove('hidden');
+      cardEl.classList.add('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+    cardEl.classList.remove('hidden');
+
+    document.getElementById('edTitle').value = post.title || '';
+    document.getElementById('edNetwork').value = post.network || 'Instagram';
+    document.getElementById('edStatus').value = post.status || 'rascunho';
+    document.getElementById('edScheduledAt').value = post.scheduledAt || '';
+    document.getElementById('edCampaignTag').value = post.campaignTag || '';
+    document.getElementById('edCaption').value = post.caption || '';
+    document.getElementById('edHashtags').value = post.hashtags || '';
+    document.getElementById('edFirstComment').value = post.firstComment || '';
+    document.getElementById('edBaseMediaLabel').textContent =
+      post.baseMediaName || (post.baseMediaDataUrl ? 'Mídia carregada' : 'Nenhuma mídia enviada ainda');
+
+    // Highlight active format tab
+    document.querySelectorAll('.fmt-tab').forEach((btn) => {
+      const isAct = btn.dataset.fmt === state.activeFmt;
+      btn.className = `fmt-tab rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+        isAct
+          ? 'border-amber-400 bg-amber-400 text-zinc-950'
+          : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+      }`;
+    });
+
+    const isCarousel = state.activeFmt === 'carousel';
+    document.getElementById('carouselPanel').classList.toggle('hidden', !isCarousel);
+    if (isCarousel) {
+      document.getElementById('carouselCount').textContent = String(post.carouselSlides.length);
+      const listEl = document.getElementById('carouselSlidesList');
+      listEl.innerHTML = post.carouselSlides.map((sl, i) => `
+        <div class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] ${i === state.activeCarouselIndex ? 'border-amber-500 bg-amber-100 font-semibold dark:bg-amber-950/70' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'}">
+          <button type="button" class="car-sel" data-idx="${i}">Slide ${i + 1}</button>
+          <button type="button" class="car-del text-red-500" data-idx="${i}" title="Remover">×</button>
+        </div>
+      `).join('');
+      listEl.querySelectorAll('.car-sel').forEach((b) => {
+        b.addEventListener('click', () => { state.activeCarouselIndex = Number(b.dataset.idx); renderPostEditor(); });
+      });
+      listEl.querySelectorAll('.car-del').forEach((b) => {
+        b.addEventListener('click', async () => {
+          post.carouselSlides.splice(Number(b.dataset.idx), 1);
+          await saveLocalStudio();
+          renderPostsList();
+          renderPostEditor();
+        });
+      });
+    }
+
+    const cfg = getActiveFormatConfig(post);
+    const mediaSrc = isCarousel
+      ? cfg?.mediaDataUrl || ''
+      : cfg?.useCustom && cfg?.mediaDataUrl
+        ? cfg.mediaDataUrl
+        : post.baseMediaDataUrl;
+    const mediaType = isCarousel
+      ? cfg?.mediaType || ''
+      : cfg?.useCustom && cfg?.mediaType
+        ? cfg.mediaType
+        : post.baseMediaType;
+
+    document.getElementById('edUseCustomMedia').checked = Boolean(cfg?.useCustom);
+    document.getElementById('edUseCustomMedia').parentElement.classList.toggle('hidden', isCarousel);
+    document.getElementById('edCustomUploadLabel').classList.toggle('hidden', isCarousel || !cfg?.useCustom);
+
+    const activeFit = cfg?.fit || 'cover';
+    document.getElementById('btnFitCover').className = `rounded-lg border px-2 py-1.5 text-[11px] font-medium ${activeFit === 'cover' ? 'border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950/50 dark:text-amber-200' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'}`;
+    document.getElementById('btnFitBlur').className = `rounded-lg border px-2 py-1.5 text-[11px] font-medium ${activeFit === 'blur' ? 'border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950/50 dark:text-amber-200' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'}`;
+
+    document.getElementById('edZoom').value = String(cfg?.zoom ?? 1);
+    document.getElementById('zoomValLabel').textContent = `${Number(cfg?.zoom ?? 1).toFixed(2)}x`;
+    document.getElementById('edPosX').value = String(cfg?.posX ?? 0);
+    document.getElementById('posXLabel').textContent = String(cfg?.posX ?? 0);
+    document.getElementById('edPosY').value = String(cfg?.posY ?? 0);
+    document.getElementById('posYLabel').textContent = String(cfg?.posY ?? 0);
+    document.getElementById('edShowLogo').checked = Boolean(cfg?.showLogo);
+    document.getElementById('edLogoCorner').value = cfg?.logoCorner || 'BR';
+
+    const styleBox = document.getElementById('aiStyleHintBox');
+    if (cfg?.aiStyleNote) {
+      styleBox.textContent = `Estilo sugerido pela I.A.: ${cfg.aiStyleNote}`;
+      styleBox.classList.remove('hidden');
+    } else {
+      styleBox.classList.add('hidden');
+    }
+
+    const canvas = document.getElementById('formatPreviewCanvas');
+    const videoEl = document.getElementById('formatPreviewVideo');
+    const emptyPreview = document.getElementById('formatPreviewEmpty');
+    document.getElementById('emptyFmtName').textContent = FORMAT_SPECS[state.activeFmt].label;
+    document.getElementById('btnDownloadCurrentLabel').textContent = `Baixar ${FORMAT_SPECS[state.activeFmt].label}`;
+
+    if (!mediaSrc) {
+      canvas.classList.add('hidden');
+      videoEl.classList.add('hidden');
+      emptyPreview.classList.remove('hidden');
+    } else if ((mediaType || '').startsWith('video/')) {
+      canvas.classList.add('hidden');
+      emptyPreview.classList.add('hidden');
+      videoEl.classList.remove('hidden');
+      if (videoEl.src !== mediaSrc) videoEl.src = mediaSrc;
+    } else {
+      videoEl.classList.add('hidden');
+      emptyPreview.classList.add('hidden');
+      canvas.classList.remove('hidden');
+      await renderFormatToCanvas(canvas, mediaSrc, cfg || defaultVersionConfig(), state.activeFmt);
+    }
+
+    renderHashPacks();
+  }
+
+  function renderHashPacks() {
+    const el = document.getElementById('hashPacksList');
+    el.innerHTML = state.hashPacks.map((hp) => `
+      <button type="button" data-tags="${escapeHtml(hp.tags)}"
+        class="hp-insert rounded-md border border-zinc-200 bg-white px-2 py-1 text-[10px] font-medium hover:border-amber-400 dark:border-zinc-700 dark:bg-zinc-900">
+        + ${escapeHtml(hp.name)}
+      </button>
+    `).join('');
+    el.querySelectorAll('.hp-insert').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const post = getSelectedPost();
+        if (!post) return;
+        const curr = (post.hashtags || '').trim();
+        post.hashtags = curr ? `${curr} ${btn.dataset.tags}` : btn.dataset.tags;
+        document.getElementById('edHashtags').value = post.hashtags;
+        await saveLocalStudio();
+        showToast('Hashtags inseridas!');
+      });
+    });
+  }
+
+  // ---------- Render Tab 2: Grade 3x3 & Calendar ----------
+  function renderGridAndCalendar() {
+    const initials = (state.brand.name || 'FX').slice(0, 2).toUpperCase();
+    const av = document.getElementById('igPreviewAvatar');
+    av.innerHTML = state.brand.logoDataUrl
+      ? `<img src="${state.brand.logoDataUrl}" class="h-full w-full object-cover" />`
+      : initials;
+    document.getElementById('igPreviewHandle').textContent = state.brand.handle || '@fenixestetica';
+    document.getElementById('igPreviewName').textContent = state.brand.name || 'Fênix Estética';
+    document.getElementById('igPreviewBio').textContent = state.brand.bio || '';
+    document.getElementById('igPreviewPaletteDots').innerHTML = (state.brand.palette || []).map((c) =>
+      `<span title="${escapeHtml(c)}" class="h-3.5 w-3.5 rounded-full border border-white/60 shadow-2xs" style="background:${escapeHtml(c)}"></span>`
+    ).join('');
+    document.getElementById('igPreviewHighlights').innerHTML = (state.brand.highlights || []).map((h) => `
+      <div class="flex shrink-0 flex-col items-center gap-1">
+        <div class="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 text-[10px] font-bold text-white" style="background:${escapeHtml(h.color || '#F59E0B')}">
+          ${escapeHtml((h.title || 'D').slice(0, 2).toUpperCase())}
+        </div>
+        <span class="max-w-[54px] truncate text-[10px] text-zinc-500">${escapeHtml(h.title)}</span>
+      </div>
+    `).join('');
+
+    const gridEl = document.getElementById('igGridContainer');
+    const previewPosts = state.posts.slice(0, 9);
+    if (previewPosts.length === 0) {
+      gridEl.innerHTML = `<div class="col-span-3 rounded-xl border border-dashed border-zinc-300 p-8 text-center text-xs text-zinc-500 dark:border-zinc-700">Crie posts na aba anterior para ver sua Grade 3×3 aqui.</div>`;
+    } else {
+      gridEl.innerHTML = previewPosts.map((p, idx) => {
+        const thumb = p.versions?.['4:5']?.mediaDataUrl || p.baseMediaDataUrl || p.carouselSlides?.[0]?.mediaDataUrl || '';
+        const isVideo = (p.baseMediaType || '').startsWith('video/');
+        return `
+          <div class="group relative aspect-[4/5] overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950">
+            ${thumb && !isVideo ? `<img src="${thumb}" class="h-full w-full object-cover" />` : `<div class="flex h-full w-full flex-col items-center justify-center p-2 text-center text-[10px] text-zinc-500"><i data-lucide="${isVideo ? 'film' : 'image'}" class="mb-1 h-4 w-4"></i><span class="line-clamp-2">${escapeHtml(p.title)}</span></div>`}
+            <div class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/65 px-1.5 py-1 text-[10px] text-white opacity-95">
+              <button type="button" class="grid-move rounded px-1 hover:bg-white/20" data-idx="${idx}" data-dir="-1">←</button>
+              <button type="button" class="grid-open truncate px-1 text-[9px] font-medium" data-id="${p.id}">${escapeHtml(p.status)}</button>
+              <button type="button" class="grid-move rounded px-1 hover:bg-white/20" data-idx="${idx}" data-dir="1">→</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      gridEl.querySelectorAll('.grid-move').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const i = Number(btn.dataset.idx);
+          const dir = Number(btn.dataset.dir);
+          const target = i + dir;
+          if (target < 0 || target >= state.posts.length) return;
+          const tmp = state.posts[i];
+          state.posts[i] = state.posts[target];
+          state.posts[target] = tmp;
+          await saveLocalStudio();
+          renderGridAndCalendar();
+        });
+      });
+      gridEl.querySelectorAll('.grid-open').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedPostId = btn.dataset.id;
+          switchTab('posts');
+        });
+      });
+    }
+
+    // Calendar rendering
+    const ref = state.calMonth;
+    const year = ref.getFullYear();
+    const month = ref.getMonth();
+    document.getElementById('calMonthLabel').textContent = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(ref);
+    const firstDow = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const byDate = {};
+    state.posts.forEach((p) => {
+      if (p.scheduledAt) {
+        const key = p.scheduledAt.slice(0, 10);
+        if (!byDate[key]) byDate[key] = [];
+        byDate[key].push(p);
+      }
+    });
+
+    let cellsHtml = '';
+    for (let b = 0; b < firstDow; b++) cellsHtml += `<div></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const dayPosts = byDate[dateStr] || [];
+      const isSelected = state.calSelectedDate === dateStr;
+      cellsHtml += `
+        <button type="button" data-date="${dateStr}"
+          class="cal-day flex h-14 flex-col items-start justify-between rounded-lg border p-1.5 text-left transition ${
+            isSelected
+              ? 'border-amber-400 bg-amber-50/70 dark:border-amber-500 dark:bg-amber-950/40'
+              : 'border-zinc-200 bg-zinc-50/50 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950/60'
+          }">
+          <span class="font-mono text-[10px] font-semibold">${d}</span>
+          ${dayPosts.length > 0 ? `<span class="w-full truncate rounded bg-amber-400 px-1 py-0.2 text-[9px] font-semibold text-zinc-950">${dayPosts.length} post</span>` : ''}
+        </button>`;
+    }
+    const calGrid = document.getElementById('calGrid');
+    calGrid.innerHTML = cellsHtml;
+    calGrid.querySelectorAll('.cal-day').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.calSelectedDate = btn.dataset.date;
+        renderGridAndCalendar();
+      });
+    });
+
+    const dayList = byDate[state.calSelectedDate] || [];
+    document.getElementById('calSelectedDayTitle').textContent = `Posts em ${state.calSelectedDate} (${dayList.length})`;
+    const dayEl = document.getElementById('calSelectedDayList');
+    if (dayList.length === 0) {
+      dayEl.innerHTML = `<p class="text-xs text-zinc-500">Nenhum post agendado para este dia.</p>`;
+    } else {
+      dayEl.innerHTML = dayList.map((p) => `
+        <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div class="min-w-0">
+            <p class="truncate text-xs font-semibold">${escapeHtml(p.title)}</p>
+            <p class="text-[11px] text-zinc-500">${escapeHtml(p.network)} · ${escapeHtml(p.status)}</p>
+          </div>
+          <div class="flex shrink-0 gap-1.5">
+            ${p.status !== 'postado' ? `<button type="button" data-mark-id="${p.id}" class="mark-posted rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-semibold text-zinc-950">Marcar Postado</button>` : ''}
+            <button type="button" data-open-id="${p.id}" class="open-cal-post rounded-lg border border-zinc-300 px-2.5 py-1 text-[10px] font-medium dark:border-zinc-700">Editar</button>
+          </div>
+        </div>
+      `).join('');
+      dayEl.querySelectorAll('.mark-posted').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const item = state.posts.find((x) => x.id === b.dataset.markId);
+          if (item) {
+            item.status = 'postado';
+            await saveLocalStudio();
+            renderPostsList();
+            renderGridAndCalendar();
+          }
+        });
+      });
+      dayEl.querySelectorAll('.open-cal-post').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.selectedPostId = b.dataset.openId;
+          switchTab('posts');
+        });
+      });
+    }
+    refreshIcons();
+  }
+
+  // ---------- Render Tab 3: AI Consultant ----------
+  function renderAiOutputs() {
+    const emptyEl = document.getElementById('aiResultEmpty');
+    const diagEl = document.getElementById('aiAnalysisOutput');
+    const strEl = document.getElementById('aiStructureOutput');
+    const hasAny = Boolean(state.aiLastDiagnosis || state.aiLastStructure);
+    emptyEl.classList.toggle('hidden', hasAny);
+
+    if (state.aiLastDiagnosis) {
+      const d = state.aiLastDiagnosis;
+      diagEl.classList.remove('hidden');
+      diagEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <h3 class="text-sm font-semibold">Diagnóstico Visual do Perfil</h3>
+          ${d.score ? `<span class="rounded-full bg-amber-400 px-2.5 py-0.5 font-mono text-xs font-bold text-zinc-950">Nota ${escapeHtml(String(d.score))}/10</span>` : ''}
+        </div>
+        <p class="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">${escapeHtml(d.summary || '')}</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+            <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Pontos Fortes</p>
+            <ul class="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
+              ${(d.strengths || []).map((x) => `<li>• ${escapeHtml(x)}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="rounded-xl border border-amber-300 bg-amber-50/60 p-3 dark:border-amber-800/60 dark:bg-amber-950/30">
+            <p class="text-xs font-semibold text-amber-900 dark:text-amber-200">Melhorias & Dicas</p>
+            <ul class="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
+              ${(d.improvements || []).map((x) => `<li>• ${escapeHtml(x)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+        <div class="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs dark:border-amber-700/70 dark:bg-amber-950/40">
+          <p class="font-semibold text-amber-950 dark:text-amber-200">${escapeHtml(d.nextQuestion || 'Quer que eu estruture seu perfil corretamente agora?')}</p>
+          <p class="mt-1 text-[11px] text-amber-900/80 dark:text-amber-300/80">Preencha seus pilares/cores na Etapa 2 ao lado e clique em Estruturar Perfil.</p>
+        </div>
+      `;
+    } else {
+      diagEl.classList.add('hidden');
+    }
+
+    if (state.aiLastStructure) {
+      const s = state.aiLastStructure;
+      strEl.classList.remove('hidden');
+      strEl.innerHTML = `
+        <h3 class="border-b border-zinc-200 pb-3 text-sm font-semibold dark:border-zinc-800">Estrutura Completa & Capas de Destaques</h3>
+
+        <!-- Bio Options -->
+        <div class="space-y-2">
+          <p class="text-xs font-semibold">Opções de Bio geradas</p>
+          <div class="space-y-2">
+            ${(s.bios || []).map((b, i) => `
+              <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+                <p class="whitespace-pre-line text-xs">${escapeHtml(b)}</p>
+                <div class="mt-2 flex gap-2">
+                  <button type="button" data-bio-idx="${i}" class="apply-bio rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-zinc-950">Aplicar na Grade 3×3</button>
+                  <button type="button" data-bio-idx="${i}" class="copy-bio rounded-lg border border-zinc-300 px-2.5 py-1 text-[11px] font-medium dark:border-zinc-700">Copiar</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Palette -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold">Paleta Oficial do Perfil</p>
+            <button id="btnApplyAiPalette" type="button" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Aplicar Paleta</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${(s.palette || []).map((hex) => `
+              <div class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
+                <span class="h-5 w-5 rounded border border-white/50" style="background:${escapeHtml(hex)}"></span>
+                <span class="font-mono text-xs">${escapeHtml(hex)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Highlight Covers -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold">Capas dos Destaques (1080×1080 PNG)</p>
+            <button id="btnApplyAiHighlights" type="button" class="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">Salvar Destaques no Perfil</button>
+          </div>
+          <div id="aiHighlightCoversGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            ${(s.highlights || []).map((h, i) => `
+              <div class="flex flex-col items-center rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-center dark:border-zinc-800 dark:bg-zinc-950">
+                <canvas data-hl-idx="${i}" class="hl-canvas h-24 w-24 rounded-full border border-zinc-300 shadow-xs"></canvas>
+                <p class="mt-2 text-xs font-semibold">${escapeHtml(h.title)}</p>
+                <p class="mt-0.5 text-[10px] text-zinc-500">${escapeHtml(h.note || '')}</p>
+                <button type="button" data-hl-dl="${i}" class="dl-hl mt-2 rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-semibold text-zinc-950">Baixar Capa</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Editorial Plan -->
+        <div class="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-semibold">Plano de Postagem (com sua Biblioteca)</p>
+            <button id="btnApplyPlanToLibrary" type="button" class="rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-zinc-950">Criar posts sugeridos na Biblioteca</button>
+          </div>
+          <p class="text-xs text-zinc-600 dark:text-zinc-300">${escapeHtml(s.planSummary || '')}</p>
+          <div class="space-y-2">
+            ${(s.schedule || []).map((item) => `
+              <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold">${escapeHtml(item.day || '')} · ${escapeHtml(item.title || '')}</span>
+                  <span class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">${escapeHtml(item.format || '4:5')}</span>
+                </div>
+                <p class="mt-1 text-[11px] text-zinc-500">${escapeHtml(item.idea || '')}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      // Render highlight cover canvases
+      strEl.querySelectorAll('.hl-canvas').forEach((canvas) => {
+        const h = (s.highlights || [])[Number(canvas.dataset.hlIdx)];
+        if (h) void drawHighlightCoverCanvas(canvas, h);
+      });
+      strEl.querySelectorAll('.dl-hl').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.hlDl);
+          const canvas = strEl.querySelector(`canvas[data-hl-idx="${idx}"]`);
+          const h = (s.highlights || [])[idx];
+          if (canvas && h) {
+            triggerFileDownload(canvas.toDataURL('image/png'), `destaque-${h.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
+          }
+        });
+      });
+      strEl.querySelectorAll('.apply-bio').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          state.brand.bio = (s.bios || [])[Number(btn.dataset.bioIdx)] || state.brand.bio;
+          await saveLocalStudio();
+          showToast('Bio aplicada na Grade 3×3!');
+        });
+      });
+      strEl.querySelectorAll('.copy-bio').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const txt = (s.bios || [])[Number(btn.dataset.bioIdx)] || '';
+          await navigator.clipboard.writeText(txt);
+          showToast('Bio copiada!');
+        });
+      });
+      document.getElementById('btnApplyAiPalette')?.addEventListener('click', async () => {
+        if (Array.isArray(s.palette) && s.palette.length > 0) {
+          state.brand.palette = s.palette;
+          await saveLocalStudio();
+          showToast('Paleta salva no perfil!');
+        }
+      });
+      document.getElementById('btnApplyAiHighlights')?.addEventListener('click', async () => {
+        if (Array.isArray(s.highlights)) {
+          state.brand.highlights = s.highlights;
+          await saveLocalStudio();
+          showToast('Destaques salvos na prévia do perfil!');
+        }
+      });
+      document.getElementById('btnApplyPlanToLibrary')?.addEventListener('click', async () => {
+        const items = s.schedule || [];
+        items.forEach((item) => {
+          state.posts.unshift(makeNewPost({
+            title: item.title || 'Post do Plano I.A.',
+            network: 'Instagram',
+            status: 'rascunho',
+            caption: item.caption || item.idea || '',
+            hashtags: item.hashtags || '',
+          }));
+        });
+        await saveLocalStudio();
+        renderPostsList();
+        showToast(`${items.length} post(s) criados na sua Biblioteca!`);
+      });
+    } else {
+      strEl.classList.add('hidden');
+    }
+    refreshIcons();
+  }
+
+  // ---------- Render Tab 4: Campaigns ----------
+  function renderCampaigns() {
+    document.getElementById('campaignsCount').textContent = String(state.campaigns.length);
+    const listEl = document.getElementById('campaignsList');
+    if (state.campaigns.length === 0) {
+      listEl.innerHTML = `<div class="rounded-2xl border border-dashed border-zinc-300 bg-white/60 p-8 text-center text-xs text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/40">Nenhuma campanha criada ainda. Preencha ao lado para a I.A. estruturar sua campanha!</div>`;
+      return;
+    }
+
+    listEl.innerHTML = state.campaigns.map((c) => `
+      <article class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <div>
+            <h3 class="text-sm font-semibold">${escapeHtml(c.name)}</h3>
+            <p class="text-[11px] text-zinc-500">${escapeHtml(c.objective)} · Estilo: ${escapeHtml(c.style)}</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-camp-id="${c.id}" class="camp-to-posts rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-amber-300">Enviar peças para Posts</button>
+            <button type="button" data-camp-del="${c.id}" class="camp-del rounded-lg border border-zinc-200 p-1.5 text-red-500 dark:border-zinc-700">×</button>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          ${(c.pieces || []).map((pc) => `
+            <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold">${escapeHtml(pc.title || 'Peça')}</span>
+                <span class="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">${escapeHtml(pc.format || '4:5')}</span>
+              </div>
+              <p class="mt-1.5 text-[11px] text-amber-800 dark:text-amber-300"><strong>Estilo Visual:</strong> ${escapeHtml(pc.visualStyle || '')}</p>
+              <p class="mt-1 text-[11px] text-zinc-600 dark:text-zinc-300"><strong>Roteiro / Texto:</strong> ${escapeHtml(pc.script || '')}</p>
+              <p class="mt-1 text-[11px] text-zinc-500"><strong>Legenda:</strong> ${escapeHtml(pc.caption || '')}</p>
+            </div>
+          `).join('')}
+        </div>
+      </article>
+    `).join('');
+
+    listEl.querySelectorAll('.camp-to-posts').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const camp = state.campaigns.find((x) => x.id === btn.dataset.campId);
+        if (!camp) return;
+        (camp.pieces || []).forEach((pc) => {
+          const fmt = ['1:1', '4:5', '9:16', '16:9'].includes(pc.format) ? pc.format : '4:5';
+          const v = {};
+          v[fmt] = { ...defaultVersionConfig(), aiStyleNote: pc.visualStyle || '' };
+          state.posts.unshift(makeNewPost({
+            title: `${camp.name}: ${pc.title || fmt}`,
+            network: pc.network || 'Instagram',
+            status: 'rascunho',
+            campaignTag: camp.name,
+            caption: [pc.script ? `Roteiro:\n${pc.script}\n` : '', pc.caption || ''].filter(Boolean).join('\n'),
+            hashtags: pc.hashtags || '',
+            versions: v,
+          }));
+        });
+        await saveLocalStudio();
+        renderPostsList();
+        showToast(`${(camp.pieces || []).length} peça(s) adicionada(s) em Posts & Formatos!`);
+      });
+    });
+
+    listEl.querySelectorAll('.camp-del').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        state.campaigns = state.campaigns.filter((x) => x.id !== btn.dataset.campDel);
+        await saveLocalStudio();
+        renderCampaigns();
+      });
+    });
+  }
+
+  // ---------- Render Tab 5: Tutorials / Mini-Aulas ----------
+  function toEmbedVideoUrl(rawUrl) {
+    const u = String(rawUrl || '').trim();
+    if (!u) return { type: 'none', url: '' };
+    const ytMatch = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+    if (ytMatch) return { type: 'iframe', url: `https://www.youtube.com/embed/${ytMatch[1]}` };
+    const vimeoMatch = u.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) return { type: 'iframe', url: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
+    return { type: 'video', url: u };
+  }
+
+  function renderTutorials() {
+    const adminBtn = document.getElementById('btnAdminAddModule');
+    if (adminBtn) adminBtn.classList.toggle('hidden', !state.isAdmin);
+
+    const allLessons = state.tutorials.flatMap((m) => (m.lessons || []).map((l) => ({ ...l, moduleId: m.id })));
+    const doneCount = allLessons.filter((l) => state.completedLessons.includes(l.id)).length;
+    const pct = allLessons.length ? Math.round((doneCount / allLessons.length) * 100) : 0;
+    document.getElementById('courseProgressLabel').textContent = `${doneCount}/${allLessons.length} · ${pct}%`;
+    document.getElementById('courseProgressBar').style.width = `${pct}%`;
+
+    const modList = document.getElementById('tutorialModulesList');
+    modList.innerHTML = state.tutorials.map((mod) => `
+      <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <h3 class="text-xs font-semibold">${escapeHtml(mod.title)}</h3>
+        <p class="mt-0.5 text-[11px] text-zinc-500">${escapeHtml(mod.description || '')}</p>
+        <div class="mt-3 space-y-1.5">
+          ${(mod.lessons || []).map((l) => {
+            const active = l.id === state.activeLessonId;
+            const done = state.completedLessons.includes(l.id);
+            return `
+              <button type="button" data-mod="${mod.id}" data-les="${l.id}"
+                class="les-btn flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition ${
+                  active
+                    ? 'border-amber-400 bg-amber-50 font-semibold text-amber-950 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-200'
+                    : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800'
+                }">
+                <span class="truncate">${escapeHtml(l.title)}</span>
+                <span class="shrink-0 font-mono text-[10px]">${done ? '✓' : escapeHtml(l.duration || '')}</span>
+              </button>`;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    modList.querySelectorAll('.les-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeModuleId = btn.dataset.mod;
+        state.activeLessonId = btn.dataset.les;
+        renderTutorials();
+      });
+    });
+
+    const activeLesson = allLessons.find((l) => l.id === state.activeLessonId) || allLessons[0];
+    const playerCard = document.getElementById('lessonPlayerCard');
+    if (!activeLesson) {
+      playerCard.innerHTML = `<p class="text-xs text-zinc-500">Nenhuma aula disponível ainda.</p>`;
+      return;
+    }
+
+    const done = state.completedLessons.includes(activeLesson.id);
+    const embed = toEmbedVideoUrl(activeLesson.videoUrl);
+    playerCard.innerHTML = `
+      <div class="aspect-video w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 dark:border-zinc-800">
+        ${
+          embed.type === 'iframe'
+            ? `<iframe src="${escapeHtml(embed.url)}" class="h-full w-full" allowfullscreen></iframe>`
+            : embed.type === 'video'
+              ? `<video src="${escapeHtml(embed.url)}" poster="${escapeHtml(activeLesson.coverUrl || '')}" controls class="h-full w-full"></video>`
+              : `<div class="flex h-full w-full flex-col items-center justify-center p-6 text-center text-zinc-400">
+                   <i data-lucide="play-circle" class="h-10 w-10 text-amber-400"></i>
+                   <p class="mt-2 text-xs font-semibold text-zinc-200">${escapeHtml(activeLesson.title)}</p>
+                   <p class="mt-1 max-w-md text-[11px]">Assim que você enviar o vídeo desta mini-aula, ela será publicada aqui com capa e legenda pronta.</p>
+                 </div>`
+        }
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-semibold">${escapeHtml(activeLesson.title)}</h3>
+          <p class="text-[11px] text-zinc-500">Duração: ${escapeHtml(activeLesson.duration || '—')}</p>
+        </div>
+        <button id="btnToggleLessonDone" type="button" class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold ${done ? 'bg-amber-400 text-zinc-950' : 'border border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'}">
+          <i data-lucide="check" class="h-3.5 w-3.5"></i><span>${done ? 'Aula concluída' : 'Marcar como concluída'}</span>
+        </button>
+      </div>
+      <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs leading-relaxed text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+        ${escapeHtml(activeLesson.caption || 'Sem descrição adicional.')}
+      </div>
+    `;
+
+    document.getElementById('btnToggleLessonDone')?.addEventListener('click', async () => {
+      if (state.completedLessons.includes(activeLesson.id)) {
+        state.completedLessons = state.completedLessons.filter((id) => id !== activeLesson.id);
+      } else {
+        state.completedLessons.push(activeLesson.id);
+      }
+      await saveLocalStudio();
+      renderTutorials();
+    });
+    refreshIcons();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      const act = btn.dataset.tab === tabId;
+      btn.className = `tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+        act
+          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+          : 'text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:bg-zinc-800'
+      }`;
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+    document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
+
+    if (tabId === 'grid') renderGridAndCalendar();
+    else if (tabId === 'ai') renderAiOutputs();
+    else if (tabId === 'campaigns') renderCampaigns();
+    else if (tabId === 'tutorials') renderTutorials();
+    refreshIcons();
+  }
+
+  // ---------- Event Wiring ----------
+  document.getElementById('btnBackCentral')?.addEventListener('click', () => {
+    if (window.fenixAndroid?.closeAppWindow) window.fenixAndroid.closeAppWindow();
+    else if (window.opener) window.close();
+    else window.location.href = '../../index.html';
+  });
+
+  document.getElementById('btnTheme')?.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('fenix_theme', isDark ? 'dark' : 'light'); } catch {}
+  });
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById('btnNewPost')?.addEventListener('click', async () => {
+    const p = makeNewPost({ title: `Post #${state.posts.length + 1}` });
+    state.posts.unshift(p);
+    state.selectedPostId = p.id;
+    await saveLocalStudio();
+    renderPostsList();
+    renderPostEditor();
+  });
+
+  ['filterSearch', 'filterStatus', 'filterNetwork'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', renderPostsList);
+    document.getElementById(id)?.addEventListener('change', renderPostsList);
+  });
+
+  ['edTitle', 'edNetwork', 'edStatus', 'edScheduledAt', 'edCampaignTag', 'edCaption', 'edHashtags', 'edFirstComment'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', async () => {
+      const post = getSelectedPost();
+      if (!post) return;
+      post.title = document.getElementById('edTitle').value;
+      post.network = document.getElementById('edNetwork').value;
+      post.status = document.getElementById('edStatus').value;
+      post.scheduledAt = document.getElementById('edScheduledAt').value;
+      post.campaignTag = document.getElementById('edCampaignTag').value;
+      post.caption = document.getElementById('edCaption').value;
+      post.hashtags = document.getElementById('edHashtags').value;
+      post.firstComment = document.getElementById('edFirstComment').value;
+      await saveLocalStudio();
+      renderPostsList();
+    });
+  });
+
+  document.getElementById('edBaseMediaInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    const post = getSelectedPost();
+    if (!file || !post) return;
+    post.baseMediaDataUrl = await fileToDataUrl(file);
+    post.baseMediaType = file.type;
+    post.baseMediaName = file.name;
+    await saveLocalStudio();
+    renderPostsList();
+    renderPostEditor();
+  });
+
+  document.querySelectorAll('.fmt-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeFmt = btn.dataset.fmt;
+      renderPostEditor();
+    });
+  });
+
+  document.getElementById('edUseCustomMedia')?.addEventListener('change', async (e) => {
+    const post = getSelectedPost();
+    const cfg = post ? getActiveFormatConfig(post) : null;
+    if (!cfg) return;
+    cfg.useCustom = e.target.checked;
+    await saveLocalStudio();
+    renderPostEditor();
+  });
+
+  document.getElementById('edCustomMediaInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    const post = getSelectedPost();
+    const cfg = post ? getActiveFormatConfig(post) : null;
+    if (!file || !cfg) return;
+    cfg.useCustom = true;
+    cfg.mediaDataUrl = await fileToDataUrl(file);
+    cfg.mediaType = file.type;
+    cfg.mediaName = file.name;
+    await saveLocalStudio();
+    renderPostEditor();
+  });
+
+  document.getElementById('carouselAddInput')?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    const post = getSelectedPost();
+    if (!post || files.length === 0) return;
+    for (const f of files) {
+      post.carouselSlides.push({
+        ...defaultVersionConfig(),
+        useCustom: true,
+        mediaDataUrl: await fileToDataUrl(f),
+        mediaType: f.type,
+        mediaName: f.name,
+      });
+    }
+    state.activeCarouselIndex = post.carouselSlides.length - 1;
+    await saveLocalStudio();
+    renderPostsList();
+    renderPostEditor();
+  });
+
+  document.getElementById('btnFitCover')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    const cfg = post ? getActiveFormatConfig(post) : null;
+    if (!cfg) return;
+    cfg.fit = 'cover';
+    await saveLocalStudio();
+    renderPostEditor();
+  });
+
+  document.getElementById('btnFitBlur')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    const cfg = post ? getActiveFormatConfig(post) : null;
+    if (!cfg) return;
+    cfg.fit = 'blur';
+    await saveLocalStudio();
+    renderPostEditor();
+  });
+
+  ['edZoom', 'edPosX', 'edPosY', 'edShowLogo', 'edLogoCorner'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', async () => {
+      const post = getSelectedPost();
+      const cfg = post ? getActiveFormatConfig(post) : null;
+      if (!cfg) return;
+      cfg.zoom = Number(document.getElementById('edZoom').value) || 1;
+      cfg.posX = Number(document.getElementById('edPosX').value) || 0;
+      cfg.posY = Number(document.getElementById('edPosY').value) || 0;
+      cfg.showLogo = document.getElementById('edShowLogo').checked;
+      cfg.logoCorner = document.getElementById('edLogoCorner').value;
+      await saveLocalStudio();
+      renderPostEditor();
+    });
+  });
+
+  document.getElementById('btnDownloadCurrentFmt')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    if (!post) return;
+    const cfg = getActiveFormatConfig(post);
+    const isCar = state.activeFmt === 'carousel';
+    const mediaSrc = isCar ? cfg?.mediaDataUrl : (cfg?.useCustom && cfg?.mediaDataUrl ? cfg.mediaDataUrl : post.baseMediaDataUrl);
+    const mediaType = isCar ? cfg?.mediaType : (cfg?.useCustom && cfg?.mediaType ? cfg.mediaType : post.baseMediaType);
+    if (!mediaSrc) return showToast('Adicione uma mídia primeiro para exportar.');
+    const safeName = (post.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    if ((mediaType || '').startsWith('video/')) {
+      triggerFileDownload(mediaSrc, `${safeName}-${state.activeFmt.replace(':', 'x')}.mp4`, mediaType);
+    } else {
+      const off = document.createElement('canvas');
+      await renderFormatToCanvas(off, mediaSrc, cfg || defaultVersionConfig(), state.activeFmt);
+      triggerFileDownload(off.toDataURL('image/png'), `${safeName}-${state.activeFmt.replace(':', 'x')}.png`);
+    }
+  });
+
+  document.getElementById('btnDownloadAllFormats')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    if (!post) return;
+    const safeName = (post.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const fmts = ['1:1', '4:5', '9:16', '16:9'];
+    let count = 0;
+    for (const f of fmts) {
+      const cfg = post.versions?.[f] || defaultVersionConfig();
+      const src = cfg.useCustom && cfg.mediaDataUrl ? cfg.mediaDataUrl : post.baseMediaDataUrl;
+      const mType = cfg.useCustom && cfg.mediaType ? cfg.mediaType : post.baseMediaType;
+      if (!src) continue;
+      count++;
+      if ((mType || '').startsWith('video/')) {
+        triggerFileDownload(src, `${safeName}-${f.replace(':', 'x')}.mp4`, mType);
+      } else {
+        const off = document.createElement('canvas');
+        await renderFormatToCanvas(off, src, cfg, f);
+        triggerFileDownload(off.toDataURL('image/png'), `${safeName}-${f.replace(':', 'x')}.png`);
+      }
+    }
+    if (count === 0) showToast('Suba uma mídia no post primeiro.');
+  });
+
+  document.getElementById('btnDeletePost')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    if (!post || !window.confirm(`Excluir o post "${post.title}"?`)) return;
+    state.posts = state.posts.filter((p) => p.id !== post.id);
+    state.selectedPostId = state.posts[0]?.id || null;
+    await saveLocalStudio();
+    renderPostsList();
+    renderPostEditor();
+  });
+
+  document.getElementById('btnCopyCaptionAll')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    if (!post) return;
+    const full = [post.caption, post.hashtags, post.firstComment ? `\n1º Comentário:\n${post.firstComment}` : ''].filter(Boolean).join('\n\n');
+    await navigator.clipboard.writeText(full);
+    showToast('Legenda e hashtags copiadas em 1 clique!');
+  });
+
+  document.getElementById('btnSaveHashPack')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    if (!post || !post.hashtags.trim()) return showToast('Escreva algumas hashtags no campo primeiro.');
+    const name = window.prompt('Nome do grupo de hashtags (ex.: Corporal, Promo):');
+    if (!name) return;
+    state.hashPacks.push({ id: `hp_${Date.now()}`, name: name.trim(), tags: post.hashtags.trim() });
+    await saveLocalStudio();
+    renderHashPacks();
+  });
+
+  document.getElementById('btnAiCaption')?.addEventListener('click', async () => {
+    const post = getSelectedPost();
+    if (!post) return;
+    if (!(await consumeAiCredit('Legenda de Post'))) return;
+    const btn = document.getElementById('btnAiCaption');
+    btn.disabled = true;
+    showToast('Gerando legenda com I.A...');
+    try {
+      const parts = [
+        `Você é estrategista de redes sociais para "${state.brand.name}" (${state.brand.handle}). Crie uma legenda envolvente em português brasileiro para o post "${post.title}" na rede ${post.network}. Responda em JSON puro: {"caption":"...","hashtags":"#...","firstComment":"..."}`,
+      ];
+      if (post.baseMediaDataUrl && (post.baseMediaType || '').startsWith('image/')) {
+        parts.push({ inlineData: { data: post.baseMediaDataUrl.split(',')[1], mimeType: post.baseMediaType } });
+      }
+      const raw = await runGemini(parts);
+      const parsed = extractJsonBlock(raw);
+      post.caption = parsed.caption || post.caption;
+      post.hashtags = parsed.hashtags || post.hashtags;
+      post.firstComment = parsed.firstComment || post.firstComment;
+      await saveLocalStudio();
+      renderPostEditor();
+      showToast('Legenda gerada pela I.A.!');
+    } catch (err) {
+      showToast(`Erro na I.A.: ${err.message || err}. Confira se o Firebase AI Logic está ativo.`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Calendar nav
+  document.getElementById('btnCalPrev')?.addEventListener('click', () => {
+    state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() - 1, 1);
+    renderGridAndCalendar();
+  });
+  document.getElementById('btnCalNext')?.addEventListener('click', () => {
+    state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + 1, 1);
+    renderGridAndCalendar();
+  });
+
+  // AI Consultant listeners
+  document.getElementById('aiPrintInput')?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 3);
+    state.aiPrintFiles = [];
+    for (const f of files) {
+      const dataUrl = await fileToDataUrl(f);
+      state.aiPrintFiles.push({ mimeType: f.type || 'image/png', base64: dataUrl.split(',')[1], dataUrl });
+    }
+    document.getElementById('aiPrintsPreview').innerHTML = state.aiPrintFiles.map((p) =>
+      `<img src="${p.dataUrl}" class="h-24 w-full rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />`
+    ).join('');
+  });
+
+  document.getElementById('btnAiAnalyzePrints')?.addEventListener('click', async () => {
+    if (state.aiPrintFiles.length === 0) return showToast('Envie pelo menos 1 print do perfil.');
+    if (!(await consumeAiCredit('Análise de Print do Perfil'))) return;
+    const btn = document.getElementById('btnAiAnalyzePrints');
+    btn.disabled = true;
+    showToast('Analisando prints com Firebase AI Logic...');
+    try {
+      const parts = [
+        `Analise este(s) print(s) de perfil social em português brasileiro (${state.brand.name}). Avalie bio, clareza visual, cores do feed, destaques e autoridade. Responda SOMENTE em JSON válido: {"score": 7, "summary": "...", "strengths": ["..."], "improvements": ["..."], "nextQuestion": "Quer que eu estruture seu perfil corretamente agora com bio, cores, destaques e plano de postagem?"}`,
+        ...state.aiPrintFiles.map((p) => ({ inlineData: { data: p.base64, mimeType: p.mimeType } })),
+      ];
+      const raw = await runGemini(parts);
+      state.aiLastDiagnosis = extractJsonBlock(raw);
+      renderAiOutputs();
+      showToast('Diagnóstico concluído!');
+    } catch (err) {
+      showToast(`Erro no Consultor I.A.: ${err.message || err}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('btnAiStructureAll')?.addEventListener('click', async () => {
+    const brands = document.getElementById('aiBrandsInput').value.trim();
+    if (!brands) return showToast('Informe os serviços / pilares importantes da marca.');
+    if (!(await consumeAiCredit('Estruturação Completa + Plano Editorial'))) return;
+    const btn = document.getElementById('btnAiStructureAll');
+    btn.disabled = true;
+    showToast('Estruturando Bio, Paleta, Destaques e Plano com I.A...');
+    try {
+      const librarySummary = state.posts.slice(0, 12).map((p) => `- ${p.title} (${p.network}, status ${p.status})`).join('\n') || 'Sem posts cadastrados ainda';
+      const prompt = `Você é consultor sênior de Instagram para "${state.brand.name}" (${state.brand.handle}).
+Pilares/Brands importantes: ${brands}
+Público-alvo: ${document.getElementById('aiAudienceInput').value || 'Geral'}
+Tom de voz: ${document.getElementById('aiToneInput').value}
+Cores desejadas: ${document.getElementById('aiColorsInput').value || 'Sugira paleta elegante'}
+Destaques desejados: ${document.getElementById('aiHighlightsInput').value}
+Posts atuais na biblioteca do usuário:\n${librarySummary}
+
+Responda SOMENTE em JSON válido neste formato exato:
+{
+  "bios": ["Bio opção 1 (até 150 chars)", "Bio opção 2", "Bio opção 3"],
+  "palette": ["#18181B", "#F59E0B", "#F4F4F5", "#52525B"],
+  "highlights": [{"title":"Resultados","color":"#F59E0B","note":"O que postar aqui"}],
+  "planSummary": "Explicação clara da estratégia semanal usando os posts da biblioteca e novos",
+  "schedule": [{"day":"Segunda","title":"...","format":"4:5","idea":"...","caption":"...","hashtags":"#..."}]
+}`;
+      const raw = await runGemini([prompt]);
+      state.aiLastStructure = extractJsonBlock(raw);
+      renderAiOutputs();
+      showToast('Estrutura completa gerada!');
+    } catch (err) {
+      showToast(`Erro ao estruturar: ${err.message || err}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Campaigns
+  document.getElementById('campaignForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('campName').value.trim();
+    const objective = document.getElementById('campObjective').value.trim();
+    const offers = document.getElementById('campOffers').value.trim();
+    const style = document.getElementById('campStyle').value;
+    if (!name || !objective) return;
+    if (!(await consumeAiCredit(`Campanha: ${name}`))) return;
+
+    const btn = document.getElementById('btnGenerateCampaign');
+    btn.disabled = true;
+    showToast('Criando campanha completa com I.A...');
+    try {
+      const prompt = `Crie uma campanha completa para "${state.brand.name}" chamada "${name}".
+Objetivo: ${objective}
+Ofertas/Serviços: ${offers || 'Serviços principais'}
+Estilo Visual: ${style}
+Gere peças prontas (SEM gerar imagens, apenas direção visual de o que gravar/fotografar + roteiro + legenda) cobrindo Feed 4:5, Feed 1:1, Stories 9:16, Reels 9:16 e WhatsApp.
+Responda SOMENTE em JSON válido:
+{
+  "pieces": [
+    {"title":"Chamada Principal","format":"4:5","network":"Instagram","visualStyle":"Como gravar/fotografar, cores e enquadramento","script":"Texto na tela ou fala do vídeo","caption":"Legenda pronta","hashtags":"#..."}
+  ]
+}`;
+      const raw = await runGemini([prompt]);
+      const parsed = extractJsonBlock(raw);
+      state.campaigns.unshift({
+        id: `camp_${Date.now()}`,
+        name,
+        objective,
+        offers,
+        style,
+        pieces: Array.isArray(parsed.pieces) ? parsed.pieces : [],
+      });
+      await saveLocalStudio();
+      renderCampaigns();
+      e.target.reset();
+      showToast('Campanha criada com sucesso!');
+    } catch (err) {
+      showToast(`Erro ao gerar campanha: ${err.message || err}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // Brand Modal
+  document.getElementById('btnBrandSettings')?.addEventListener('click', () => {
+    document.getElementById('brandNameInput').value = state.brand.name || '';
+    document.getElementById('brandHandleInput').value = state.brand.handle || '';
+    document.getElementById('brandBioInput').value = state.brand.bio || '';
+    document.getElementById('brandPaletteInput').value = (state.brand.palette || []).join(', ');
+    document.getElementById('brandLogoPreview').innerHTML = state.brand.logoDataUrl
+      ? `<img src="${state.brand.logoDataUrl}" class="h-full w-full object-cover" />`
+      : (state.brand.name || 'FX').slice(0, 2).toUpperCase();
+    document.getElementById('brandModal').classList.remove('hidden');
+    document.getElementById('brandModal').classList.add('flex');
+  });
+
+  document.getElementById('btnCloseBrandModal')?.addEventListener('click', () => {
+    document.getElementById('brandModal').classList.add('hidden');
+    document.getElementById('brandModal').classList.remove('flex');
+  });
+
+  document.getElementById('brandLogoInput')?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    state.brand.logoDataUrl = await fileToDataUrl(f);
+    document.getElementById('brandLogoPreview').innerHTML = `<img src="${state.brand.logoDataUrl}" class="h-full w-full object-cover" />`;
+  });
+
+  document.getElementById('btnSaveBrandModal')?.addEventListener('click', async () => {
+    state.brand.name = document.getElementById('brandNameInput').value.trim() || state.brand.name;
+    state.brand.handle = document.getElementById('brandHandleInput').value.trim() || state.brand.handle;
+    state.brand.bio = document.getElementById('brandBioInput').value;
+    state.brand.palette = document.getElementById('brandPaletteInput').value.split(',').map((s) => s.trim()).filter(Boolean);
+    await saveLocalStudio();
+    updateHeaderCredits();
+    if (state.activeTab === 'grid') renderGridAndCalendar();
+    document.getElementById('brandModal').classList.add('hidden');
+    document.getElementById('brandModal').classList.remove('flex');
+    showToast('Perfil e logo salvos!');
+  });
+
+  // Admin Tutorials Manager
+  document.getElementById('btnAdminAddModule')?.addEventListener('click', () => {
+    document.getElementById('adminTutorialDrawer')?.classList.toggle('hidden');
+  });
+  document.getElementById('btnCloseAdminTut')?.addEventListener('click', () => {
+    document.getElementById('adminTutorialDrawer')?.classList.add('hidden');
+  });
+  document.getElementById('btnSaveAdminLesson')?.addEventListener('click', async () => {
+    if (!state.isAdmin) return;
+    const modTitle = document.getElementById('admModTitle').value.trim() || 'Módulo 1 — Mini-Aulas';
+    const modDesc = document.getElementById('admModDesc').value.trim();
+    const lesTitle = document.getElementById('admLessonTitle').value.trim();
+    if (!lesTitle) return showToast('Informe o título da aula.');
+    const modId = modTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').slice(0, 60) || 'modulo-1';
+    const existing = state.tutorials.find((m) => m.id === modId);
+    const nextLessons = existing && Array.isArray(existing.lessons) ? [...existing.lessons] : [];
+    nextLessons.push({
+      id: `aula_${Date.now().toString(36)}`,
+      title: lesTitle,
+      videoUrl: document.getElementById('admLessonVideo').value.trim(),
+      coverUrl: document.getElementById('admLessonCover').value.trim(),
+      duration: document.getElementById('admLessonDuration').value.trim() || '05:00',
+      caption: document.getElementById('admLessonCaption').value.trim(),
+    });
+    const existingSnap = await getDoc(doc(db, 'socialTutorials', modId));
+    const existingData = existingSnap.exists() ? existingSnap.data() : existing;
+    await setDoc(doc(db, 'socialTutorials', modId), {
+      id: modId,
+      title: modTitle,
+      description: modDesc,
+      order: existingData ? (existingData.order || 1) : state.tutorials.length + 1,
+      lessons: nextLessons,
+      createdAt: existingData?.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    document.getElementById('admLessonTitle').value = '';
+    document.getElementById('admLessonVideo').value = '';
+    document.getElementById('admLessonCaption').value = '';
+    showToast('Mini-aula publicada no Firestore!');
+  });
+
+  // ---------- Boot ----------
+  async function boot() {
+    detectClinicIdentity();
+    const savedPosts = await idbGet('posts', null);
+    if (Array.isArray(savedPosts)) state.posts = savedPosts;
+    const savedCamps = await idbGet('campaigns', null);
+    if (Array.isArray(savedCamps)) state.campaigns = savedCamps;
+    const savedBrand = await idbGet('brand', null);
+    if (savedBrand) state.brand = { ...state.brand, ...savedBrand };
+    const savedPacks = await idbGet('hashPacks', null);
+    if (Array.isArray(savedPacks)) state.hashPacks = savedPacks;
+    const savedCompleted = await idbGet('completedLessons', null);
+    if (Array.isArray(savedCompleted)) state.completedLessons = savedCompleted;
+
+    if (state.posts.length > 0 && !state.selectedPostId) {
+      state.selectedPostId = state.posts[0].id;
+    }
+
+    onAuthStateChanged(auth, (fbUser) => {
+      if (fbUser) {
+        state.uid = fbUser.uid;
+        state.email = (fbUser.email || '').toLowerCase();
+        state.isAdmin = state.email === ADMIN_EMAIL;
+
+        onSnapshot(doc(db, 'licenses', fbUser.uid), (snap) => {
+          if (snap.exists() && !state.isAdmin) {
+            const d = snap.data();
+            state.planName = d.planName || state.planName;
+            if (typeof d.aiMonthlyLimit === 'number') state.aiLimit = d.aiMonthlyLimit;
+            updateHeaderCredits();
+          }
+        }, () => {});
+
+        onSnapshot(doc(db, 'aiUsage', `${fbUser.uid}_${getMonthKey()}`), (snap) => {
+          state.aiUsedCount = snap.exists() && typeof snap.data().count === 'number' ? snap.data().count : 0;
+          updateHeaderCredits();
+        }, () => {});
+
+        onSnapshot(query(collection(db, 'socialTutorials'), orderBy('order', 'asc')), (snap) => {
+          if (!snap.empty) {
+            const mods = [];
+            snap.forEach((docSnap) => mods.push(docSnap.data()));
+            state.tutorials = mods;
+            if (state.activeTab === 'tutorials') renderTutorials();
+          }
+        }, () => {});
+      }
+      updateHeaderCredits();
+    });
+
+    updateHeaderCredits();
+    renderPostsList();
+    renderPostEditor();
+    switchTab('posts');
+
+    setTimeout(() => {
+      const splash = document.getElementById('splashScreen');
+      if (splash) {
+        splash.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => splash.remove(), 350);
+      }
+    }, 1150);
+  }
+
+  void boot();
+</script>
+</body>
+</html>

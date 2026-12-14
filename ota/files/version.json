@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.0.14",
-  "buildNumber": 14,
+  "centralVersion": "0.1.0",
+  "buildNumber": 15,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Pastas aprimoradas com folhas individuais por app, limite visual de até 3 folhas com quantidade real, destaque simbólico em amarelo e animações suaves ao passar o mouse e clicar."
+    "Marco v0.1.0 Beta: Planos de Assinatura em Passaportes (acesso por app, expandir/rebaixar em tempo real e limite mensal de I.A.) + nova aba Meu Plano na barra lateral.",
+    "Novo app Fênix Social Studio (3ª folha do Pacote Fênix Estética): 1 post com versões 1:1, 4:5, 9:16, 16:9 e Carrossel, Grade 3×3, Calendário, Consultor I.A. (Firebase AI Logic) com Capas 1080×1080, Campanhas I.A. e Mini-Aulas."
   ],
   "centralVersions": [
+    {
+      "version": "0.1.0",
+      "date": "14/12/2026",
+      "title": "Marco Inicial v0.1.0 Beta",
+      "notes": [
+        "Planos de Assinatura completos em Passaportes: escolha quais pacotes/apps e limite mensal de I.A. cada plano libera, vincule ao passaporte e expanda ou rebaixe clientes em tempo real.",
+        "Nova aba Meu Plano na barra lateral + selo do plano ativo mostrando apps liberados, bloqueados com cadeado, dispositivos e saldo mensal de I.A.",
+        "Novo Fênix Social Studio (3º app do Pacote Fênix Estética): formatos múltiplos no mesmo post, Grade 3×3, Calendário, Consultor de Perfil com Firebase AI Logic, Campanhas I.A. e Mini-Aulas."
+      ]
+    },
     {
       "version": "0.0.14",
       "date": "14/12/2026",
@@ -263,6 +274,22 @@
           "title": "Lançamento v0.0.1 Beta",
           "notes": [
             "Central para músicas, áudios, vídeos e imagens em sequência com bibliotecas próprias, Biblioteca Pública, volume (+/- e barra arrastável), loop e download."
+          ]
+        }
+      ]
+    },
+    "fenix-social": {
+      "latestVersion": "0.0.1",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-14",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "date": "14/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Posts com múltiplas versões de formato (1:1, 4:5, 9:16, 16:9 e Carrossel), enquadramento, logo e exportação HD.",
+            "Grade 3×3 do Instagram + Calendário + Consultor de Perfil I.A. (Firebase AI Logic), Capas de Destaques 1080×1080, Campanhas I.A. e Mini-Aulas."
           ]
         }
       ]
