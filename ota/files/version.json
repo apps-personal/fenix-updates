@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.0.10",
-  "buildNumber": 10,
+  "centralVersion": "0.0.11",
+  "buildNumber": 11,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-13",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,10 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Removida a função de API / Conexões por I.A. do Fênix Estética (v0.0.5 Beta) e desativados os endpoints /api/v1 e /api/mcp.",
-    "Mantido o botão Sair do Fênix Estética para voltar à Fênix Central."
+    "Fênix Chat v0.0.5 Beta: removida a aba Conversas, deixando apenas Contatos (unificada com pessoas e grupos) e Pedidos.",
+    "Fixar pessoas/grupos no topo, apagar contatos com confirmação, criação imediata de grupos e exibição real da foto de perfil para os outros usuários."
   ],
   "centralVersions": [
+    {
+      "version": "0.0.11",
+      "date": "13/12/2026",
+      "title": "Atualização v0.0.11 Beta",
+      "notes": [
+        "Fênix Chat v0.0.5 Beta: removida a aba Conversas, deixando apenas Contatos (unificada com pessoas e grupos) e Pedidos.",
+        "Fixar pessoas/grupos no topo, apagar contatos com confirmação, criação imediata de grupos e exibição real da foto de perfil para os outros usuários."
+      ]
+    },
     {
       "version": "0.0.10",
       "date": "13/12/2026",
@@ -134,10 +143,20 @@
       ]
     },
     "fenix-chat": {
-      "latestVersion": "0.0.4",
+      "latestVersion": "0.0.5",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-13",
       "versions": [
+        {
+          "version": "0.0.5",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.5 Beta",
+          "notes": [
+            "Aba Conversas removida: lista unificada agora exibe apenas Contatos (pessoas e grupos) e Pedidos.",
+            "Fixar pessoas e grupos no topo da lista e apagar contatos/grupos com confirmação.",
+            "Correção da criação/exibição de grupos na lista e exibição correta da foto de perfil para todos os usuários."
+          ]
+        },
         {
           "version": "0.0.4",
           "date": "13/12/2026",

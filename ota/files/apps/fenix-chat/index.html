@@ -80,7 +80,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.4
+        BETA v0.0.5
       </span>
     </div>
 
@@ -119,7 +119,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
           <h1 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Fênix Chat</h1>
-          <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">v0.0.4</span>
+          <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">v0.0.5</span>
         </div>
         <p id="userEmailLabel" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">—</p>
       </div>
@@ -168,19 +168,14 @@
       </div>
 
       <!-- Tabs -->
-      <div class="grid grid-cols-3 gap-1 border-b border-zinc-200 p-1.5 dark:border-zinc-800">
-        <button id="tabChats" type="button"
-          class="flex items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2 py-2 text-[11px] font-medium text-white transition dark:bg-zinc-100 dark:text-zinc-950">
-          <i data-lucide="message-circle" class="h-3.5 w-3.5 shrink-0"></i>
-          <span>Conversas</span>
-        </button>
+      <div class="grid grid-cols-2 gap-1 border-b border-zinc-200 p-1.5 dark:border-zinc-800">
         <button id="tabContacts" type="button"
-          class="flex items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+          class="flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-2 py-2 text-[11px] font-medium text-white transition dark:bg-zinc-100 dark:text-zinc-950">
           <i data-lucide="users" class="h-3.5 w-3.5 shrink-0"></i>
           <span>Contatos</span>
         </button>
         <button id="tabRequests" type="button"
-          class="flex items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+          class="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
           <i data-lucide="inbox" class="h-3.5 w-3.5 shrink-0"></i>
           <span>Pedidos</span>
           <span id="reqBadge" class="hidden rounded-full bg-emerald-500 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">0</span>
@@ -219,6 +214,11 @@
             </div>
           </div>
           <div class="flex shrink-0 items-center gap-1.5">
+            <button id="btnPinActive" type="button" title="Fixar no topo"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
+              <i data-lucide="pin" class="h-3.5 w-3.5"></i>
+              <span class="hidden sm:inline">Fixar</span>
+            </button>
             <button id="btnGroupInfo" type="button" title="Ver participantes do grupo"
               class="hidden inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800">
               <i data-lucide="users" class="h-3.5 w-3.5"></i>
@@ -465,6 +465,26 @@
   </div>
 </div>
 
+<!-- ================= DELETE CONTACT MODAL ================= -->
+<div id="deleteContactModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+  <div class="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+    <h3 id="deleteContactTitle" class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Apagar contato?</h3>
+    <p id="deleteContactDesc" class="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+      O contato será removido da sua lista e a conversa será ocultada da sua tela. Se precisar falar novamente no futuro, basta enviar um novo convite pelo Gmail.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <button id="btnCancelDeleteContact" type="button"
+        class="rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">
+        Cancelar
+      </button>
+      <button id="btnConfirmDeleteContact" type="button"
+        class="rounded-xl bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50">
+        Apagar
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= CREATE GROUP MODAL ================= -->
 <div id="createGroupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
   <div class="flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
@@ -573,6 +593,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getFirestore,
   onSnapshot,
   orderBy,
@@ -608,12 +629,14 @@ const db = getFirestore(app);
 
 const state = {
   user: null,
-  leftTab: 'chats',
+  leftTab: 'contacts',
   incomingReqs: [],
   outgoingReqs: [],
   chats: [],
   contacts: {},
   clearedChats: {},
+  pinnedContacts: {},
+  deletedContacts: {},
   profiles: {},
   profileUnsubs: {},
   renameTargetEmail: null,
@@ -623,7 +646,9 @@ const state = {
   messages: [],
   pendingAttachment: null,
   pendingDeleteMsgId: null,
+  pendingDeleteContact: null,
   settingsDraftPhoto: null,
+  settingsPhotoRemoved: false,
   groupDraftPhoto: null,
   groupExtraEmails: [],
   mediaRecorder: null,
@@ -681,6 +706,62 @@ function persistClearedChats() {
   try {
     localStorage.setItem(clearedStorageKey(), JSON.stringify(state.clearedChats));
   } catch {}
+}
+
+function pinnedStorageKey() {
+  return 'fenix_chat_pinned_' + (state.user?.uid || 'guest');
+}
+
+function loadPinnedContacts() {
+  try {
+    state.pinnedContacts = JSON.parse(localStorage.getItem(pinnedStorageKey()) || '{}') || {};
+  } catch {
+    state.pinnedContacts = {};
+  }
+}
+
+function persistPinnedContacts() {
+  try {
+    localStorage.setItem(pinnedStorageKey(), JSON.stringify(state.pinnedContacts));
+  } catch {}
+}
+
+function deletedStorageKey() {
+  return 'fenix_chat_deleted_' + (state.user?.uid || 'guest');
+}
+
+function loadDeletedContacts() {
+  try {
+    state.deletedContacts = JSON.parse(localStorage.getItem(deletedStorageKey()) || '{}') || {};
+  } catch {
+    state.deletedContacts = {};
+  }
+}
+
+function persistDeletedContacts() {
+  try {
+    localStorage.setItem(deletedStorageKey(), JSON.stringify(state.deletedContacts));
+  } catch {}
+}
+
+function syncMyProfileMeta() {
+  if (!state.user?.email) return;
+  const myEmail = state.user.email.trim().toLowerCase();
+  const customMap = {};
+  Object.values(state.contacts).forEach((c) => {
+    if (c.email && c.customName && !state.deletedContacts[c.email]) {
+      customMap[c.email] = c.customName;
+    }
+  });
+  setDoc(doc(db, 'chatProfiles', myEmail), {
+    uid: state.user.uid,
+    email: myEmail,
+    customContacts: customMap,
+    clearedChats: state.clearedChats,
+    pinnedContacts: state.pinnedContacts,
+    deletedContacts: state.deletedContacts,
+    updatedAt: serverTimestamp(),
+  }, { merge: true }).catch(() => {});
 }
 
 function downloadAttachment(dataUrl, fileName, mimeType) {
@@ -755,11 +836,19 @@ function esc(str) {
   return String(str || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function renderAvatarHtml(email, label) {
+function getProfilePhoto(email) {
   const norm = String(email || '').trim().toLowerCase();
-  const photo = state.profiles[norm]?.photoDataUrl;
+  const prof = state.profiles[norm];
+  if (!prof) return null;
+  if (prof.photoDataUrl) return prof.photoDataUrl;
+  if (!prof.photoRemoved && prof.googlePhotoUrl) return prof.googlePhotoUrl;
+  return null;
+}
+
+function renderAvatarHtml(email, label) {
+  const photo = getProfilePhoto(email);
   if (photo) {
-    return `<img src="${esc(photo)}" alt="${esc(label)}" class="h-full w-full object-cover" />`;
+    return `<img src="${esc(photo)}" alt="${esc(label)}" referrerpolicy="no-referrer" class="h-full w-full object-cover" onerror="this.parentElement.textContent='${esc(getInitials(label))}'" />`;
   }
   return esc(getInitials(label));
 }
@@ -774,55 +863,103 @@ function getDisplayName(email, fallbackName) {
   return fallbackName || norm;
 }
 
+function applyProfileSnapshot(norm, snap) {
+  if (snap.exists()) {
+    state.profiles[norm] = snap.data();
+  } else {
+    delete state.profiles[norm];
+  }
+  const myEmail = (state.user?.email || '').trim().toLowerCase();
+  if (norm === myEmail) {
+    const myProfile = state.profiles[myEmail];
+    if (myProfile?.deletedContacts && typeof myProfile.deletedContacts === 'object') {
+      let delChanged = false;
+      Object.entries(myProfile.deletedContacts).forEach(([k, ts]) => {
+        const key = String(k || '').trim().toLowerCase();
+        const num = Number(ts || 0);
+        if (!key) return;
+        if (!state.deletedContacts[key] || num > Number(state.deletedContacts[key] || 0)) {
+          state.deletedContacts[key] = num || Date.now();
+          delChanged = true;
+        }
+        if (state.contacts[key]) {
+          delete state.contacts[key];
+          delChanged = true;
+        }
+        if (state.pinnedContacts[key]) {
+          delete state.pinnedContacts[key];
+          delChanged = true;
+        }
+      });
+      if (delChanged) {
+        persistDeletedContacts();
+        persistContacts();
+        persistPinnedContacts();
+      }
+    }
+    if (myProfile?.pinnedContacts && typeof myProfile.pinnedContacts === 'object') {
+      let pinChanged = false;
+      Object.entries(myProfile.pinnedContacts).forEach(([k, ts]) => {
+        const key = String(k || '').trim().toLowerCase();
+        const num = Number(ts || 0);
+        if (!key || state.deletedContacts[key]) return;
+        if (!state.pinnedContacts[key] && num > 0) {
+          state.pinnedContacts[key] = num;
+          pinChanged = true;
+        }
+      });
+      if (pinChanged) persistPinnedContacts();
+    }
+    if (myProfile?.customContacts && typeof myProfile.customContacts === 'object') {
+      let changed = false;
+      Object.entries(myProfile.customContacts).forEach(([peer, customName]) => {
+        const p = String(peer || '').trim().toLowerCase();
+        if (!p || state.deletedContacts[p]) return;
+        if (!state.contacts[p]) {
+          state.contacts[p] = { email: p, defaultName: p, customName: String(customName || '') };
+          changed = true;
+        } else if (customName && state.contacts[p].customName !== customName) {
+          state.contacts[p].customName = String(customName);
+          changed = true;
+        }
+      });
+      if (changed) persistContacts();
+    }
+    if (myProfile?.clearedChats && typeof myProfile.clearedChats === 'object') {
+      let clearedChanged = false;
+      Object.entries(myProfile.clearedChats).forEach(([cid, ts]) => {
+        const num = Number(ts || 0);
+        if (cid && num > Number(state.clearedChats[cid] || 0)) {
+          state.clearedChats[cid] = num;
+          clearedChanged = true;
+        }
+      });
+      if (clearedChanged) {
+        persistClearedChats();
+      }
+    }
+    updateHeaderUser();
+  }
+  updateActiveChatHeader();
+  renderList();
+  if (state.activeChatId) renderMessages();
+}
+
 function subscribeProfile(email) {
   const norm = String(email || '').trim().toLowerCase();
   if (!norm || state.profileUnsubs[norm]) return;
+  const profRef = doc(db, 'chatProfiles', norm);
+  getDoc(profRef).then((snap) => {
+    applyProfileSnapshot(norm, snap);
+  }).catch(() => {});
   state.profileUnsubs[norm] = onSnapshot(
-    doc(db, 'chatProfiles', norm),
+    profRef,
     (snap) => {
-      if (snap.exists()) {
-        state.profiles[norm] = snap.data();
-      } else {
-        delete state.profiles[norm];
-      }
-      const myEmail = (state.user?.email || '').trim().toLowerCase();
-      if (norm === myEmail) {
-        const myProfile = state.profiles[myEmail];
-        if (myProfile?.customContacts && typeof myProfile.customContacts === 'object') {
-          let changed = false;
-          Object.entries(myProfile.customContacts).forEach(([peer, customName]) => {
-            const p = String(peer || '').trim().toLowerCase();
-            if (!p) return;
-            if (!state.contacts[p]) {
-              state.contacts[p] = { email: p, defaultName: p, customName: String(customName || '') };
-              changed = true;
-            } else if (customName && state.contacts[p].customName !== customName) {
-              state.contacts[p].customName = String(customName);
-              changed = true;
-            }
-          });
-          if (changed) persistContacts();
-        }
-        if (myProfile?.clearedChats && typeof myProfile.clearedChats === 'object') {
-          let clearedChanged = false;
-          Object.entries(myProfile.clearedChats).forEach(([cid, ts]) => {
-            const num = Number(ts || 0);
-            if (cid && num > Number(state.clearedChats[cid] || 0)) {
-              state.clearedChats[cid] = num;
-              clearedChanged = true;
-            }
-          });
-          if (clearedChanged) {
-            persistClearedChats();
-            if (state.activeChatId) renderMessages();
-          }
-        }
-        updateHeaderUser();
-      }
-      updateActiveChatHeader();
-      renderList();
+      applyProfileSnapshot(norm, snap);
     },
-    () => {},
+    () => {
+      delete state.profileUnsubs[norm];
+    },
   );
 }
 
@@ -858,6 +995,18 @@ function getChatDisplay(chat) {
   };
 }
 
+function updateActivePinButton() {
+  const btn = $('btnPinActive');
+  if (!btn || !state.activeChatId) return;
+  const key = state.activeIsGroup ? state.activeChatId : state.activePeerEmail;
+  const pinned = Boolean(key && state.pinnedContacts[key]);
+  btn.title = pinned ? 'Desafixar' : 'Fixar no topo';
+  btn.className = pinned
+    ? 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60'
+    : 'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-800';
+  btn.innerHTML = `<i data-lucide="${pinned ? 'pin-off' : 'pin'}" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">${pinned ? 'Fixado' : 'Fixar'}</span>`;
+}
+
 function updateActiveChatHeader() {
   if (!state.activeChatId) return;
   const chat = state.chats.find((c) => c.id === state.activeChatId);
@@ -870,6 +1019,7 @@ function updateActiveChatHeader() {
     $('activePeerEmail').textContent = info.subtitle;
     $('btnRenameActive').classList.add('hidden');
     $('btnGroupInfo').classList.remove('hidden');
+    updateActivePinButton();
     refreshIcons();
     return;
   }
@@ -884,6 +1034,7 @@ function updateActiveChatHeader() {
   $('activePeerEmail').textContent = peerEmail;
   $('btnGroupInfo').classList.add('hidden');
   $('btnRenameActive').classList.remove('hidden');
+  updateActivePinButton();
   refreshIcons();
 }
 
@@ -896,7 +1047,7 @@ function syncContactsFromChats() {
     others.forEach((p) => subscribeProfile(p));
     if (chat.isGroup) return;
     const peerEmail = others[0];
-    if (!peerEmail) return;
+    if (!peerEmail || state.deletedContacts[peerEmail]) return;
     const defaultName = (chat.participantNames && chat.participantNames[peerEmail]) || peerEmail;
     if (!state.contacts[peerEmail]) {
       state.contacts[peerEmail] = { email: peerEmail, defaultName, customName: '' };
@@ -941,12 +1092,12 @@ function clearSubscriptions() {
 }
 
 function setLeftTab(tab) {
-  state.leftTab = tab;
-  const activeCls = 'flex items-center justify-center gap-1 rounded-lg bg-zinc-900 px-2 py-2 text-[11px] font-medium text-white transition dark:bg-zinc-100 dark:text-zinc-950';
-  const idleCls = 'flex items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100';
-  $('tabChats').className = tab === 'chats' ? activeCls : idleCls;
-  $('tabContacts').className = tab === 'contacts' ? activeCls : idleCls;
-  $('tabRequests').className = tab === 'requests' ? activeCls : idleCls;
+  const normalized = tab === 'requests' ? 'requests' : 'contacts';
+  state.leftTab = normalized;
+  const activeCls = 'flex items-center justify-center gap-1.5 rounded-lg bg-zinc-900 px-2 py-2 text-[11px] font-medium text-white transition dark:bg-zinc-100 dark:text-zinc-950';
+  const idleCls = 'flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-medium text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100';
+  $('tabContacts').className = normalized === 'contacts' ? activeCls : idleCls;
+  $('tabRequests').className = normalized === 'requests' ? activeCls : idleCls;
   renderList();
 }
 
@@ -976,6 +1127,111 @@ function closeRenameModal() {
   $('renameModal').classList.remove('flex');
 }
 
+function togglePinItem(key) {
+  const norm = String(key || '').trim().toLowerCase();
+  if (!norm) return;
+  if (state.pinnedContacts[norm]) {
+    delete state.pinnedContacts[norm];
+  } else {
+    state.pinnedContacts[norm] = Date.now();
+  }
+  persistPinnedContacts();
+  updateActiveChatHeader();
+  renderList();
+  syncMyProfileMeta();
+}
+
+function closeActiveChat() {
+  stopAudioRecording(false);
+  if (state.unsubMsgs) { try { state.unsubMsgs(); } catch {} state.unsubMsgs = null; }
+  state.activeChatId = null;
+  state.activeIsGroup = false;
+  state.activePeerEmail = null;
+  state.messages = [];
+  $('chatActive').classList.add('hidden');
+  $('chatActive').classList.remove('flex');
+  $('chatEmpty').classList.remove('hidden');
+  if (window.innerWidth < 768) {
+    $('chatPane').classList.add('hidden');
+    $('chatPane').classList.remove('flex');
+    $('leftPane').classList.remove('hidden');
+  }
+}
+
+function openDeleteContactModal(type, key, label) {
+  state.pendingDeleteContact = { type, key, label };
+  if (type === 'group') {
+    $('deleteContactTitle').textContent = `Apagar grupo "${label}"?`;
+    $('deleteContactDesc').textContent = 'O grupo será removido da sua lista de contatos e a conversa será ocultada da sua tela.';
+  } else {
+    $('deleteContactTitle').textContent = `Apagar contato "${label}"?`;
+    $('deleteContactDesc').textContent = 'O contato será removido da sua lista e a conversa será ocultada da sua tela. Você pode convidá-lo novamente pelo Gmail quando quiser.';
+  }
+  $('deleteContactModal').classList.remove('hidden');
+  $('deleteContactModal').classList.add('flex');
+}
+
+function closeDeleteContactModal() {
+  state.pendingDeleteContact = null;
+  $('deleteContactModal').classList.add('hidden');
+  $('deleteContactModal').classList.remove('flex');
+}
+
+async function confirmDeleteContact() {
+  const target = state.pendingDeleteContact;
+  if (!target || !state.user) return;
+  const myEmail = state.user.email.trim().toLowerCase();
+  const key = String(target.key || '').trim();
+  if (!key) return;
+  $('btnConfirmDeleteContact').disabled = true;
+  try {
+    if (target.type === 'group') {
+      delete state.pinnedContacts[key];
+      state.deletedContacts[key] = Date.now();
+      state.clearedChats[key] = Date.now();
+      const groupChat = state.chats.find((c) => c.id === key);
+      state.chats = state.chats.filter((c) => c.id !== key);
+      persistPinnedContacts();
+      persistDeletedContacts();
+      persistClearedChats();
+      syncMyProfileMeta();
+      if (groupChat && Array.isArray(groupChat.participants)) {
+        const remaining = groupChat.participants.filter((p) => p && p !== myEmail);
+        if (remaining.length >= 1) {
+          updateDoc(doc(db, 'chats', key), { participants: remaining }).catch(() => {});
+        }
+      }
+      if (state.activeChatId === key) closeActiveChat();
+    } else {
+      const peerEmail = key.toLowerCase();
+      const cid = makeChatId(myEmail, peerEmail);
+      delete state.contacts[peerEmail];
+      delete state.pinnedContacts[peerEmail];
+      state.deletedContacts[peerEmail] = Date.now();
+      state.clearedChats[cid] = Date.now();
+      persistContacts();
+      persistPinnedContacts();
+      persistDeletedContacts();
+      persistClearedChats();
+      syncMyProfileMeta();
+      const relatedReqs = [
+        ...state.incomingReqs.filter((r) => (r.fromEmail || '').trim().toLowerCase() === peerEmail),
+        ...state.outgoingReqs.filter((r) => (r.toEmail || '').trim().toLowerCase() === peerEmail),
+      ];
+      for (const req of relatedReqs) {
+        try { await deleteDoc(doc(db, 'chatRequests', req.id)); } catch {}
+      }
+      if (state.activePeerEmail === peerEmail || state.activeChatId === cid) {
+        closeActiveChat();
+      }
+    }
+    closeDeleteContactModal();
+    renderList();
+  } finally {
+    $('btnConfirmDeleteContact').disabled = false;
+  }
+}
+
 function renderList() {
   const pendingIn = state.incomingReqs.filter((r) => r.status === 'pending');
   const resolvedOut = state.outgoingReqs.filter((r) => r.status === 'accepted' || r.status === 'declined');
@@ -993,112 +1249,216 @@ function renderList() {
   }
 
   const container = $('listArea');
-  if (state.leftTab === 'chats') {
-    if (state.chats.length === 0) {
-      container.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhuma conversa ainda.<br>Envie um convite por Gmail acima ou crie um grupo.</div>';
-      return;
-    }
-    container.innerHTML = state.chats.map((chat) => {
+  if (state.leftTab !== 'requests') {
+    const myEmail = (state.user?.email || '').trim().toLowerCase();
+    const items = [];
+
+    state.chats.forEach((chat) => {
+      if (!chat.isGroup || state.deletedContacts[chat.id]) return;
       const info = getChatDisplay(chat);
-      const active = chat.id === state.activeChatId;
       const clearedAt = Number(state.clearedChats[chat.id] || 0);
       const lastAtMs = chat.lastMessageAt?.toMillis?.() || 0;
-      const previewMsg = (clearedAt && (!lastAtMs || lastAtMs <= clearedAt))
+      const preview = (clearedAt && (!lastAtMs || lastAtMs <= clearedAt))
         ? 'Conversa limpa'
         : (chat.lastMessage || info.subtitle);
-      return `
-        <button type="button" data-chat-id="${esc(chat.id)}" class="chat-row flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-          active
-            ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-            : 'border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800/70'
-        }">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ${
-            active ? 'bg-white/15 text-white dark:bg-zinc-900/15 dark:text-zinc-950' : 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200'
-          }">${info.avatarHtml}</div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex min-w-0 items-center gap-1.5">
-                ${info.isGroup ? '<i data-lucide="users" class="h-3 w-3 shrink-0 opacity-75"></i>' : ''}
-                <p class="truncate text-xs font-semibold">${esc(info.title)}</p>
-              </div>
-              <span class="shrink-0 text-[10px] opacity-70">${esc(formatTime(chat.lastMessageAt))}</span>
-            </div>
-            <p class="mt-0.5 truncate text-[11px] opacity-75">${esc(previewMsg)}</p>
-          </div>
-        </button>
-      `;
-    }).join('');
-    container.querySelectorAll('.chat-row').forEach((btn) => {
-      btn.addEventListener('click', () => openChat(btn.dataset.chatId));
+      items.push({
+        type: 'group',
+        key: chat.id,
+        chatId: chat.id,
+        peerEmail: null,
+        title: info.title,
+        subtitle: info.subtitle,
+        preview,
+        avatarHtml: info.avatarHtml,
+        lastMessageAt: chat.lastMessageAt,
+        lastAtMs,
+        pinnedAt: Number(state.pinnedContacts[chat.id] || 0),
+        isPinned: Boolean(state.pinnedContacts[chat.id]),
+        active: chat.id === state.activeChatId,
+      });
     });
-    refreshIcons();
-  } else if (state.leftTab === 'contacts') {
-    const contactList = Object.values(state.contacts).sort((a, b) =>
-      getDisplayName(a.email, a.defaultName).localeCompare(getDisplayName(b.email, b.defaultName), 'pt-BR')
-    );
-    if (contactList.length === 0) {
-      container.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhum contato salvo ainda.<br>Quando uma solicitação for aceita, a pessoa aparecerá aqui.</div>';
+
+    Object.values(state.contacts).forEach((c) => {
+      const peerEmail = String(c.email || '').trim().toLowerCase();
+      if (!peerEmail || state.deletedContacts[peerEmail]) return;
+      subscribeProfile(peerEmail);
+      const chatId = makeChatId(myEmail, peerEmail);
+      const chat = state.chats.find((ch) => !ch.isGroup && ch.id === chatId);
+      const displayName = getDisplayName(peerEmail, c.defaultName);
+      const clearedAt = Number(state.clearedChats[chatId] || 0);
+      const lastAtMs = chat?.lastMessageAt?.toMillis?.() || 0;
+      const preview = chat
+        ? ((clearedAt && (!lastAtMs || lastAtMs <= clearedAt)) ? 'Conversa limpa' : (chat.lastMessage || peerEmail))
+        : peerEmail;
+      items.push({
+        type: 'contact',
+        key: peerEmail,
+        chatId,
+        peerEmail,
+        title: displayName,
+        subtitle: peerEmail,
+        preview,
+        avatarHtml: renderAvatarHtml(peerEmail, displayName),
+        lastMessageAt: chat?.lastMessageAt || null,
+        lastAtMs,
+        pinnedAt: Number(state.pinnedContacts[peerEmail] || 0),
+        isPinned: Boolean(state.pinnedContacts[peerEmail]),
+        active: state.activeChatId === chatId || (!state.activeIsGroup && state.activePeerEmail === peerEmail),
+      });
+    });
+
+    items.sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      if (a.lastAtMs !== b.lastAtMs) return b.lastAtMs - a.lastAtMs;
+      if (a.isPinned && b.isPinned && a.pinnedAt !== b.pinnedAt) return b.pinnedAt - a.pinnedAt;
+      return a.title.localeCompare(b.title, 'pt-BR');
+    });
+
+    if (items.length === 0) {
+      container.innerHTML = '<div class="p-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhum contato ou grupo ainda.<br>Convide alguém pelo Gmail acima, aceite um pedido na aba Pedidos ou crie um grupo.</div>';
+      refreshIcons();
       return;
     }
-    container.innerHTML = contactList.map((c) => {
-      const displayName = getDisplayName(c.email, c.defaultName);
+
+    container.innerHTML = items.map((item) => {
+      const active = item.active;
+      const pinBtnCls = item.isPinned
+        ? (active
+          ? 'text-amber-300 bg-white/15 hover:bg-white/25 dark:text-amber-600 dark:bg-zinc-900/15'
+          : 'text-amber-600 bg-amber-50 hover:bg-amber-100 dark:text-amber-400 dark:bg-amber-950/50 dark:hover:bg-amber-950')
+        : (active
+          ? 'text-white/75 hover:bg-white/15 hover:text-white dark:text-zinc-700 dark:hover:bg-zinc-900/15 dark:hover:text-zinc-950'
+          : 'text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200');
+      const actionBtnCls = active
+        ? 'text-white/75 hover:bg-white/15 hover:text-white dark:text-zinc-700 dark:hover:bg-zinc-900/15 dark:hover:text-zinc-950'
+        : 'text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200';
+      const delBtnCls = active
+        ? 'text-white/75 hover:bg-red-500/20 hover:text-red-200 dark:text-zinc-700 dark:hover:bg-red-500/20 dark:hover:text-red-700'
+        : 'text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400';
+
       return `
-        <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-          <div class="flex min-w-0 items-center gap-2.5">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
-              ${renderAvatarHtml(c.email, displayName)}
+        <div role="button" tabindex="0" data-open-type="${item.type}" data-open-key="${esc(item.key)}"
+          class="contact-row group flex w-full cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+            active
+              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border-zinc-200/80 bg-zinc-50/70 hover:bg-zinc-100 dark:border-zinc-800/80 dark:bg-zinc-950/60 dark:hover:bg-zinc-800/70'
+          }">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ${
+            active ? 'bg-white/15 text-white dark:bg-zinc-900/15 dark:text-zinc-950' : 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200'
+          }">${item.avatarHtml}</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex min-w-0 items-center gap-1">
+                ${item.isPinned ? '<i data-lucide="pin" class="h-3 w-3 shrink-0 text-amber-500"></i>' : ''}
+                ${item.type === 'group' ? '<i data-lucide="users" class="h-3 w-3 shrink-0 opacity-75"></i>' : ''}
+                <p class="truncate text-xs font-semibold">${esc(item.title)}</p>
+              </div>
+              <span class="shrink-0 text-[10px] opacity-65">${esc(formatTime(item.lastMessageAt))}</span>
             </div>
-            <div class="min-w-0">
-              <p class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">${esc(displayName)}</p>
-              <p class="truncate text-[10px] text-zinc-500 dark:text-zinc-400">${esc(c.email)}</p>
-            </div>
+            <p class="mt-0.5 truncate text-[11px] opacity-75">${esc(item.preview)}</p>
           </div>
-          <div class="flex shrink-0 items-center gap-1">
-            <button type="button" data-rename-email="${esc(c.email)}" data-rename-name="${esc(displayName)}" title="Salvar com nome diferente"
-              class="btn-rename-contact rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
-              Renomear
+          <div class="flex shrink-0 items-center gap-0.5">
+            <button type="button" data-pin-key="${esc(item.key)}" title="${item.isPinned ? 'Desafixar' : 'Fixar no topo'}"
+              class="btn-pin-item inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${pinBtnCls}">
+              <i data-lucide="${item.isPinned ? 'pin-off' : 'pin'}" class="h-3.5 w-3.5"></i>
             </button>
-            <button type="button" data-talk-email="${esc(c.email)}"
-              class="btn-talk-contact rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
-              Conversar
+            ${item.type === 'contact' ? `
+              <button type="button" data-rename-email="${esc(item.peerEmail)}" data-rename-name="${esc(item.title)}" title="Salvar com nome diferente"
+                class="btn-rename-contact inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${actionBtnCls}">
+                <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+              </button>
+            ` : ''}
+            <button type="button" data-del-type="${item.type}" data-del-key="${esc(item.key)}" data-del-label="${esc(item.title)}" title="${item.type === 'group' ? 'Apagar grupo' : 'Apagar contato'}"
+              class="btn-delete-contact inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${delBtnCls}">
+              <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
             </button>
           </div>
         </div>
       `;
     }).join('');
+
+    container.querySelectorAll('.contact-row').forEach((row) => {
+      const handleOpen = () => {
+        if (row.dataset.openType === 'group') {
+          openChat(row.dataset.openKey);
+        } else {
+          openChatWithEmail(row.dataset.openKey);
+        }
+      };
+      row.addEventListener('click', handleOpen);
+      row.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          handleOpen();
+        }
+      });
+    });
+    container.querySelectorAll('.btn-pin-item').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        togglePinItem(btn.dataset.pinKey);
+      });
+    });
     container.querySelectorAll('.btn-rename-contact').forEach((btn) => {
-      btn.addEventListener('click', () => openRenameModal(btn.dataset.renameEmail, btn.dataset.renameName));
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openRenameModal(btn.dataset.renameEmail, btn.dataset.renameName);
+      });
     });
-    container.querySelectorAll('.btn-talk-contact').forEach((btn) => {
-      btn.addEventListener('click', () => openChatWithEmail(btn.dataset.talkEmail));
+    container.querySelectorAll('.btn-delete-contact').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openDeleteContactModal(btn.dataset.delType, btn.dataset.delKey, btn.dataset.delLabel);
+      });
     });
+    refreshIcons();
   } else {
     let html = '';
     html += `<p class="px-2 pt-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">Recebidas (${pendingIn.length})</p>`;
     if (pendingIn.length === 0) {
       html += '<p class="px-2 py-2 text-xs text-zinc-500 dark:text-zinc-400">Nenhuma solicitação recebida.</p>';
     } else {
-      html += pendingIn.map((req) => `
+      html += pendingIn.map((req) => {
+        const fromEmail = (req.fromEmail || '').trim().toLowerCase();
+        const fromLabel = getDisplayName(fromEmail, req.fromName || fromEmail);
+        return `
         <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-          <p class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">${esc(req.fromName || req.fromEmail)}</p>
-          <p class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">${esc(req.fromEmail)}</p>
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+              ${renderAvatarHtml(fromEmail, fromLabel)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">${esc(fromLabel)}</p>
+              <p class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">${esc(req.fromEmail)}</p>
+            </div>
+          </div>
           <div class="mt-2.5 flex gap-2">
             <button type="button" data-accept-id="${esc(req.id)}" class="btn-accept flex-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">Aceitar</button>
             <button type="button" data-decline-id="${esc(req.id)}" class="btn-decline flex-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">Recusar</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
     html += `<p class="px-2 pt-3 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase dark:text-zinc-400">Enviadas (${state.outgoingReqs.length})</p>`;
     if (state.outgoingReqs.length === 0) {
       html += '<p class="px-2 py-2 text-xs text-zinc-500 dark:text-zinc-400">Nenhum convite enviado.</p>';
     } else {
       html += state.outgoingReqs.map((req) => {
+        const toEmail = (req.toEmail || '').trim().toLowerCase();
+        const toLabel = getDisplayName(toEmail, toEmail);
         if (req.status === 'accepted') {
           return `
             <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-              <p class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">${esc(req.toEmail)}</p>
-              <p class="mt-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Aceitou sua solicitação</p>
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-emerald-200/70 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200">
+                  ${renderAvatarHtml(toEmail, toLabel)}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">${esc(toLabel)}</p>
+                  <p class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Aceitou sua solicitação</p>
+                </div>
+              </div>
               <div class="mt-2 flex gap-2">
                 <button type="button" data-open-email="${esc(req.toEmail)}" data-dismiss-id="${esc(req.id)}" class="btn-open-accepted flex-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">Conversar</button>
                 <button type="button" data-cancel-id="${esc(req.id)}" class="btn-cancel rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">Limpar</button>
@@ -1109,9 +1469,14 @@ function renderList() {
         if (req.status === 'declined') {
           return `
             <div class="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/70 p-3 dark:border-red-900/60 dark:bg-red-950/30">
-              <div class="min-w-0">
-                <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">${esc(req.toEmail)}</p>
-                <p class="text-[11px] font-medium text-red-700 dark:text-red-400">Recusou sua solicitação</p>
+              <div class="flex min-w-0 items-center gap-2">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-200/70 text-[11px] font-semibold text-red-900 dark:bg-red-900/50 dark:text-red-200">
+                  ${renderAvatarHtml(toEmail, toLabel)}
+                </div>
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">${esc(req.toEmail)}</p>
+                  <p class="text-[11px] font-medium text-red-700 dark:text-red-400">Recusou sua solicitação</p>
+                </div>
               </div>
               <button type="button" data-cancel-id="${esc(req.id)}" class="btn-cancel shrink-0 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">Remover</button>
             </div>
@@ -1119,9 +1484,14 @@ function renderList() {
         }
         return `
           <div class="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-            <div class="min-w-0">
-              <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">${esc(req.toEmail)}</p>
-              <p class="text-[10px] text-amber-600 dark:text-amber-400">Aguardando aceitação</p>
+            <div class="flex min-w-0 items-center gap-2">
+              <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-[11px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                ${renderAvatarHtml(toEmail, toLabel)}
+              </div>
+              <div class="min-w-0">
+                <p class="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">${esc(req.toEmail)}</p>
+                <p class="text-[10px] text-amber-600 dark:text-amber-400">Aguardando aceitação</p>
+              </div>
             </div>
             <button type="button" data-cancel-id="${esc(req.id)}" class="btn-cancel shrink-0 rounded-lg border border-zinc-200 px-2 py-1 text-[11px] text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800">Cancelar</button>
           </div>
@@ -1147,13 +1517,17 @@ function renderList() {
         await openChatWithEmail(email);
       });
     });
+    refreshIcons();
   }
 }
 
-function openChat(chatId, fallbackPeerEmail) {
+function openChat(chatId, fallbackPeerEmail, fallbackChatObj) {
   stopAudioRecording(false);
+  if (fallbackChatObj && !state.chats.some((c) => c.id === chatId)) {
+    state.chats.unshift(fallbackChatObj);
+  }
   state.activeChatId = chatId;
-  const chat = state.chats.find((c) => c.id === chatId);
+  const chat = state.chats.find((c) => c.id === chatId) || fallbackChatObj || null;
   if (chat?.isGroup) {
     state.activeIsGroup = true;
     state.activePeerEmail = null;
@@ -1288,13 +1662,18 @@ function renderMessages() {
   }
   const placeholderTexts = new Set(['🎤 Áudio', '🎬 Vídeo', '📷 Imagem']);
   list.innerHTML = visibleMessages.map((m) => {
-    const senderEmail = (m.senderEmail || '').toLowerCase();
+    const senderEmail = (m.senderEmail || '').trim().toLowerCase();
     const mine = senderEmail === myEmail;
     const isDeleted = Boolean(m.deleted);
-    const senderLabel = isGroup && !mine ? getDisplayName(senderEmail, m.senderName || senderEmail) : '';
+    const senderName = getDisplayName(senderEmail, m.senderName || senderEmail);
+    const senderLabel = isGroup && !mine ? senderName : '';
+    const msgAvatarHtml = !mine
+      ? `<div class="mb-1 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-[10px] font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">${renderAvatarHtml(senderEmail, senderName)}</div>`
+      : '';
     if (isDeleted) {
       return `
-        <div class="flex ${mine ? 'justify-end' : 'justify-start'}">
+        <div class="flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'}">
+          ${msgAvatarHtml}
           <div class="max-w-[80%] rounded-2xl border px-3.5 py-2 text-xs italic ${
             mine
               ? 'border-zinc-700 bg-zinc-800/70 text-zinc-300 dark:border-zinc-300 dark:bg-zinc-200/80 dark:text-zinc-600'
@@ -1314,6 +1693,7 @@ function renderMessages() {
     const showText = m.text && !(m.attachment && (m.text.startsWith('📎 ') || placeholderTexts.has(m.text)));
     return `
       <div class="group flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'}">
+        ${msgAvatarHtml}
         ${mine ? `
           <button type="button" data-del-id="${esc(m.id)}" title="Apagar mensagem"
             class="btn-delete-msg mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 opacity-75 transition hover:bg-red-50 hover:text-red-600 sm:opacity-0 sm:group-hover:opacity-100 dark:hover:bg-red-950/40 dark:hover:text-red-400">
@@ -1404,6 +1784,11 @@ async function openChatWithEmail(peerEmail) {
   if (!state.user) return;
   const myEmail = state.user.email.trim().toLowerCase();
   const normPeer = peerEmail.trim().toLowerCase();
+  if (state.deletedContacts[normPeer]) {
+    delete state.deletedContacts[normPeer];
+    persistDeletedContacts();
+    syncMyProfileMeta();
+  }
   const chatId = makeChatId(myEmail, normPeer);
   const existing = state.chats.find((c) => c.id === chatId);
   if (!existing) {
@@ -1416,7 +1801,7 @@ async function openChatWithEmail(peerEmail) {
       lastMessageAt: serverTimestamp(),
     }, { merge: true });
   }
-  setLeftTab('chats');
+  setLeftTab('contacts');
   openChat(chatId, normPeer);
 }
 
@@ -1428,6 +1813,11 @@ async function acceptRequest(reqId) {
   const peerEmail = req.fromEmail.trim().toLowerCase();
   const peerDefaultName = req.fromName || peerEmail;
   const chatId = makeChatId(myEmail, peerEmail);
+
+  if (state.deletedContacts[peerEmail]) {
+    delete state.deletedContacts[peerEmail];
+    persistDeletedContacts();
+  }
 
   await updateDoc(doc(db, 'chatRequests', reqId), { status: 'accepted' });
   await setDoc(doc(db, 'chats', chatId), {
@@ -1441,6 +1831,7 @@ async function acceptRequest(reqId) {
     state.contacts[peerEmail] = { email: peerEmail, defaultName: peerDefaultName, customName: '' };
     persistContacts();
   }
+  syncMyProfileMeta();
   $('connectFeedback').classList.add('hidden');
   setLeftTab('contacts');
   openChat(chatId, peerEmail);
@@ -1454,46 +1845,71 @@ async function cancelRequest(reqId) {
   await deleteDoc(doc(db, 'chatRequests', reqId));
 }
 
+async function ensureMyProfile(user) {
+  const myEmail = (user?.email || '').trim().toLowerCase();
+  if (!myEmail) return;
+  const profRef = doc(db, 'chatProfiles', myEmail);
+  try {
+    const snap = await getDoc(profRef);
+    if (!snap.exists()) {
+      await setDoc(profRef, {
+        uid: user.uid,
+        email: myEmail,
+        displayName: user.displayName || myEmail,
+        googlePhotoUrl: user.photoURL || null,
+        photoRemoved: false,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    } else {
+      const data = snap.data() || {};
+      if (user.photoURL && !data.photoRemoved && data.googlePhotoUrl !== user.photoURL) {
+        await setDoc(profRef, {
+          uid: user.uid,
+          email: myEmail,
+          googlePhotoUrl: user.photoURL,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      }
+    }
+  } catch {}
+}
+
 function enterApp(user) {
   state.user = user;
   loadContacts();
   loadClearedChats();
+  loadPinnedContacts();
+  loadDeletedContacts();
   const myEmail = (user.email || '').trim().toLowerCase();
-  subscribeProfile(myEmail);
   updateHeaderUser();
 
   $('noAuthScreen').classList.add('hidden');
   $('noAuthScreen').classList.remove('flex');
   $('appScreen').classList.remove('hidden');
   $('appScreen').classList.add('flex');
+  setLeftTab('contacts');
   refreshIcons();
-
-  // Ensure initial profile doc exists for user
-  const myProfile = state.profiles[myEmail];
-  if (!myProfile) {
-    setDoc(doc(db, 'chatProfiles', myEmail), {
-      uid: user.uid,
-      email: myEmail,
-      displayName: user.displayName || myEmail,
-      updatedAt: serverTimestamp(),
-    }, { merge: true }).catch(() => {});
-  }
 
   clearSubscriptions();
   subscribeProfile(myEmail);
+  Object.keys(state.contacts).forEach((email) => subscribeProfile(email));
+  ensureMyProfile(user);
 
   const u1 = onSnapshot(query(collection(db, 'chatRequests'), where('toEmail', '==', myEmail)), (snap) => {
     state.incomingReqs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    state.incomingReqs.forEach((req) => {
+      if (req.fromEmail) subscribeProfile(req.fromEmail);
+    });
     renderList();
   });
   const u2 = onSnapshot(query(collection(db, 'chatRequests'), where('fromEmail', '==', myEmail)), (snap) => {
     state.outgoingReqs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     let added = false;
     state.outgoingReqs.forEach((req) => {
-      if (req.status === 'accepted' && req.toEmail) {
+      if (req.toEmail) {
         const peerEmail = req.toEmail.trim().toLowerCase();
         subscribeProfile(peerEmail);
-        if (!state.contacts[peerEmail]) {
+        if (req.status === 'accepted' && !state.deletedContacts[peerEmail] && !state.contacts[peerEmail]) {
           state.contacts[peerEmail] = { email: peerEmail, defaultName: peerEmail, customName: '' };
           added = true;
         }
@@ -1502,14 +1918,20 @@ function enterApp(user) {
     if (added) persistContacts();
     renderList();
   });
-  const u3 = onSnapshot(query(collection(db, 'chats'), where('participants', 'array-contains', myEmail)), (snap) => {
-    state.chats = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => ((b.lastMessageAt?.toMillis?.() || 0) - (a.lastMessageAt?.toMillis?.() || 0)));
-    syncContactsFromChats();
-    updateActiveChatHeader();
-    renderList();
-  });
+  const u3 = onSnapshot(
+    query(collection(db, 'chats'), where('participants', 'array-contains', myEmail)),
+    (snap) => {
+      state.chats = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => ((b.lastMessageAt?.toMillis?.() || 0) - (a.lastMessageAt?.toMillis?.() || 0)));
+      syncContactsFromChats();
+      updateActiveChatHeader();
+      renderList();
+    },
+    (err) => {
+      showChatError(err?.message || 'Erro ao sincronizar conversas.');
+    },
+  );
   state.unsubs.push(u1, u2, u3);
 }
 
@@ -1604,7 +2026,8 @@ function openSettingsModal() {
   if (!state.user) return;
   const myEmail = (state.user.email || '').trim().toLowerCase();
   const prof = state.profiles[myEmail] || {};
-  state.settingsDraftPhoto = prof.photoDataUrl ?? null;
+  state.settingsDraftPhoto = getProfilePhoto(myEmail);
+  state.settingsPhotoRemoved = Boolean(prof.photoRemoved);
   $('settingsNameInput').value = prof.displayName || state.user.displayName || myEmail;
   $('settingsEmailReadonly').value = myEmail;
   $('settingsStatus').classList.add('hidden');
@@ -1624,7 +2047,7 @@ function updateSettingsModalAvatar() {
   const myEmail = (state.user?.email || '').trim().toLowerCase();
   const label = $('settingsNameInput').value.trim() || myEmail;
   if (state.settingsDraftPhoto) {
-    $('settingsAvatarPreview').innerHTML = `<img src="${esc(state.settingsDraftPhoto)}" alt="Perfil" class="h-full w-full object-cover" />`;
+    $('settingsAvatarPreview').innerHTML = `<img src="${esc(state.settingsDraftPhoto)}" alt="Perfil" referrerpolicy="no-referrer" class="h-full w-full object-cover" onerror="this.parentElement.textContent='${esc(getInitials(label))}'" />`;
     $('btnRemovePhoto').classList.remove('hidden');
   } else {
     $('settingsAvatarPreview').textContent = getInitials(label);
@@ -1641,9 +2064,16 @@ function updateSettingsThemeLabel() {
 $('btnBackCentral').addEventListener('click', backToCentral);
 $('btnNoAuthBack').addEventListener('click', backToCentral);
 
-$('tabChats').addEventListener('click', () => setLeftTab('chats'));
 $('tabContacts').addEventListener('click', () => setLeftTab('contacts'));
 $('tabRequests').addEventListener('click', () => setLeftTab('requests'));
+
+$('btnPinActive').addEventListener('click', () => {
+  const key = state.activeIsGroup ? state.activeChatId : state.activePeerEmail;
+  if (key) togglePinItem(key);
+});
+
+$('btnCancelDeleteContact').addEventListener('click', closeDeleteContactModal);
+$('btnConfirmDeleteContact').addEventListener('click', confirmDeleteContact);
 
 $('btnRenameActive').addEventListener('click', () => {
   const peerEmail = (state.activePeerEmail || $('activePeerEmail').textContent || '').trim().toLowerCase();
@@ -1696,6 +2126,7 @@ $('btnCancelSettings').addEventListener('click', closeSettingsModal);
 $('btnChangePhoto').addEventListener('click', () => $('profilePhotoInput').click());
 $('btnRemovePhoto').addEventListener('click', () => {
   state.settingsDraftPhoto = null;
+  state.settingsPhotoRemoved = true;
   updateSettingsModalAvatar();
 });
 
@@ -1706,6 +2137,7 @@ $('profilePhotoInput').addEventListener('change', async (e) => {
   try {
     const dataUrl = await compressImageToDataUrl(file, 256, 0.82, 260000);
     state.settingsDraftPhoto = dataUrl;
+    state.settingsPhotoRemoved = false;
     updateSettingsModalAvatar();
   } catch (err) {
     const st = $('settingsStatus');
@@ -1733,27 +2165,42 @@ $('formSettings').addEventListener('submit', async (e) => {
   $('btnSaveSettings').disabled = true;
   st.classList.add('hidden');
   try {
+    const existingProf = state.profiles[myEmail] || {};
     const customMap = {};
     Object.values(state.contacts).forEach((c) => {
-      if (c.customName) customMap[c.email] = c.customName;
+      if (c.email && c.customName && !state.deletedContacts[c.email]) customMap[c.email] = c.customName;
     });
+    const isCustomDataUrl = typeof state.settingsDraftPhoto === 'string' && state.settingsDraftPhoto.startsWith('data:');
+    const nextPhotoDataUrl = isCustomDataUrl
+      ? state.settingsDraftPhoto
+      : (state.settingsPhotoRemoved ? null : (existingProf.photoDataUrl || null));
+    const nextPhotoRemoved = isCustomDataUrl ? false : Boolean(state.settingsPhotoRemoved);
+    const nextGooglePhotoUrl = nextPhotoRemoved ? null : (state.user.photoURL || existingProf.googlePhotoUrl || null);
+
     await setDoc(doc(db, 'chatProfiles', myEmail), {
       uid: state.user.uid,
       email: myEmail,
       displayName,
-      photoDataUrl: state.settingsDraftPhoto || null,
+      photoDataUrl: nextPhotoDataUrl,
+      googlePhotoUrl: nextGooglePhotoUrl,
+      photoRemoved: nextPhotoRemoved,
       customContacts: customMap,
       updatedAt: serverTimestamp(),
     }, { merge: true });
     state.profiles[myEmail] = {
-      ...(state.profiles[myEmail] || {}),
+      ...existingProf,
       uid: state.user.uid,
       email: myEmail,
       displayName,
-      photoDataUrl: state.settingsDraftPhoto || null,
+      photoDataUrl: nextPhotoDataUrl,
+      googlePhotoUrl: nextGooglePhotoUrl,
+      photoRemoved: nextPhotoRemoved,
       customContacts: customMap,
     };
     updateHeaderUser();
+    updateActiveChatHeader();
+    renderList();
+    if (state.activeChatId) renderMessages();
     st.textContent = 'Perfil atualizado com sucesso!';
     st.className = 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300';
     st.classList.remove('hidden');
@@ -2022,7 +2469,7 @@ $('formCreateGroup').addEventListener('submit', async (e) => {
         : getDisplayName(p, p);
     });
     const chatId = 'group_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    await setDoc(doc(db, 'chats', chatId), {
+    const groupDoc = {
       isGroup: true,
       groupName,
       groupPhotoDataUrl: state.groupDraftPhoto || null,
@@ -2031,12 +2478,29 @@ $('formCreateGroup').addEventListener('submit', async (e) => {
       createdBy: myEmail,
       lastMessage: 'Grupo criado',
       lastMessageAt: serverTimestamp(),
-    });
+    };
+    await setDoc(doc(db, 'chats', chatId), groupDoc);
+    const localGroup = {
+      id: chatId,
+      ...groupDoc,
+      lastMessageAt: { toMillis: () => Date.now(), toDate: () => new Date() },
+    };
+    if (!state.chats.some((c) => c.id === chatId)) {
+      state.chats.unshift(localGroup);
+    }
+    if (state.deletedContacts[chatId]) {
+      delete state.deletedContacts[chatId];
+      persistDeletedContacts();
+      syncMyProfileMeta();
+    }
     closeCreateGroupModal();
-    setLeftTab('chats');
-    openChat(chatId);
+    setLeftTab('contacts');
+    openChat(chatId, null, localGroup);
   } catch (err) {
-    errEl.textContent = err?.message || 'Erro ao criar grupo.';
+    const isPermErr = err?.code === 'permission-denied' || /permission/i.test(err?.message || '');
+    errEl.textContent = isPermErr
+      ? 'Permissão negada no Firebase para criar grupo com 3 ou mais pessoas. Publique as regras atualizadas (firestore.rules) no Firebase Console.'
+      : (err?.message || 'Erro ao criar grupo.');
     errEl.classList.remove('hidden');
   } finally {
     $('btnConfirmCreateGroup').disabled = false;
@@ -2235,6 +2699,11 @@ $('formConnect').addEventListener('submit', async (e) => {
   }
   $('btnSendReq').disabled = true;
   try {
+    if (state.deletedContacts[target]) {
+      delete state.deletedContacts[target];
+      persistDeletedContacts();
+      syncMyProfileMeta();
+    }
     const myName = state.profiles[myEmail]?.displayName || state.user.displayName || myEmail;
     await addDoc(collection(db, 'chatRequests'), {
       fromUid: state.user.uid,

@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.0.10",
-  "buildNumber": 10,
+  "centralVersion": "0.0.11",
+  "buildNumber": 11,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-13",
-  "title": "Atualização v0.0.10 Beta",
+  "title": "Atualização v0.0.11 Beta",
   "notes": [
-    "Removida a função de API / Conexões por I.A. do Fênix Estética (v0.0.5 Beta) e desativados os endpoints /api/v1 e /api/mcp.",
-    "Mantido o botão Sair do Fênix Estética para voltar à Fênix Central."
+    "Fênix Chat v0.0.5 Beta: removida a aba Conversas, deixando apenas Contatos (unificada com pessoas e grupos) e Pedidos.",
+    "Fixar pessoas/grupos no topo, apagar contatos com confirmação, criação imediata de grupos e exibição real da foto de perfil para os outros usuários."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,19 +16,19 @@
     },
     {
       "path": "version.json",
-      "size": 7179
+      "size": 8196
     },
     {
-      "path": "assets/index-Bip03Mtw.js",
-      "size": 1074744
+      "path": "assets/index-BNhqEV9u.css",
+      "size": 125729
     },
     {
-      "path": "assets/index-CrXemkk-.css",
-      "size": 122566
+      "path": "assets/index-CUyLIi4C.js",
+      "size": 1075349
     },
     {
       "path": "apps/fenix-chat/index.html",
-      "size": 107756
+      "size": 126884
     },
     {
       "path": "apps/fenix-estetica/index.html",
@@ -99,10 +99,20 @@
       ]
     },
     "fenix-chat": {
-      "latestVersion": "0.0.4",
+      "latestVersion": "0.0.5",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-13",
       "versions": [
+        {
+          "version": "0.0.5",
+          "date": "13/12/2026",
+          "title": "Atualização v0.0.5 Beta",
+          "notes": [
+            "Aba Conversas removida: lista unificada agora exibe apenas Contatos (pessoas e grupos) e Pedidos.",
+            "Fixar pessoas e grupos no topo da lista e apagar contatos/grupos com confirmação.",
+            "Correção da criação/exibição de grupos na lista e exibição correta da foto de perfil para todos os usuários."
+          ]
+        },
         {
           "version": "0.0.4",
           "date": "13/12/2026",
