@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.0.13",
-  "buildNumber": 13,
+  "centralVersion": "0.0.14",
+  "buildNumber": 14,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
-  "title": "Atualização v0.0.13 Beta",
+  "title": "Atualização v0.0.14 Beta",
   "notes": [
-    "Novo visual em pasta cobrindo os apps para Pacotes na Loja e em Início: apps do mesmo pacote ficam agrupados dentro da pasta, com abas aparecendo e botão Abrir/Fechar pasta."
+    "Pastas aprimoradas com folhas individuais por app, limite visual de até 3 folhas com quantidade real, destaque simbólico em amarelo e animações suaves ao passar o mouse e clicar."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -15,15 +15,15 @@
     },
     {
       "path": "version.json",
-      "size": 10833
+      "size": 11355
     },
     {
-      "path": "assets/index-CO6dAbxW.css",
-      "size": 131923
+      "path": "assets/index-B-quxwOB.css",
+      "size": 141186
     },
     {
-      "path": "assets/index-CZCYRchl.js",
-      "size": 1092369
+      "path": "assets/index-D32AgVOJ.js",
+      "size": 1095919
     },
     {
       "path": "apps/fenix-chat/index.html",

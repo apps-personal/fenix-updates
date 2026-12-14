@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.0.13",
-  "buildNumber": 13,
+  "centralVersion": "0.0.14",
+  "buildNumber": 14,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Novo visual em pasta cobrindo os apps para Pacotes na Loja e em Início: apps do mesmo pacote ficam agrupados dentro da pasta, com abas aparecendo e botão Abrir/Fechar pasta."
+    "Pastas aprimoradas com folhas individuais por app, limite visual de até 3 folhas com quantidade real, destaque simbólico em amarelo e animações suaves ao passar o mouse e clicar."
   ],
   "centralVersions": [
+    {
+      "version": "0.0.14",
+      "date": "14/12/2026",
+      "title": "Atualização v0.0.14 Beta",
+      "notes": [
+        "Folhas individuais mais nítidas dentro da pasta para cada app com animações spring ao passar o mouse e ao clicar.",
+        "Limite máximo de 3 folhas visíveis saindo da pasta acompanhado da contagem real de aplicativos na aba e badge +N quando houver mais.",
+        "Cor amarela aplicada como símbolo visual da pasta, contagem, progresso e botões do pacote."
+      ]
+    },
     {
       "version": "0.0.13",
       "date": "14/12/2026",
