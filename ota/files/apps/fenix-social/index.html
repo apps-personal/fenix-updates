@@ -959,31 +959,18 @@
     if (panelLbl) panelLbl.textContent = label;
   }
 
-  async function consumeAiCredit(actionName) {
+  function canUseAiCredit() {
     if (state.isAdmin || !Number.isFinite(state.aiLimit)) {
-      state.aiUsedCount += 1;
-      updateHeaderCredits();
-      if (state.uid) {
-        const usageId = `${state.uid}_${getMonthKey()}`;
-        try {
-          await setDoc(doc(db, 'aiUsage', usageId), {
-            uid: state.uid,
-            email: state.email || '',
-            month: getMonthKey(),
-            count: state.aiUsedCount,
-            lastAction: String(actionName || '').slice(0, 120),
-            updatedAt: serverTimestamp(),
-          }, { merge: true });
-        } catch {}
-      }
       return true;
     }
-
     if (state.aiUsedCount >= state.aiLimit) {
       showToast(`Limite mensal de I.A. atingido (${state.aiUsedCount}/${state.aiLimit}). Veja Meu Plano na Central para expandir.`);
       return false;
     }
+    return true;
+  }
 
+  async function recordAiCreditUsage(actionName) {
     const nextCount = state.aiUsedCount + 1;
     state.aiUsedCount = nextCount;
     updateHeaderCredits();
@@ -1003,11 +990,10 @@
         console.warn('Erro ao gravar aiUsage:', e);
       }
     }
-    return true;
   }
 
   async function runGemini(parts) {
-    const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
     let lastError = null;
     for (const modelName of models) {
       try {
@@ -1019,7 +1005,9 @@
         console.warn(`Modelo ${modelName} falhou:`, err);
       }
     }
-    throw lastError || new Error('Não foi possível chamar a I.A.');
+    const errCode = lastError && lastError.code ? ` (${lastError.code})` : '';
+    const errMsg = lastError && lastError.message ? lastError.message : String(lastError || 'Erro desconhecido');
+    throw new Error(`${errMsg}${errCode}`);
   }
 
   function extractJsonBlock(rawText) {
@@ -2123,7 +2111,7 @@
   document.getElementById('btnAiCaption')?.addEventListener('click', async () => {
     const post = getSelectedPost();
     if (!post) return;
-    if (!(await consumeAiCredit('Legenda de Post'))) return;
+    if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiCaption');
     btn.disabled = true;
     showToast('Gerando legenda com I.A...');
@@ -2139,6 +2127,7 @@
       post.caption = parsed.caption || post.caption;
       post.hashtags = parsed.hashtags || post.hashtags;
       post.firstComment = parsed.firstComment || post.firstComment;
+      await recordAiCreditUsage('Legenda de Post');
       await saveLocalStudio();
       renderPostEditor();
       showToast('Legenda gerada pela I.A.!');
@@ -2174,7 +2163,7 @@
 
   document.getElementById('btnAiAnalyzePrints')?.addEventListener('click', async () => {
     if (state.aiPrintFiles.length === 0) return showToast('Envie pelo menos 1 print do perfil.');
-    if (!(await consumeAiCredit('Análise de Print do Perfil'))) return;
+    if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiAnalyzePrints');
     btn.disabled = true;
     showToast('Analisando prints com Firebase AI Logic...');
@@ -2185,6 +2174,7 @@
       ];
       const raw = await runGemini(parts);
       state.aiLastDiagnosis = extractJsonBlock(raw);
+      await recordAiCreditUsage('Análise de Print do Perfil');
       renderAiOutputs();
       showToast('Diagnóstico concluído!');
     } catch (err) {
@@ -2197,7 +2187,7 @@
   document.getElementById('btnAiStructureAll')?.addEventListener('click', async () => {
     const brands = document.getElementById('aiBrandsInput').value.trim();
     if (!brands) return showToast('Informe os serviços / pilares importantes da marca.');
-    if (!(await consumeAiCredit('Estruturação Completa + Plano Editorial'))) return;
+    if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiStructureAll');
     btn.disabled = true;
     showToast('Estruturando Bio, Paleta, Destaques e Plano com I.A...');
@@ -2221,6 +2211,7 @@ Responda SOMENTE em JSON válido neste formato exato:
 }`;
       const raw = await runGemini([prompt]);
       state.aiLastStructure = extractJsonBlock(raw);
+      await recordAiCreditUsage('Estruturação Completa + Plano Editorial');
       renderAiOutputs();
       showToast('Estrutura completa gerada!');
     } catch (err) {
@@ -2238,7 +2229,7 @@ Responda SOMENTE em JSON válido neste formato exato:
     const offers = document.getElementById('campOffers').value.trim();
     const style = document.getElementById('campStyle').value;
     if (!name || !objective) return;
-    if (!(await consumeAiCredit(`Campanha: ${name}`))) return;
+    if (!canUseAiCredit()) return;
 
     const btn = document.getElementById('btnGenerateCampaign');
     btn.disabled = true;
@@ -2265,6 +2256,7 @@ Responda SOMENTE em JSON válido:
         style,
         pieces: Array.isArray(parsed.pieces) ? parsed.pieces : [],
       });
+      await recordAiCreditUsage(`Campanha: ${name}`);
       await saveLocalStudio();
       renderCampaigns();
       e.target.reset();

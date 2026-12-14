@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.1.0",
-  "buildNumber": 15,
+  "centralVersion": "0.1.1",
+  "buildNumber": 16,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,10 +8,21 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Marco v0.1.0 Beta: Planos de Assinatura em Passaportes (acesso por app, expandir/rebaixar em tempo real e limite mensal de I.A.) + nova aba Meu Plano na barra lateral.",
-    "Novo app Fênix Social Studio (3ª folha do Pacote Fênix Estética): 1 post com versões 1:1, 4:5, 9:16, 16:9 e Carrossel, Grade 3×3, Calendário, Consultor I.A. (Firebase AI Logic) com Capas 1080×1080, Campanhas I.A. e Mini-Aulas."
+    "Correção em Passaportes e Planos: ajuste no limite mensal de créditos de I.A. ao editar planos e clientes (agora permite digitar e salvar valores normalmente).",
+    "Conexão com Firebase AI Logic corrigida (App Check ajustado para modo monitoramento e créditos descontados apenas após resposta da I.A.).",
+    "Fênix Social Studio marcado temporariamente como Indisponível (Em breve) na Central enquanto concluímos os próximos ajustes."
   ],
   "centralVersions": [
+    {
+      "version": "0.1.1",
+      "date": "14/12/2026",
+      "title": "Atualização v0.1.1 Beta",
+      "notes": [
+        "Corrigido o bug em Passaportes ao aumentar ou alterar o limite mensal de I.A. de clientes e planos.",
+        "Corrigida a conexão com o Firebase AI Logic no Fênix Social Studio (e créditos não são mais descontados se houver falha).",
+        "Fênix Social Studio colocado temporariamente como Indisponível (Em breve) na Loja, Início, Detalhes e Meu Plano."
+      ]
+    },
     {
       "version": "0.1.0",
       "date": "14/12/2026",
@@ -286,10 +297,11 @@
         {
           "version": "0.0.1",
           "date": "14/12/2026",
-          "title": "Lançamento v0.0.1 Beta",
+          "title": "Lançamento v0.0.1 Beta (em manutenção)",
           "notes": [
-            "Posts com múltiplas versões de formato (1:1, 4:5, 9:16, 16:9 e Carrossel), enquadramento, logo e exportação HD.",
-            "Grade 3×3 do Instagram + Calendário + Consultor de Perfil I.A. (Firebase AI Logic), Capas de Destaques 1080×1080, Campanhas I.A. e Mini-Aulas."
+            "Conexão com Firebase AI Logic ajustada e consumo de créditos aplicado apenas quando a resposta da I.A. é concluída.",
+            "Temporariamente pausado como Indisponível (Em breve) na Central enquanto focamos nos próximos ajustes.",
+            "Posts multi-formato (1:1, 4:5, 9:16, 16:9 e Carrossel), Grade 3×3, Calendário, Consultor de Perfil I.A., Capas 1080×1080, Campanhas I.A. e Mini-Aulas."
           ]
         }
       ]
