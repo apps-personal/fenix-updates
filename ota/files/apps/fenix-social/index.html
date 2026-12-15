@@ -430,10 +430,20 @@
             Envie prints do seu Instagram para diagnóstico visual, estruture bio, cores, destaques com capas 1080×1080 e plano usando seus posts.
           </p>
         </div>
-        <div class="rounded-xl border border-amber-300/80 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200">
-          Saldo do mês: <span id="aiPanelCreditsLabel">--</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="rounded-xl border border-amber-300/80 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200">
+            Saldo do mês: <span id="aiPanelCreditsLabel">--</span>
+          </div>
+          <span id="aiHealthBadge" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span>I.A.: clique em Testar</span>
+          </span>
+          <button id="btnTestAiHealth" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+            <i data-lucide="activity" class="h-3.5 w-3.5"></i><span>Testar I.A.</span>
+          </button>
         </div>
       </div>
+      <div id="aiInlineStatus" class="mt-3 hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -558,6 +568,7 @@
         <button id="btnGenerateCampaign" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50">
           <i data-lucide="sparkles" class="h-4 w-4"></i><span>Gerar Campanha Completa com I.A. (1 crédito)</span>
         </button>
+        <div id="campInlineStatus" class="hidden rounded-xl border px-3 py-2 text-xs font-medium"></div>
       </form>
 
       <div class="space-y-4 lg:col-span-7">
@@ -678,6 +689,7 @@
 
   const ADMIN_EMAIL = 'fenixtechnologi00@gmail.com';
   const CLOUDFLARE_AI_URL = 'https://fenix-social-ai.genigvmg.workers.dev/ai';
+  const CLOUDFLARE_AI_HEALTH_URL = 'https://fenix-social-ai.genigvmg.workers.dev/health';
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
     authDomain: 'fenix-tech.firebaseapp.com',
@@ -835,13 +847,34 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
-  function showToast(msg) {
+  function showToast(msg, isError = false) {
     const el = document.getElementById('toastBanner');
     if (!el) return;
     el.textContent = msg;
+    el.className = isError
+      ? 'fixed right-4 bottom-4 z-[90] max-w-sm rounded-xl border border-red-400 bg-red-950 px-4 py-3 text-xs font-medium text-red-100 shadow-xl'
+      : 'fixed right-4 bottom-4 z-[90] max-w-sm rounded-xl border border-amber-300 bg-zinc-900 px-4 py-3 text-xs font-medium text-white shadow-xl dark:border-amber-700';
     el.classList.remove('hidden');
     clearTimeout(window.__toastTimer);
-    window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    window.__toastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 6500 : 3400);
+  }
+
+  function setInlineStatus(id, kind, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (kind === 'clear' || !msg) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    const styles = {
+      loading: 'mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/50 dark:text-amber-200',
+      success: 'mt-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/40 dark:text-emerald-200',
+      error: 'mt-3 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200',
+    };
+    el.className = styles[kind] || styles.loading;
+    el.textContent = msg;
+    el.classList.remove('hidden');
   }
 
   function refreshIcons() {
@@ -987,7 +1020,7 @@
     }
   }
 
-  async function compressImageDataUrl(srcUrl, maxDim = 960, quality = 0.82) {
+  async function compressImageDataUrl(srcUrl, maxDim = 1280, quality = 0.85) {
     try {
       const img = await loadImage(srcUrl);
       const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
@@ -997,54 +1030,277 @@
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
-      return canvas.toDataURL('image/jpeg', quality);
+      let out = canvas.toDataURL('image/jpeg', quality);
+      if (out.length > 450000) out = canvas.toDataURL('image/jpeg', 0.78);
+      if (out.length > 450000) out = canvas.toDataURL('image/jpeg', 0.70);
+      return out;
     } catch {
       return srcUrl;
     }
   }
 
-  async function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.82) {
+  async function compressImageFileToDataUrl(file, maxDim = 1280, quality = 0.85) {
     const raw = await fileToDataUrl(file);
     return compressImageDataUrl(raw, maxDim, quality);
   }
 
-  async function runCloudflareAI({ prompt, images = [], system, maxTokens = 1400 }) {
-    const defaultSystem =
-      'Você é um especialista sênior em marketing digital e Instagram para clínicas de estética no Brasil. Quando solicitado JSON, responda ESTRITAMENTE com um objeto JSON válido (sem texto antes ou depois e sem comentários), totalmente em português brasileiro.';
-    const res = await fetch(CLOUDFLARE_AI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        prompt,
-        system: system || defaultSystem,
-        images,
-        maxTokens,
-        temperature: 0.55,
-      }),
-    });
-    let data = null;
+  async function buildCompositePrintDataUrl(dataUrls) {
+    const valid = (Array.isArray(dataUrls) ? dataUrls : []).filter(Boolean);
+    if (valid.length <= 1) return valid;
     try {
-      data = await res.json();
+      const imgs = await Promise.all(valid.slice(0, 3).map((u) => loadImage(u)));
+      const gap = 16;
+      const headerH = 28;
+      const maxH = Math.min(1060, Math.max(...imgs.map((im) => im.height || 720)));
+      const scaledDims = imgs.map((im) => {
+        const s = Math.min(1, maxH / Math.max(1, im.height || 720));
+        return {
+          img: im,
+          w: Math.max(180, Math.round((im.width || 480) * s)),
+          h: Math.max(240, Math.round((im.height || 720) * s)),
+        };
+      });
+      let totalW = scaledDims.reduce((acc, d) => acc + d.w, 0) + gap * (scaledDims.length + 1);
+      let finalScale = 1;
+      if (totalW > 1500) {
+        finalScale = 1500 / totalW;
+        totalW = 1500;
+      }
+      const totalH = Math.round(Math.max(...scaledDims.map((d) => d.h)) * finalScale) + headerH + gap * 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW, totalH);
+      let cursorX = Math.round(gap * finalScale);
+      scaledDims.forEach((d, idx) => {
+        const dw = Math.round(d.w * finalScale);
+        const dh = Math.round(d.h * finalScale);
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(cursorX, gap, dw, headerH);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`PRINT ${idx + 1}`, cursorX + 10, gap + 19);
+        ctx.drawImage(d.img, cursorX, gap + headerH, dw, dh);
+        cursorX += dw + Math.round(gap * finalScale);
+      });
+      let composite = canvas.toDataURL('image/jpeg', 0.85);
+      if (composite.length > 520000) composite = canvas.toDataURL('image/jpeg', 0.76);
+      if (composite.length > 520000) composite = canvas.toDataURL('image/jpeg', 0.68);
+      return [composite];
     } catch {
-      data = null;
+      return [valid[0]];
     }
-    if (!res.ok || !data?.ok || !data?.text) {
-      throw new Error(data?.error || `Falha na conexão com Cloudflare Workers AI (HTTP ${res.status})`);
+  }
+
+  function aiText(val) {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string') return val.trim();
+    if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+    if (Array.isArray(val)) {
+      return val.map((item) => aiText(item)).filter(Boolean).join(' • ');
     }
-    return data.text;
+    if (typeof val === 'object') {
+      return Object.entries(val)
+        .map(([k, v]) => {
+          const textVal = aiText(v);
+          return textVal ? `${k}: ${textVal}` : '';
+        })
+        .filter(Boolean)
+        .join(' | ');
+    }
+    return String(val).trim();
+  }
+
+  function aiStringList(val) {
+    if (Array.isArray(val)) {
+      return val.map((item) => aiText(item)).filter(Boolean);
+    }
+    if (typeof val === 'string') {
+      return val
+        .split(/\r?\n+/)
+        .map((line) => line.replace(/^[-•*\d.)\s]+/, '').trim())
+        .filter(Boolean);
+    }
+    if (val && typeof val === 'object') {
+      return Object.values(val).map((item) => aiText(item)).filter(Boolean);
+    }
+    return [];
+  }
+
+  function normalizeHexColor(val, fallback = '#F59E0B') {
+    const s = String(val || '').trim();
+    return /^#[0-9a-f]{3,8}$/i.test(s) ? s : fallback;
+  }
+
+  function sanitizeJsonStringsAndTrailingCommas(input) {
+    let out = '';
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < input.length; i += 1) {
+      const ch = input[i];
+      if (inString) {
+        if (escaped) {
+          out += ch;
+          escaped = false;
+        } else if (ch === '\\') {
+          out += ch;
+          escaped = true;
+        } else if (ch === '"') {
+          out += ch;
+          inString = false;
+        } else if (ch === '\n') {
+          out += '\\n';
+        } else if (ch === '\r') {
+          out += '';
+        } else if (ch === '\t') {
+          out += '\\t';
+        } else {
+          out += ch;
+        }
+      } else {
+        if (ch === '"') inString = true;
+        out += ch;
+      }
+    }
+    return out.replace(/,\s*([}\]])/g, '$1');
+  }
+
+  function repairTruncatedJson(input) {
+    const stack = [];
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < input.length; i += 1) {
+      const ch = input[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+      } else {
+        if (ch === '"') inString = true;
+        else if (ch === '{') stack.push('}');
+        else if (ch === '[') stack.push(']');
+        else if ((ch === '}' || ch === ']') && stack.length > 0) stack.pop();
+      }
+    }
+    let repaired = input.trim().replace(/,\s*$/, '');
+    if (inString) repaired += '"';
+    repaired = repaired.replace(/,\s*$/, '');
+    while (stack.length > 0) {
+      repaired += stack.pop();
+    }
+    return repaired;
   }
 
   function extractJsonBlock(rawText) {
-    const cleaned = String(rawText || '').trim();
+    let cleaned = String(rawText || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .trim();
     const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    const jsonStr = fenceMatch ? fenceMatch[1].trim() : cleaned;
-    const firstBrace = jsonStr.indexOf('{');
-    const lastBrace = jsonStr.lastIndexOf('}');
-    if (firstBrace >= 0 && lastBrace > firstBrace) {
-      return JSON.parse(jsonStr.slice(firstBrace, lastBrace + 1));
+    if (fenceMatch) cleaned = fenceMatch[1].trim();
+    const firstBrace = cleaned.indexOf('{');
+    if (firstBrace >= 0) {
+      cleaned = cleaned.slice(firstBrace);
     }
-    return JSON.parse(jsonStr);
+    const lastBrace = cleaned.lastIndexOf('}');
+    const sliced = lastBrace > 0 ? cleaned.slice(0, lastBrace + 1) : cleaned;
+
+    const candidates = [
+      sliced,
+      sanitizeJsonStringsAndTrailingCommas(sliced),
+      sanitizeJsonStringsAndTrailingCommas(repairTruncatedJson(cleaned)),
+    ];
+
+    let lastErr = null;
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        return JSON.parse(candidate);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw new Error(`A I.A. respondeu fora do formato esperado (${lastErr?.message || 'JSON inválido'}). Tente novamente.`);
+  }
+
+  async function runCloudflareAI({ prompt, images = [], system, maxTokens = 1850, temperature = 0.35 }) {
+    const defaultSystem =
+      'Você é um especialista sênior em marketing digital e Instagram para clínicas de estética no Brasil. Quando solicitado JSON, responda ESTRITAMENTE com um objeto JSON válido (sem texto antes ou depois e sem comentários), totalmente em português brasileiro. Use apenas strings simples nos campos de texto.';
+    const timeoutMs = images.length > 0 ? 65000 : 45000;
+    let lastError = null;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(CLOUDFLARE_AI_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            prompt,
+            system: system || defaultSystem,
+            images,
+            maxTokens,
+            temperature,
+          }),
+        });
+        clearTimeout(timer);
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+
+        if (res.ok && data?.ok && data?.text) {
+          return data.text;
+        }
+
+        if (res.status === 429) {
+          throw new Error(data?.error || 'Limite diário gratuito do Worker Cloudflare atingido (renova às 21h BRT).');
+        }
+
+        const errMsg = data?.error || `Erro na conexão com Cloudflare Workers AI (HTTP ${res.status})`;
+        if ([500, 502, 503, 504].includes(res.status) && attempt === 0) {
+          lastError = new Error(errMsg);
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        throw new Error(errMsg);
+      } catch (err) {
+        clearTimeout(timer);
+        const isAbort = err && (err.name === 'AbortError' || String(err).includes('aborted'));
+        const friendly = isAbort
+          ? 'Tempo esgotado na chamada da I.A. Tente enviar uma imagem mais leve ou tente novamente.'
+          : String(err?.message || '').includes('Failed to fetch')
+            ? 'Sem conexão com o servidor da I.A. (verifique sua internet ou se o Worker está online).'
+            : err?.message || String(err);
+        lastError = new Error(friendly);
+        if (attempt === 0 && !String(friendly).includes('Limite diário')) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        throw lastError;
+      }
+    }
+    throw lastError || new Error('Falha inesperada na chamada da I.A.');
+  }
+
+  async function runCloudflareAIJson({ prompt, images = [], system, maxTokens = 1850, temperature = 0.35 }) {
+    const raw1 = await runCloudflareAI({ prompt, images, system, maxTokens, temperature });
+    try {
+      return extractJsonBlock(raw1);
+    } catch {
+      const strictPrompt = `${prompt}\n\nIMPORTANTE: Responda APENAS um único objeto JSON válido sem texto fora das chaves, sem quebras de linha literais dentro de strings e sem objetos aninhados nos campos de texto.`;
+      const raw2 = await runCloudflareAI({ prompt: strictPrompt, images, system, maxTokens, temperature: 0.2 });
+      return extractJsonBlock(raw2);
+    }
   }
 
   // ---------- Render Canvas Format & Export ----------
@@ -1553,29 +1809,38 @@
 
     if (state.aiLastDiagnosis) {
       const d = state.aiLastDiagnosis;
+      const diagStrengths = aiStringList(d.strengths);
+      const diagImprovements = aiStringList(d.improvements);
+      const diagObserved = aiText(d.observedProfile);
       diagEl.classList.remove('hidden');
       diagEl.innerHTML = `
         <div class="flex items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <h3 class="text-sm font-semibold">Diagnóstico Visual do Perfil</h3>
           ${d.score ? `<span class="rounded-full bg-amber-400 px-2.5 py-0.5 font-mono text-xs font-bold text-zinc-950">Nota ${escapeHtml(String(d.score))}/10</span>` : ''}
         </div>
-        <p class="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">${escapeHtml(d.summary || '')}</p>
+        ${diagObserved ? `
+          <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+            <p class="text-[11px] font-semibold text-zinc-500 uppercase">O que a I.A. leu no seu print</p>
+            <p class="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-300">${escapeHtml(diagObserved)}</p>
+          </div>
+        ` : ''}
+        <p class="whitespace-pre-line text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">${escapeHtml(aiText(d.summary))}</p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
             <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Pontos Fortes</p>
             <ul class="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
-              ${(d.strengths || []).map((x) => `<li>• ${escapeHtml(x)}</li>`).join('')}
+              ${diagStrengths.map((x) => `<li>• ${escapeHtml(x)}</li>`).join('')}
             </ul>
           </div>
           <div class="rounded-xl border border-amber-300 bg-amber-50/60 p-3 dark:border-amber-800/60 dark:bg-amber-950/30">
             <p class="text-xs font-semibold text-amber-900 dark:text-amber-200">Melhorias & Dicas</p>
             <ul class="mt-1.5 space-y-1 text-xs text-zinc-700 dark:text-zinc-300">
-              ${(d.improvements || []).map((x) => `<li>• ${escapeHtml(x)}</li>`).join('')}
+              ${diagImprovements.map((x) => `<li>• ${escapeHtml(x)}</li>`).join('')}
             </ul>
           </div>
         </div>
         <div class="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs dark:border-amber-700/70 dark:bg-amber-950/40">
-          <p class="font-semibold text-amber-950 dark:text-amber-200">${escapeHtml(d.nextQuestion || 'Quer que eu estruture seu perfil corretamente agora?')}</p>
+          <p class="font-semibold text-amber-950 dark:text-amber-200">${escapeHtml(aiText(d.nextQuestion) || 'Quer que eu estruture seu perfil corretamente agora?')}</p>
           <p class="mt-1 text-[11px] text-amber-900/80 dark:text-amber-300/80">Preencha seus pilares/cores na Etapa 2 ao lado e clique em Estruturar Perfil.</p>
         </div>
       `;
@@ -1585,6 +1850,27 @@
 
     if (state.aiLastStructure) {
       const s = state.aiLastStructure;
+      const bios = aiStringList(s.bios);
+      const palette = (Array.isArray(s.palette) ? s.palette : aiStringList(s.palette)).map((hex) => normalizeHexColor(hex));
+      const highlights = (Array.isArray(s.highlights) ? s.highlights : []).map((h) =>
+        typeof h === 'string'
+          ? { title: h, color: '#F59E0B', note: '' }
+          : {
+              title: aiText(h?.title || h?.nome || h?.name) || 'Destaque',
+              color: normalizeHexColor(h?.color, '#F59E0B'),
+              note: aiText(h?.note || h?.descricao || h?.description || ''),
+            }
+      );
+      const schedule = (Array.isArray(s.schedule) ? s.schedule : []).map((item) => ({
+        day: aiText(item?.day),
+        title: aiText(item?.title),
+        format: aiText(item?.format) || '4:5',
+        idea: aiText(item?.idea),
+        caption: aiText(item?.caption),
+        hashtags: aiText(item?.hashtags),
+      }));
+      const planSummary = aiText(s.planSummary);
+
       strEl.classList.remove('hidden');
       strEl.innerHTML = `
         <h3 class="border-b border-zinc-200 pb-3 text-sm font-semibold dark:border-zinc-800">Estrutura Completa & Capas de Destaques</h3>
@@ -1593,7 +1879,7 @@
         <div class="space-y-2">
           <p class="text-xs font-semibold">Opções de Bio geradas</p>
           <div class="space-y-2">
-            ${(s.bios || []).map((b, i) => `
+            ${bios.map((b, i) => `
               <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
                 <p class="whitespace-pre-line text-xs">${escapeHtml(b)}</p>
                 <div class="mt-2 flex gap-2">
@@ -1612,7 +1898,7 @@
             <button id="btnApplyAiPalette" type="button" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Aplicar Paleta</button>
           </div>
           <div class="flex flex-wrap gap-2">
-            ${(s.palette || []).map((hex) => `
+            ${palette.map((hex) => `
               <div class="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-950">
                 <span class="h-5 w-5 rounded border border-white/50" style="background:${escapeHtml(hex)}"></span>
                 <span class="font-mono text-xs">${escapeHtml(hex)}</span>
@@ -1628,7 +1914,7 @@
             <button id="btnApplyAiHighlights" type="button" class="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">Salvar Destaques no Perfil</button>
           </div>
           <div id="aiHighlightCoversGrid" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            ${(s.highlights || []).map((h, i) => `
+            ${highlights.map((h, i) => `
               <div class="flex flex-col items-center rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-center dark:border-zinc-800 dark:bg-zinc-950">
                 <canvas data-hl-idx="${i}" class="hl-canvas h-24 w-24 rounded-full border border-zinc-300 shadow-xs"></canvas>
                 <p class="mt-2 text-xs font-semibold">${escapeHtml(h.title)}</p>
@@ -1645,15 +1931,15 @@
             <p class="text-xs font-semibold">Plano de Postagem (com sua Biblioteca)</p>
             <button id="btnApplyPlanToLibrary" type="button" class="rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-zinc-950">Criar posts sugeridos na Biblioteca</button>
           </div>
-          <p class="text-xs text-zinc-600 dark:text-zinc-300">${escapeHtml(s.planSummary || '')}</p>
+          <p class="whitespace-pre-line text-xs text-zinc-600 dark:text-zinc-300">${escapeHtml(planSummary)}</p>
           <div class="space-y-2">
-            ${(s.schedule || []).map((item) => `
+            ${schedule.map((item) => `
               <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="font-semibold">${escapeHtml(item.day || '')} · ${escapeHtml(item.title || '')}</span>
-                  <span class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">${escapeHtml(item.format || '4:5')}</span>
+                  <span class="font-semibold">${escapeHtml(item.day)} · ${escapeHtml(item.title)}</span>
+                  <span class="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">${escapeHtml(item.format)}</span>
                 </div>
-                <p class="mt-1 text-[11px] text-zinc-500">${escapeHtml(item.idea || '')}</p>
+                <p class="mt-1 whitespace-pre-line text-[11px] text-zinc-500">${escapeHtml(item.idea)}</p>
               </div>
             `).join('')}
           </div>
@@ -1662,50 +1948,49 @@
 
       // Render highlight cover canvases
       strEl.querySelectorAll('.hl-canvas').forEach((canvas) => {
-        const h = (s.highlights || [])[Number(canvas.dataset.hlIdx)];
+        const h = highlights[Number(canvas.dataset.hlIdx)];
         if (h) void drawHighlightCoverCanvas(canvas, h);
       });
       strEl.querySelectorAll('.dl-hl').forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.hlDl);
           const canvas = strEl.querySelector(`canvas[data-hl-idx="${idx}"]`);
-          const h = (s.highlights || [])[idx];
+          const h = highlights[idx];
           if (canvas && h) {
-            triggerFileDownload(canvas.toDataURL('image/png'), `destaque-${h.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
+            triggerFileDownload(canvas.toDataURL('image/png'), `destaque-${String(h.title || 'capa').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
           }
         });
       });
       strEl.querySelectorAll('.apply-bio').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          state.brand.bio = (s.bios || [])[Number(btn.dataset.bioIdx)] || state.brand.bio;
+          state.brand.bio = bios[Number(btn.dataset.bioIdx)] || state.brand.bio;
           await saveLocalStudio();
           showToast('Bio aplicada na Grade 3×3!');
         });
       });
       strEl.querySelectorAll('.copy-bio').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          const txt = (s.bios || [])[Number(btn.dataset.bioIdx)] || '';
+          const txt = bios[Number(btn.dataset.bioIdx)] || '';
           await navigator.clipboard.writeText(txt);
           showToast('Bio copiada!');
         });
       });
       document.getElementById('btnApplyAiPalette')?.addEventListener('click', async () => {
-        if (Array.isArray(s.palette) && s.palette.length > 0) {
-          state.brand.palette = s.palette;
+        if (palette.length > 0) {
+          state.brand.palette = palette;
           await saveLocalStudio();
           showToast('Paleta salva no perfil!');
         }
       });
       document.getElementById('btnApplyAiHighlights')?.addEventListener('click', async () => {
-        if (Array.isArray(s.highlights)) {
-          state.brand.highlights = s.highlights;
+        if (highlights.length > 0) {
+          state.brand.highlights = highlights;
           await saveLocalStudio();
           showToast('Destaques salvos na prévia do perfil!');
         }
       });
       document.getElementById('btnApplyPlanToLibrary')?.addEventListener('click', async () => {
-        const items = s.schedule || [];
-        items.forEach((item) => {
+        schedule.forEach((item) => {
           state.posts.unshift(makeNewPost({
             title: item.title || 'Post do Plano I.A.',
             network: 'Instagram',
@@ -1716,7 +2001,7 @@
         });
         await saveLocalStudio();
         renderPostsList();
-        showToast(`${items.length} post(s) criados na sua Biblioteca!`);
+        showToast(`${schedule.length} post(s) criados na sua Biblioteca!`);
       });
     } else {
       strEl.classList.add('hidden');
@@ -1749,12 +2034,13 @@
           ${(c.pieces || []).map((pc) => `
             <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold">${escapeHtml(pc.title || 'Peça')}</span>
-                <span class="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">${escapeHtml(pc.format || '4:5')}</span>
+                <span class="font-semibold">${escapeHtml(aiText(pc.title) || 'Peça')}</span>
+                <span class="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">${escapeHtml(aiText(pc.format) || '4:5')}</span>
               </div>
-              <p class="mt-1.5 text-[11px] text-amber-800 dark:text-amber-300"><strong>Estilo Visual:</strong> ${escapeHtml(pc.visualStyle || '')}</p>
-              <p class="mt-1 text-[11px] text-zinc-600 dark:text-zinc-300"><strong>Roteiro / Texto:</strong> ${escapeHtml(pc.script || '')}</p>
-              <p class="mt-1 text-[11px] text-zinc-500"><strong>Legenda:</strong> ${escapeHtml(pc.caption || '')}</p>
+              <p class="mt-1.5 whitespace-pre-line text-[11px] text-amber-800 dark:text-amber-300"><strong>Estilo Visual:</strong> ${escapeHtml(aiText(pc.visualStyle))}</p>
+              <p class="mt-1 whitespace-pre-line text-[11px] text-zinc-600 dark:text-zinc-300"><strong>Roteiro / Texto:</strong> ${escapeHtml(aiText(pc.script))}</p>
+              <p class="mt-1 whitespace-pre-line text-[11px] text-zinc-500"><strong>Legenda:</strong> ${escapeHtml(aiText(pc.caption))}</p>
+              ${aiText(pc.hashtags) ? `<p class="mt-1 text-[10px] text-zinc-400">${escapeHtml(aiText(pc.hashtags))}</p>` : ''}
             </div>
           `).join('')}
         </div>
@@ -1766,16 +2052,19 @@
         const camp = state.campaigns.find((x) => x.id === btn.dataset.campId);
         if (!camp) return;
         (camp.pieces || []).forEach((pc) => {
-          const fmt = ['1:1', '4:5', '9:16', '16:9'].includes(pc.format) ? pc.format : '4:5';
+          const fmtRaw = aiText(pc.format);
+          const fmt = ['1:1', '4:5', '9:16', '16:9'].includes(fmtRaw) ? fmtRaw : '4:5';
           const v = {};
-          v[fmt] = { ...defaultVersionConfig(), aiStyleNote: pc.visualStyle || '' };
+          v[fmt] = { ...defaultVersionConfig(), aiStyleNote: aiText(pc.visualStyle) };
+          const scriptText = aiText(pc.script);
+          const captionText = aiText(pc.caption);
           state.posts.unshift(makeNewPost({
-            title: `${camp.name}: ${pc.title || fmt}`,
-            network: pc.network || 'Instagram',
+            title: `${camp.name}: ${aiText(pc.title) || fmt}`,
+            network: aiText(pc.network) || 'Instagram',
             status: 'rascunho',
             campaignTag: camp.name,
-            caption: [pc.script ? `Roteiro:\n${pc.script}\n` : '', pc.caption || ''].filter(Boolean).join('\n'),
-            hashtags: pc.hashtags || '',
+            caption: [scriptText ? `Roteiro:\n${scriptText}\n` : '', captionText].filter(Boolean).join('\n'),
+            hashtags: aiText(pc.hashtags),
             versions: v,
           }));
         });
@@ -2138,27 +2427,35 @@
     if (!post) return;
     if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiCaption');
+    const origHtml = btn.innerHTML;
     btn.disabled = true;
+    btn.innerHTML = '<span>Gerando legenda...</span>';
     showToast('Gerando legenda com Cloudflare Workers AI...');
     try {
-      const prompt = `Você é estrategista de redes sociais para "${state.brand.name}" (${state.brand.handle}). Crie uma legenda envolvente em português brasileiro para o post "${post.title}" na rede ${post.network}. Responda SOMENTE em JSON puro: {"caption":"...","hashtags":"#...","firstComment":"..."}`;
+      const prompt = `Você é estrategista de redes sociais para "${state.brand.name}" (${state.brand.handle}). Crie uma legenda envolvente em português brasileiro para o post "${post.title}" na rede ${post.network}.
+REGRAS: TODOS os valores de texto devem ser strings simples de 1 linha (use \\n se precisar quebrar linha). NUNCA use objetos aninhados dentro de campos de texto.
+Responda SOMENTE em JSON puro: {"caption":"...","hashtags":"#estetica #cuidados","firstComment":"..."}`;
       const images = [];
       if (post.baseMediaDataUrl && (post.baseMediaType || '').startsWith('image/')) {
-        images.push(await compressImageDataUrl(post.baseMediaDataUrl, 768, 0.8));
+        images.push(await compressImageDataUrl(post.baseMediaDataUrl, 960, 0.82));
       }
-      const raw = await runCloudflareAI({ prompt, images });
-      const parsed = extractJsonBlock(raw);
-      post.caption = parsed.caption || post.caption;
-      post.hashtags = parsed.hashtags || post.hashtags;
-      post.firstComment = parsed.firstComment || post.firstComment;
+      const parsed = await runCloudflareAIJson({ prompt, images, maxTokens: 900, temperature: 0.45 });
+      const nextCaption = aiText(parsed.caption);
+      const nextHashtags = Array.isArray(parsed.hashtags) ? parsed.hashtags.map((h) => aiText(h)).join(' ') : aiText(parsed.hashtags);
+      const nextComment = aiText(parsed.firstComment);
+      if (nextCaption) post.caption = nextCaption;
+      if (nextHashtags) post.hashtags = nextHashtags;
+      if (nextComment) post.firstComment = nextComment;
       await recordAiCreditUsage('Legenda de Post');
       await saveLocalStudio();
       renderPostEditor();
       showToast('Legenda gerada pela I.A.!');
     } catch (err) {
-      showToast(`Erro na I.A.: ${err.message || err}`);
+      showToast(`Erro na I.A.: ${err.message || err}`, true);
     } finally {
       btn.disabled = false;
+      btn.innerHTML = origHtml;
+      refreshIcons();
     }
   });
 
@@ -2172,35 +2469,98 @@
     renderGridAndCalendar();
   });
 
+  // Health Check button
+  async function checkAiHealth(silent = false) {
+    const badge = document.getElementById('aiHealthBadge');
+    const btn = document.getElementById('btnTestAiHealth');
+    if (btn) btn.disabled = true;
+    if (!silent) {
+      setInlineStatus('aiInlineStatus', 'loading', 'Testando conexão com Cloudflare Workers AI...');
+    }
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      const res = await fetch(`${CLOUDFLARE_AI_HEALTH_URL}?t=${Date.now()}`, { signal: controller.signal });
+      clearTimeout(timer);
+      const data = await res.json();
+      if (res.ok && data?.ok && data?.hasAiBinding) {
+        if (badge) {
+          badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-emerald-500"></span><span>I.A. Online (Cloudflare Free)</span>';
+        }
+        if (!silent) {
+          setInlineStatus('aiInlineStatus', 'success', 'Conexão com Cloudflare Workers AI confirmada (I.A. pronta para leitura e geração).');
+        }
+      } else {
+        throw new Error(data?.error || `Worker respondeu HTTP ${res.status} sem binding AI`);
+      }
+    } catch (err) {
+      const msg = err?.message || String(err);
+      if (badge) {
+        badge.innerHTML = '<span class="h-2 w-2 rounded-full bg-red-500"></span><span>I.A. Offline/Erro</span>';
+      }
+      if (!silent) {
+        setInlineStatus('aiInlineStatus', 'error', `Falha ao conectar na I.A.: ${msg}`);
+        showToast(`Falha na conexão da I.A.: ${msg}`, true);
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  document.getElementById('btnTestAiHealth')?.addEventListener('click', () => {
+    void checkAiHealth(false);
+  });
+
   // AI Consultant listeners
   document.getElementById('aiPrintInput')?.addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 3);
     state.aiPrintFiles = [];
     for (const f of files) {
-      const dataUrl = await compressImageFileToDataUrl(f, 960, 0.82);
+      const dataUrl = await compressImageFileToDataUrl(f, 1280, 0.85);
       state.aiPrintFiles.push({ mimeType: 'image/jpeg', base64: dataUrl.split(',')[1], dataUrl });
     }
     document.getElementById('aiPrintsPreview').innerHTML = state.aiPrintFiles.map((p) =>
       `<img src="${p.dataUrl}" class="h-24 w-full rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />`
     ).join('');
+    if (state.aiPrintFiles.length > 0) {
+      setInlineStatus('aiInlineStatus', 'clear', '');
+    }
   });
 
   document.getElementById('btnAiAnalyzePrints')?.addEventListener('click', async () => {
-    if (state.aiPrintFiles.length === 0) return showToast('Envie pelo menos 1 print do perfil.');
+    if (state.aiPrintFiles.length === 0) {
+      setInlineStatus('aiInlineStatus', 'error', 'Envie pelo menos 1 print do perfil antes de analisar.');
+      return showToast('Envie pelo menos 1 print do perfil.', true);
+    }
     if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiAnalyzePrints');
     btn.disabled = true;
+    setInlineStatus('aiInlineStatus', 'loading', `Lendo ${state.aiPrintFiles.length} print(s) com Visão I.A. (pode levar até 20s)...`);
     showToast('Analisando prints com Cloudflare Workers AI...');
     try {
-      const prompt = `Analise este(s) print(s) de perfil social em português brasileiro (${state.brand.name}). Avalie bio, clareza visual, cores do feed, destaques e autoridade. Responda SOMENTE em JSON válido: {"score": 7, "summary": "...", "strengths": ["..."], "improvements": ["..."], "nextQuestion": "Quer que eu estruture seu perfil corretamente agora com bio, cores, destaques e plano de postagem?"}`;
-      const images = state.aiPrintFiles.map((p) => p.dataUrl);
-      const raw = await runCloudflareAI({ prompt, images });
-      state.aiLastDiagnosis = extractJsonBlock(raw);
+      const compositeImages = await buildCompositePrintDataUrl(state.aiPrintFiles.map((p) => p.dataUrl));
+      const prompt = `Observe atentamente a(s) imagem(ns) enviada(s) (${state.aiPrintFiles.length > 1 ? 'há prints lado a lado identificados como PRINT 1, PRINT 2, PRINT 3' : '1 print de perfil social'}).
+LEIA literalmente o que está visível no print (nome de @usuário, texto da bio, números, destaques, cores do feed). NÃO invente nem presuma informações que não estão visíveis na imagem. Se algum texto estiver pequeno, diga apenas o que conseguiu enxergar.
+REGRAS: TODOS os valores de texto devem ser strings simples de 1 linha (use \\n se precisar quebrar linha). NUNCA use objetos aninhados dentro de campos de texto.
+Responda SOMENTE em JSON válido neste formato exato:
+{"observedProfile":"Resumo fiel do que aparece visível no print (@, bio, destaques e visual do feed)","score":7,"summary":"Análise crítica baseada no que foi lido na imagem","strengths":["Ponto forte 1","Ponto forte 2"],"improvements":["Melhoria prática 1","Melhoria prática 2","Melhoria prática 3"],"nextQuestion":"Quer que eu estruture seu perfil corretamente agora com bio, cores, destaques e plano de postagem?"}`;
+      const diagnosis = await runCloudflareAIJson({ prompt, images: compositeImages, maxTokens: 1600, temperature: 0.25 });
+      state.aiLastDiagnosis = {
+        observedProfile: aiText(diagnosis.observedProfile),
+        score: Number(diagnosis.score) || 7,
+        summary: aiText(diagnosis.summary),
+        strengths: aiStringList(diagnosis.strengths),
+        improvements: aiStringList(diagnosis.improvements),
+        nextQuestion: aiText(diagnosis.nextQuestion),
+      };
       await recordAiCreditUsage('Análise de Print do Perfil');
       renderAiOutputs();
+      setInlineStatus('aiInlineStatus', 'success', 'Leitura e diagnóstico do(s) print(s) concluídos!');
       showToast('Diagnóstico concluído!');
     } catch (err) {
-      showToast(`Erro no Consultor I.A.: ${err.message || err}`);
+      const msg = err.message || String(err);
+      setInlineStatus('aiInlineStatus', 'error', `Erro ao ler/analisar print: ${msg}`);
+      showToast(`Erro no Consultor I.A.: ${msg}`, true);
     } finally {
       btn.disabled = false;
     }
@@ -2208,10 +2568,14 @@
 
   document.getElementById('btnAiStructureAll')?.addEventListener('click', async () => {
     const brands = document.getElementById('aiBrandsInput').value.trim();
-    if (!brands) return showToast('Informe os serviços / pilares importantes da marca.');
+    if (!brands) {
+      setInlineStatus('aiInlineStatus', 'error', 'Informe os serviços / pilares importantes da marca na Etapa 2.');
+      return showToast('Informe os serviços / pilares importantes da marca.', true);
+    }
     if (!canUseAiCredit()) return;
     const btn = document.getElementById('btnAiStructureAll');
     btn.disabled = true;
+    setInlineStatus('aiInlineStatus', 'loading', 'Gerando Bio, Paleta, Destaques e Plano Editorial...');
     showToast('Estruturando Bio, Paleta, Destaques e Plano com I.A...');
     try {
       const librarySummary = state.posts.slice(0, 12).map((p) => `- ${p.title} (${p.network}, status ${p.status})`).join('\n') || 'Sem posts cadastrados ainda';
@@ -2223,6 +2587,7 @@ Cores desejadas: ${document.getElementById('aiColorsInput').value || 'Sugira pal
 Destaques desejados: ${document.getElementById('aiHighlightsInput').value}
 Posts atuais na biblioteca do usuário:\n${librarySummary}
 
+REGRAS: TODOS os valores de texto devem ser strings simples de 1 linha (use \\n se precisar quebrar linha). NUNCA use objetos aninhados dentro de campos de texto. Retorne de 4 a 5 itens em highlights e de 4 a 5 dias em schedule.
 Responda SOMENTE em JSON válido neste formato exato:
 {
   "bios": ["Bio opção 1 (até 150 chars)", "Bio opção 2", "Bio opção 3"],
@@ -2231,13 +2596,37 @@ Responda SOMENTE em JSON válido neste formato exato:
   "planSummary": "Explicação clara da estratégia semanal usando os posts da biblioteca e novos",
   "schedule": [{"day":"Segunda","title":"...","format":"4:5","idea":"...","caption":"...","hashtags":"#..."}]
 }`;
-      const raw = await runCloudflareAI({ prompt });
-      state.aiLastStructure = extractJsonBlock(raw);
+      const rawObj = await runCloudflareAIJson({ prompt, maxTokens: 1950, temperature: 0.4 });
+      state.aiLastStructure = {
+        bios: aiStringList(rawObj.bios),
+        palette: (Array.isArray(rawObj.palette) ? rawObj.palette : aiStringList(rawObj.palette)).map((hex) => normalizeHexColor(hex)),
+        highlights: (Array.isArray(rawObj.highlights) ? rawObj.highlights : []).map((h) =>
+          typeof h === 'string'
+            ? { title: h, color: '#F59E0B', note: '' }
+            : {
+                title: aiText(h?.title || h?.nome || h?.name) || 'Destaque',
+                color: normalizeHexColor(h?.color, '#F59E0B'),
+                note: aiText(h?.note || h?.descricao || ''),
+              }
+        ),
+        planSummary: aiText(rawObj.planSummary),
+        schedule: (Array.isArray(rawObj.schedule) ? rawObj.schedule : []).map((item) => ({
+          day: aiText(item?.day),
+          title: aiText(item?.title),
+          format: aiText(item?.format) || '4:5',
+          idea: aiText(item?.idea),
+          caption: aiText(item?.caption),
+          hashtags: aiText(item?.hashtags),
+        })),
+      };
       await recordAiCreditUsage('Estruturação Completa + Plano Editorial');
       renderAiOutputs();
+      setInlineStatus('aiInlineStatus', 'success', 'Estrutura completa, paleta e capas de destaques geradas!');
       showToast('Estrutura completa gerada!');
     } catch (err) {
-      showToast(`Erro ao estruturar: ${err.message || err}`);
+      const msg = err.message || String(err);
+      setInlineStatus('aiInlineStatus', 'error', `Erro ao estruturar perfil: ${msg}`);
+      showToast(`Erro ao estruturar: ${msg}`, true);
     } finally {
       btn.disabled = false;
     }
@@ -2255,36 +2644,52 @@ Responda SOMENTE em JSON válido neste formato exato:
 
     const btn = document.getElementById('btnGenerateCampaign');
     btn.disabled = true;
+    setInlineStatus('campInlineStatus', 'loading', 'Criando peças, roteiros e legendas da campanha...');
     showToast('Criando campanha completa com I.A...');
     try {
       const prompt = `Crie uma campanha completa para "${state.brand.name}" chamada "${name}".
 Objetivo: ${objective}
 Ofertas/Serviços: ${offers || 'Serviços principais'}
 Estilo Visual: ${style}
-Gere peças prontas (SEM gerar imagens, apenas direção visual de o que gravar/fotografar + roteiro + legenda) cobrindo Feed 4:5, Feed 1:1, Stories 9:16, Reels 9:16 e WhatsApp.
+Gere exatamente 5 peças prontas (SEM gerar imagens, apenas direção visual de o que gravar/fotografar + roteiro + legenda): Feed 4:5, Feed 1:1, Stories 9:16, Reels 9:16 e WhatsApp.
+REGRAS: TODOS os valores de visualStyle, script, caption e hashtags DEVEM ser strings simples de texto (NUNCA objetos ou arrays aninhados).
 Responda SOMENTE em JSON válido:
 {
   "pieces": [
-    {"title":"Chamada Principal","format":"4:5","network":"Instagram","visualStyle":"Como gravar/fotografar, cores e enquadramento","script":"Texto na tela ou fala do vídeo","caption":"Legenda pronta","hashtags":"#..."}
+    {"title":"Chamada Principal","format":"4:5","network":"Instagram","visualStyle":"Como gravar/fotografar, cores e enquadramento em texto corrido","script":"Texto na tela ou fala do vídeo","caption":"Legenda pronta","hashtags":"#estetica #promocao"}
   ]
 }`;
-      const raw = await runCloudflareAI({ prompt });
-      const parsed = extractJsonBlock(raw);
+      const parsed = await runCloudflareAIJson({ prompt, maxTokens: 1950, temperature: 0.45 });
+      const normalizedPieces = (Array.isArray(parsed.pieces) ? parsed.pieces : []).map((pc) => ({
+        title: aiText(pc?.title) || 'Peça',
+        format: aiText(pc?.format) || '4:5',
+        network: aiText(pc?.network) || 'Instagram',
+        visualStyle: aiText(pc?.visualStyle),
+        script: aiText(pc?.script),
+        caption: aiText(pc?.caption),
+        hashtags: Array.isArray(pc?.hashtags) ? pc.hashtags.map((h) => aiText(h)).join(' ') : aiText(pc?.hashtags),
+      }));
+      if (normalizedPieces.length === 0) {
+        throw new Error('A I.A. retornou a campanha vazia. Tente novamente.');
+      }
       state.campaigns.unshift({
         id: `camp_${Date.now()}`,
         name,
         objective,
         offers,
         style,
-        pieces: Array.isArray(parsed.pieces) ? parsed.pieces : [],
+        pieces: normalizedPieces,
       });
       await recordAiCreditUsage(`Campanha: ${name}`);
       await saveLocalStudio();
       renderCampaigns();
       e.target.reset();
+      setInlineStatus('campInlineStatus', 'success', `Campanha "${name}" criada com ${normalizedPieces.length} peças!`);
       showToast('Campanha criada com sucesso!');
     } catch (err) {
-      showToast(`Erro ao gerar campanha: ${err.message || err}`);
+      const msg = err.message || String(err);
+      setInlineStatus('campInlineStatus', 'error', `Erro ao gerar campanha: ${msg}`);
+      showToast(`Erro ao gerar campanha: ${msg}`, true);
     } finally {
       btn.disabled = false;
     }
@@ -2423,6 +2828,7 @@ Responda SOMENTE em JSON válido:
     renderPostsList();
     renderPostEditor();
     switchTab('posts');
+    void checkAiHealth(true);
 
     setTimeout(() => {
       const splash = document.getElementById('splashScreen');

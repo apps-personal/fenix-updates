@@ -760,8 +760,14 @@ $('btnSidebarToggle').addEventListener('click', () => {
 });
 $('globalSearch').addEventListener('input', (e) => {
   state.search = e.target.value;
+  const inlineEl = document.getElementById('clientesInlineSearch');
+  if (inlineEl && inlineEl.value !== state.search) inlineEl.value = state.search;
   if (state.nav !== 'clientes' && state.search.trim()) setNav('clientes');
-  else renderApp();
+  else if (state.nav === 'clientes' && !state.clientId && document.getElementById('clientesListContainer')) {
+    updateClientesFilteredView();
+  } else {
+    renderApp();
+  }
 });
 
 function openModal(title, html) {
@@ -1294,18 +1300,80 @@ function renderClientes() {
     `;
   }
 
+  const normStr = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  function getFilteredClientes() {
+    const q = normStr(state.search.trim());
+    return getCli().filter(c => {
+      if (state.pastaAtiva && c.pasta !== state.pastaAtiva) return false;
+      if (!q) return true;
+      return normStr(c.nome).includes(q)
+        || normStr(c.tel).includes(q)
+        || normStr(c.cpf).includes(q)
+        || normStr(c.email).includes(q)
+        || normStr(c.pasta).includes(q);
+    }).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  }
+
+  window.renderClientesListHtml = function renderClientesListHtml() {
+    const list = getFilteredClientes();
+    if (!list.length) {
+      return state.search.trim()
+        ? `<div class="p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            <p>Nenhuma cliente encontrada para "${esc(state.search.trim())}".</p>
+            <button type="button" onclick="clearClientesSearch()" class="mt-2 inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">Limpar pesquisa</button>
+          </div>`
+        : emptyState('users', 'Nenhuma cliente cadastrada', 'Clique em Nova cliente para começar.');
+    }
+    return list.map(c => {
+      const tot = cliTotals(c.id);
+      return `<button onclick="state.clientId='${c.id}';state.cliTab='pacotes';state.pacoteId=null;renderApp()" class="flex w-full items-center justify-between px-5 py-3.5 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
+        <div>
+          <div class="flex items-center gap-2"><p class="text-sm font-medium">${esc(c.nome)}</p>${c.pasta ? `<span class="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">${esc(c.pasta)}</span>` : ''}</div>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">${esc(c.tel || 'Sem telefone')} · ${cliPkgs(c.id).length} pacote(s) · ${cliAvulsas(c.id).length} avulsa(s)</p>
+        </div>
+        <span class="rounded-full px-2.5 py-1 text-[11px] font-medium ${tot.saldo > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'}">${tot.saldo > 0 ? 'Deve ' + fmtBRL(tot.saldo) : 'Em dia'}</span>
+      </button>`;
+    }).join('');
+  };
+
+  window.updateClientesFilteredView = function updateClientesFilteredView() {
+    const list = getFilteredClientes();
+    const countEl = document.getElementById('clientesCountLabel');
+    if (countEl) countEl.textContent = String(list.length);
+    const listEl = document.getElementById('clientesListContainer');
+    if (listEl) listEl.innerHTML = renderClientesListHtml();
+    const clearBtn = document.getElementById('clientesClearBtn');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !state.search.trim());
+    refreshIcons();
+  };
+
+  window.handleClientesSearchInput = function handleClientesSearchInput(val) {
+    state.search = val;
+    const gs = $('globalSearch');
+    if (gs && gs.value !== val) gs.value = val;
+    updateClientesFilteredView();
+  };
+
+  window.clearClientesSearch = function clearClientesSearch() {
+    state.search = '';
+    const gs = $('globalSearch');
+    if (gs) gs.value = '';
+    const inlineEl = document.getElementById('clientesInlineSearch');
+    if (inlineEl) {
+      inlineEl.value = '';
+      inlineEl.focus();
+    }
+    updateClientesFilteredView();
+  };
+
   const allPastas = Array.from(new Set([...(DB.pastas || []), ...getCli().map(x => x.pasta).filter(Boolean)]));
-  const q = state.search.trim().toLowerCase();
-  const list = getCli().filter(c => {
-    if (state.pastaAtiva && c.pasta !== state.pastaAtiva) return false;
-    if (!q) return true;
-    return String(c.nome || '').toLowerCase().includes(q) || String(c.tel || '').includes(q) || String(c.cpf || '').includes(q);
-  }).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  const list = getFilteredClientes();
 
   return `
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 class="text-xl font-semibold">Clientes (${list.length})</h2><p class="text-xs text-zinc-500 dark:text-zinc-400">Gerencie pastas/parcerias, fichas, pacotes, avulsas e pagamentos.</p></div>
+        <div><h2 class="text-xl font-semibold">Clientes (<span id="clientesCountLabel">${list.length}</span>)</h2><p class="text-xs text-zinc-500 dark:text-zinc-400">Gerencie pastas/parcerias, fichas, pacotes, avulsas e pagamentos.</p></div>
         <div class="flex gap-2">
           <button onclick="openNewPastaModal()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
             <i data-lucide="folder-plus" class="h-3.5 w-3.5"></i><span>Nova pasta</span>
@@ -1314,6 +1382,12 @@ function renderClientes() {
             <i data-lucide="user-plus" class="h-3.5 w-3.5"></i><span>Nova cliente</span>
           </button>
         </div>
+      </div>
+
+      <div class="relative">
+        <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400"></i>
+        <input id="clientesInlineSearch" type="text" value="${esc(state.search)}" oninput="handleClientesSearchInput(this.value)" placeholder="Pesquisar cliente por nome, telefone, CPF, e-mail ou pasta..." class="h-10 w-full rounded-xl border border-zinc-200 bg-white pr-9 pl-10 text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100" />
+        <button id="clientesClearBtn" type="button" onclick="clearClientesSearch()" class="${state.search.trim() ? '' : 'hidden '}absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-sm font-semibold text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200" title="Limpar pesquisa">×</button>
       </div>
 
       ${allPastas.length ? `
@@ -1326,17 +1400,8 @@ function renderClientes() {
         </div>
       ` : ''}
 
-      <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
-        ${list.length ? list.map(c => {
-          const tot = cliTotals(c.id);
-          return `<button onclick="state.clientId='${c.id}';state.cliTab='pacotes';state.pacoteId=null;renderApp()" class="flex w-full items-center justify-between px-5 py-3.5 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
-            <div>
-              <div class="flex items-center gap-2"><p class="text-sm font-medium">${esc(c.nome)}</p>${c.pasta ? `<span class="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">${esc(c.pasta)}</span>` : ''}</div>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400">${esc(c.tel || 'Sem telefone')} · ${cliPkgs(c.id).length} pacote(s) · ${cliAvulsas(c.id).length} avulsa(s)</p>
-            </div>
-            <span class="rounded-full px-2.5 py-1 text-[11px] font-medium ${tot.saldo > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'}">${tot.saldo > 0 ? 'Deve ' + fmtBRL(tot.saldo) : 'Em dia'}</span>
-          </button>`;
-        }).join('') : emptyState('users', 'Nenhuma cliente cadastrada', 'Clique em Nova cliente para começar.')}
+      <div id="clientesListContainer" class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+        ${renderClientesListHtml()}
       </div>
     </div>
   `;

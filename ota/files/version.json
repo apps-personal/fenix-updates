@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.1.3",
-  "buildNumber": 18,
+  "centralVersion": "0.1.4",
+  "buildNumber": 19,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,17 +8,17 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Fênix Social Studio liberado oficialmente na pasta do Pacote Fênix Estética com I.A. gratuita via Cloudflare Workers AI (texto + visão de prints).",
-    "Passaportes, planos de assinatura, limite mensal de I.A. e aba Meu Plano 100% ativos na Central."
+    "Fênix Social Studio: leitura fiel de prints (inclusive 2–3 prints lado a lado sem alucinar), parser JSON blindado contra [object Object], timeout + retry automático e botão Testar I.A.",
+    "Nova barra de pesquisa de clientes diretamente em Passaportes (Clientes registradas e Todos os Passaportes) e dentro do Fênix Estética (busca sem acento por nome, telefone, CPF, e-mail ou pasta)."
   ],
   "centralVersions": [
     {
-      "version": "0.1.3",
+      "version": "0.1.4",
       "date": "14/12/2026",
-      "title": "Atualização v0.1.3 Beta",
+      "title": "Atualização v0.1.4 Beta",
       "notes": [
-        "Fênix Social Studio reativado e disponível para obter e abrir normalmente na Loja, Início, Pasta do Pacote e Meu Plano.",
-        "I.A. do Consultor de Perfil, Legendas e Campanhas rodando em definitivo no Cloudflare Workers AI."
+        "Corrigida a chamada e leitura da I.A. no Fênix Social Studio: composição multi-print no canvas, parser JSON com reparo automático, normalização anti-[object Object], timeout + retry e banner de status com botão Testar I.A.",
+        "Adicionada pesquisa instantânea de clientes na aba Passaportes da Central (por nome, Gmail, plano, status ou código) e busca direta na tela de Clientes do Fênix Estética e Fênix Estética Novo."
       ]
     },
     {

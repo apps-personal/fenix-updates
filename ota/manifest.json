@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.1.3",
-  "buildNumber": 18,
+  "centralVersion": "0.1.4",
+  "buildNumber": 19,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
-  "title": "Atualização v0.1.3 Beta",
+  "title": "Atualização v0.1.4 Beta",
   "notes": [
-    "Fênix Social Studio liberado oficialmente na pasta do Pacote Fênix Estética com I.A. gratuita via Cloudflare Workers AI (texto + visão de prints).",
-    "Passaportes, planos de assinatura, limite mensal de I.A. e aba Meu Plano 100% ativos na Central."
+    "Fênix Social Studio: leitura fiel de prints (inclusive 2–3 prints lado a lado sem alucinar), parser JSON blindado contra [object Object], timeout + retry automático e botão Testar I.A.",
+    "Nova barra de pesquisa de clientes diretamente em Passaportes (Clientes registradas e Todos os Passaportes) e dentro do Fênix Estética (busca sem acento por nome, telefone, CPF, e-mail ou pasta)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,15 +16,15 @@
     },
     {
       "path": "version.json",
-      "size": 14080
+      "size": 14428
     },
     {
-      "path": "assets/index-BTHqB1zi.js",
-      "size": 1150167
+      "path": "assets/index-CBLUJB-y.js",
+      "size": 1153644
     },
     {
-      "path": "assets/index-Cyy0XaUK.css",
-      "size": 147467
+      "path": "assets/index-DSp2hLzp.css",
+      "size": 148345
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -32,7 +32,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 270169
+      "size": 273486
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -40,7 +40,7 @@
     },
     {
       "path": "apps/fenix-estetica-novo/index.html",
-      "size": 276425
+      "size": 279742
     },
     {
       "path": "apps/fenix-estetica-novo/clients/index.html",
@@ -64,7 +64,7 @@
     },
     {
       "path": "apps/fenix-social/index.html",
-      "size": 128950
+      "size": 148111
     }
   ],
   "apps": {
