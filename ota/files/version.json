@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.1.5",
-  "buildNumber": 20,
+  "centralVersion": "0.1.6",
+  "buildNumber": 21,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,17 +8,17 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Corrigido erro de permissão (Missing or insufficient permissions) ao ativar código de Passaporte e salvar licença da cliente.",
-    "Passaportes, pesquisa de clientes, Fênix Social Studio (Cloudflare Workers AI) e Fênix Estética atualizados para v0.1.5 Beta."
+    "Novo módulo Assistente Toxina Botulínica dentro do Fênix Estética (v0.0.7 Beta): calculadora de diluição, mapa de pontos em foto real, cálculo de seringa, PDF com assinatura, frascos abertos, geladeira, Antes & Depois e Termo.",
+    "Atalho direto na barra lateral (Clínico & Injetáveis) + aba Toxina dentro da ficha de cada cliente + botão de ocultar/mostrar em Configurações."
   ],
   "centralVersions": [
     {
-      "version": "0.1.5",
+      "version": "0.1.6",
       "date": "14/12/2026",
-      "title": "Atualização v0.1.5 Beta",
+      "title": "Atualização v0.1.6 Beta",
       "notes": [
-        "Corrigido erro 'Missing or insufficient permissions' na ativação de passaporte e criação/atualização da licença da cliente (e-mail case-insensitive, timestamp exato, fallback de createdAt legado e remoção da exigência rígida de email_verified nas regras).",
-        "Painel de Passaportes agora exibe erros de carregamento de licenças diretamente na tela e orienta sobre quando a cliente entra em Clientes registradas."
+        "Fênix Estética v0.0.7 Beta ganha o módulo completo Assistente Toxina Botulínica na barra lateral e na ficha das clientes: Calculadora de Diluição (seca/molhada/personalizada), Mapa Facial com pontos coloridos por U e cálculo automático de mL/traços, assinaturas digitais e PDF.",
+        "Controle de Frasco Aberto, Controle de Geladeira (2°C–8°C com planilha ANVISA), Antes & Depois com slider, Fórmulas, Teoria, Intercorrências, Alertas ANVISA e Termo de Consentimento A4."
       ]
     },
     {
@@ -161,10 +161,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.6",
+      "latestVersion": "0.0.7",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-14",
       "versions": [
+        {
+          "version": "0.0.7",
+          "date": "14/12/2026",
+          "title": "Atualização v0.0.7 Beta",
+          "notes": [
+            "Novo módulo Assistente Toxina Botulínica na barra lateral (Clínico & Injetáveis) e aba Toxina na ficha de cada cliente: diluição, mapa facial em foto real, seringa, assinatura digital, PDF, frascos abertos, geladeira, Antes & Depois e Termo."
+          ]
+        },
         {
           "version": "0.0.6",
           "date": "14/12/2026",

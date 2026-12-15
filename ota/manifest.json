@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.1.5",
-  "buildNumber": 20,
+  "centralVersion": "0.1.6",
+  "buildNumber": 21,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
-  "title": "Atualização v0.1.5 Beta",
+  "title": "Atualização v0.1.6 Beta",
   "notes": [
-    "Corrigido erro de permissão (Missing or insufficient permissions) ao ativar código de Passaporte e salvar licença da cliente.",
-    "Passaportes, pesquisa de clientes, Fênix Social Studio (Cloudflare Workers AI) e Fênix Estética atualizados para v0.1.5 Beta."
+    "Novo módulo Assistente Toxina Botulínica dentro do Fênix Estética (v0.0.7 Beta): calculadora de diluição, mapa de pontos em foto real, cálculo de seringa, PDF com assinatura, frascos abertos, geladeira, Antes & Depois e Termo.",
+    "Atalho direto na barra lateral (Clínico & Injetáveis) + aba Toxina dentro da ficha de cada cliente + botão de ocultar/mostrar em Configurações."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,15 +16,15 @@
     },
     {
       "path": "version.json",
-      "size": 14289
+      "size": 14899
     },
     {
-      "path": "assets/index-c6iqseDr.js",
+      "path": "assets/index-C5CK62TD.js",
       "size": 1154625
     },
     {
-      "path": "assets/index-DZczmSif.css",
-      "size": 148751
+      "path": "assets/index-CmPpBf-m.css",
+      "size": 153020
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -32,7 +32,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 273486
+      "size": 368008
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -69,10 +69,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.6",
+      "latestVersion": "0.0.7",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-14",
       "versions": [
+        {
+          "version": "0.0.7",
+          "date": "14/12/2026",
+          "title": "Atualização v0.0.7 Beta",
+          "notes": [
+            "Novo módulo Assistente Toxina Botulínica na barra lateral (Clínico & Injetáveis) e aba Toxina na ficha de cada cliente: diluição, mapa facial em foto real, seringa, assinatura digital, PDF, frascos abertos, geladeira, Antes & Depois e Termo."
+          ]
+        },
         {
           "version": "0.0.6",
           "date": "14/12/2026",
