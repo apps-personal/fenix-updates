@@ -243,11 +243,10 @@
         </div>
 
         <div id="navGroupToxina">
-          <p class="nav-group-label mb-1.5 px-2 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Clínico & Injetáveis</p>
+          <p class="nav-group-label mb-1.5 px-2 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Clínico</p>
           <div class="space-y-0.5">
-            <button data-nav="toxina" class="nav-item flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 font-medium transition">
-              <span class="flex min-w-0 items-center gap-2.5"><i data-lucide="syringe" class="h-4 w-4 shrink-0 text-amber-500"></i><span class="nav-label truncate">Toxina Botulínica</span></span>
-              <span class="nav-label rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">NOVO</span>
+            <button data-nav="toxina" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
+              <i data-lucide="scan-face" class="h-4 w-4 shrink-0"></i><span class="nav-label truncate">Mapa de Aplicação</span>
             </button>
           </div>
         </div>
@@ -1101,10 +1100,8 @@ function renderClientes() {
     const docsCli = getDoc().filter(d => d.clientId === c.id);
     const respsCli = getResp().filter(r => r.clientId === c.id);
     const arqs = getArq().filter(f => f.clientId === c.id || (f.link && f.link.clientId === c.id));
-    const toxDbCli = typeof loadToxinaDB === 'function' ? loadToxinaDB() : { maps: [], antesDepois: [] };
+    const toxDbCli = typeof loadToxinaDB === 'function' ? loadToxinaDB() : { maps: [] };
     const toxCliMaps = (toxDbCli.maps || []).filter(m => m.clientId === c.id);
-    const toxCliBA = (toxDbCli.antesDepois || []).filter(x => x.clientId === c.id);
-    const toxTotalCount = toxCliMaps.length + toxCliBA.length;
     const idade = calcIdade(c.nasc);
     const allPastas = Array.from(new Set([...(DB.pastas || []), ...getCli().map(x => x.pasta).filter(Boolean)]));
 
@@ -1116,7 +1113,7 @@ function renderClientes() {
       ['catalogo', 'Catálogo (' + catCli.length + ')'],
       ['documentos', 'Documentos (' + docsCli.length + ')'],
       ['anamnese', 'Anamnese (' + respsCli.length + ')'],
-      ['toxina', 'Toxina (' + toxTotalCount + ')'],
+      ['toxina', 'Mapa de Aplicação (' + toxCliMaps.length + ')'],
       ['arquivos', 'Arquivos (' + arqs.length + ')'],
       ['info', 'Informações'],
     ];
@@ -1289,53 +1286,36 @@ function renderClientes() {
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-semibold">Toxina Botulínica & Antes/Depois (${toxTotalCount})</h3>
-              <p class="text-[11px] text-zinc-500">Mapas de aplicação com foto, unidades, seringa, assinatura e comparativos desta cliente.</p>
+              <h3 class="text-sm font-semibold">Mapas de Aplicação (${toxCliMaps.length})</h3>
+              <p class="text-[11px] text-zinc-500">Marcações faciais com linhas de referência, pontos de aplicação e locais para consertar.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openToxinaForClient('${c.id}','antesdepois')" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-                <i data-lucide="columns-2" class="h-3.5 w-3.5"></i><span>+ Antes e Depois</span>
-              </button>
-              <button onclick="openToxinaForClient('${c.id}','mapa')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
-                <i data-lucide="syringe" class="h-3.5 w-3.5"></i><span>+ Novo Mapa de Aplicação</span>
-              </button>
-            </div>
+            <button onclick="openToxinaForClient('${c.id}')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
+              <i data-lucide="scan-face" class="h-3.5 w-3.5"></i><span>+ Novo Mapa</span>
+            </button>
           </div>
 
           <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
-            ${toxCliMaps.length ? toxCliMaps.map(m => `
+            ${toxCliMaps.length ? toxCliMaps.map(m => {
+              const cStats = typeof getMapaColorCounts === 'function' ? getMapaColorCounts(m) : { white: 0, blue: (m.points || []).length, red: 0 };
+              const genTxt = m.gender === 'homem' ? 'Homem' : 'Mulher';
+              const ageTxt = m.age ? (esc(m.age) + ' anos') : '';
+              return `
               <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
                 <div class="flex items-center gap-3 min-w-0">
-                  ${m.photoDataUrl ? `<img src="${m.photoDataUrl}" class="h-11 w-11 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />` : `<div class="flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950"><i data-lucide="syringe" class="h-4 w-4 text-amber-500"></i></div>`}
+                  ${(m.previewDataUrl || m.photoDataUrl || m.customPhotoDataUrl) ? `<img src="${m.previewDataUrl || m.photoDataUrl || m.customPhotoDataUrl}" class="h-12 w-10 rounded-lg border border-zinc-200 bg-zinc-100 object-cover dark:border-zinc-700 dark:bg-zinc-950" />` : `<div class="flex h-12 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950"><i data-lucide="scan-face" class="h-4 w-4 text-zinc-500"></i></div>`}
                   <div class="min-w-0">
-                    <p class="truncate font-semibold">${esc(m.marca || 'Toxina')} · ${Number(m.totalUnits || 0)} U (${Number(m.volumeMl || 0).toFixed(2)} mL)</p>
-                    <p class="text-[11px] text-zinc-500">${fmtDate(m.date)} · ${esc(m.diluicaoTipo === 'molhada' ? 'Diluição Molhada' : m.diluicaoTipo === 'personalizada' ? 'Diluição Personalizada' : 'Diluição Seca')} · ${(m.points || []).length} pontos</p>
+                    <p class="truncate font-semibold">${esc(m.patientName || c.nome)} · ${genTxt}${ageTxt ? ' · ' + ageTxt : ''}</p>
+                    <p class="text-[11px] text-zinc-500">${fmtDate(m.date)} · ${cStats.white} ref. (branco) · ${cStats.blue} aplicação (azul) · ${cStats.red} consertar (vermelho)</p>
                   </div>
                 </div>
                 <div class="flex gap-1.5">
                   <button onclick="openSavedToxMap('${m.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Abrir</button>
                   <button onclick="printToxMapById('${m.id}')" class="rounded-lg bg-zinc-900 px-2.5 py-1 font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">PDF</button>
+                  <button onclick="deleteSavedMapa('${m.id}')" class="rounded-lg border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400">Excluir</button>
                 </div>
-              </div>
-            `).join('') : emptyState('syringe', 'Nenhum mapa de aplicação salvo para esta cliente', 'Clique em + Novo Mapa de Aplicação para marcar pontos, doses e gerar o PDF.')}
+              </div>`;
+            }).join('') : emptyState('scan-face', 'Nenhum mapa de aplicação salvo para este paciente', 'Clique em + Novo Mapa para desenhar linhas, pontos e gerar o PDF.')}
           </div>
-
-          ${toxCliBA.length ? `
-            <div class="space-y-2">
-              <h4 class="text-xs font-semibold text-zinc-500 uppercase">Comparativos Antes e Depois (${toxCliBA.length})</h4>
-              <div class="grid gap-3 sm:grid-cols-2">
-                ${toxCliBA.map(item => `
-                  <div class="rounded-2xl border border-zinc-200 bg-white/90 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/90">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold">${esc(item.area || 'Aplicação')}</span>
-                      <button onclick="openToxinaForClient('${c.id}','antesdepois')" class="text-[11px] text-amber-600 hover:underline dark:text-amber-400">Ver slider</button>
-                    </div>
-                    <p class="mt-0.5 text-[11px] text-zinc-500">Antes: ${fmtDate(item.dateBefore)} · Depois: ${fmtDate(item.dateAfter)}</p>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
         </div>
       `;
     } else if (state.cliTab === 'arquivos') {
@@ -2931,10 +2911,10 @@ function renderConfig() {
         <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
           <div class="flex items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-semibold">Módulo Toxina Botulínica</h3>
-              <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Exibe ou oculta o Assistente Toxina Botulínica na barra lateral (calculadora, mapa facial, frascos e geladeira).</p>
+              <h3 class="text-sm font-semibold">Módulo Mapa de Aplicação</h3>
+              <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Exibe ou oculta o Mapa de Aplicação facial na barra lateral.</p>
             </div>
-            <button type="button" onclick="toggleToxinaModuleVisibility()" class="shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold ${isToxinaModuleEnabled() ? 'bg-amber-400 text-zinc-950' : 'border border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">
+            <button type="button" onclick="toggleToxinaModuleVisibility()" class="shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold ${isToxinaModuleEnabled() ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">
               ${isToxinaModuleEnabled() ? 'Ativado' : 'Oculto'}
             </button>
           </div>
@@ -2945,7 +2925,7 @@ function renderConfig() {
           <div class="mt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             <p>Registros: <strong>${getCli().length}</strong> clientes · <strong>${getPkg().length}</strong> pacotes · <strong>${getAg().length}</strong> agendamentos</p>
             <p>Armazenamento de anexos: <strong>${mbStr}</strong> (${getArq().length} arquivos)</p>
-            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.7 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
+            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.8 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
           </div>
         </div>
       </div>
@@ -4441,29 +4421,40 @@ window.openTermosModal = () => {
   `);
 };
 
-// ==================== ASSISTENTE TOXINA BOTULÍNICA ====================
-const TOX_BRANDS = [
-  { id: 'Botox', unidades: [50, 100, 200], note: 'OnabotulinumtoxinA (referência clássica)' },
-  { id: 'Dysport', unidades: [300, 500], note: 'AbobotulinumtoxinA (conversão típica 2,5:1 a 3:1)' },
-  { id: 'Xeomin', unidades: [50, 100], note: 'IncobotulinumtoxinA (livre de proteínas complexantes)' },
-  { id: 'Botulift', unidades: [50, 100, 200], note: 'Toxina Botulínica tipo A' },
-  { id: 'Nabota', unidades: [50, 100, 200], note: 'PrabotulinumtoxinA' },
-  { id: 'Botulim', unidades: [50, 100, 200], note: 'Toxina Botulínica tipo A' },
-  { id: 'Letybo', unidades: [50, 100], note: 'LetibotulinumtoxinA' },
-  { id: 'Prosigne', unidades: [50, 100], note: 'Toxina Botulínica tipo A' },
-];
+// ==================== MAPA DE APLICAÇÃO FACIAL ====================
+const MAPA_MODEL_PATHS = {
+  mulher: '../../assets/mapa-aplicacao/modelo-mulher.png',
+  homem: '../../assets/mapa-aplicacao/modelo-homem.png',
+};
 
-const TOX_UNIT_COLORS = [
-  { u: 1, hex: '#ec4899', label: '1 U' },
-  { u: 2, hex: '#3b82f6', label: '2 U' },
-  { u: 2.5, hex: '#06b6d4', label: '2,5 U' },
-  { u: 3, hex: '#10b981', label: '3 U' },
-  { u: 4, hex: '#f59e0b', label: '4 U' },
-  { u: 5, hex: '#ef4444', label: '5 U' },
-  { u: 6, hex: '#8b5cf6', label: '6 U' },
-  { u: 8, hex: '#ea580c', label: '8 U' },
-  { u: 10, hex: '#18181b', label: '10 U' },
-];
+const MAPA_COLORS = {
+  white: { id: 'white', label: 'Branco', role: 'Linhas de referência', hex: '#ffffff', strokeShadow: 'rgba(0,0,0,0.65)' },
+  blue: { id: 'blue', label: 'Azul', role: 'Pontos de aplicação', hex: '#2563eb', strokeShadow: 'rgba(255,255,255,0.85)' },
+  red: { id: 'red', label: 'Vermelho', role: 'Onde consertar', hex: '#dc2626', strokeShadow: 'rgba(255,255,255,0.85)' },
+};
+
+const MAPA_SIZES = {
+  thin: { id: 'thin', label: 'Extra fino', lineWidth: 1.6, pointRadius: 4.2 },
+  fine: { id: 'fine', label: 'Fino', lineWidth: 2.6, pointRadius: 5.8 },
+  medium: { id: 'medium', label: 'Médio', lineWidth: 4.2, pointRadius: 8.0 },
+};
+
+const _mapaImgCache = {};
+function loadMapaImageCached(src, cb) {
+  if (!src) { cb(null); return; }
+  const cached = _mapaImgCache[src];
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    cb(cached);
+    return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    _mapaImgCache[src] = img;
+    cb(img);
+  };
+  img.onerror = () => cb(null);
+  img.src = src;
+}
 
 window.isToxinaModuleEnabled = function isToxinaModuleEnabled() {
   try { return localStorage.getItem('fenix_show_toxina') !== '0'; } catch { return true; }
@@ -4487,13 +4478,7 @@ function getToxinaStoreKey() {
 }
 
 function defaultToxinaDB() {
-  return {
-    diluicao: { marca: 'Botox', unidades: 100, tipo: 'seca', mlCustom: 1.0 },
-    maps: [],
-    frascos: [],
-    geladeira: [],
-    antesDepois: [],
-  };
+  return { maps: [] };
 }
 
 function loadToxinaDB() {
@@ -4501,13 +4486,8 @@ function loadToxinaDB() {
     const raw = localStorage.getItem(getToxinaStoreKey());
     if (!raw) return defaultToxinaDB();
     const parsed = JSON.parse(raw);
-    const def = defaultToxinaDB();
     return {
-      diluicao: { ...def.diluicao, ...(parsed.diluicao || {}) },
       maps: Array.isArray(parsed.maps) ? parsed.maps : [],
-      frascos: Array.isArray(parsed.frascos) ? parsed.frascos : [],
-      geladeira: Array.isArray(parsed.geladeira) ? parsed.geladeira : [],
-      antesDepois: Array.isArray(parsed.antesDepois) ? parsed.antesDepois : [],
     };
   } catch {
     return defaultToxinaDB();
@@ -4518,1402 +4498,760 @@ function saveToxinaDB(tdb) {
   try {
     localStorage.setItem(getToxinaStoreKey(), JSON.stringify(tdb));
     return true;
-  } catch (e) {
-    alert('Armazenamento local cheio. Tente remover mapas ou fotos antigas de Antes e Depois.');
+  } catch {
+    alert('Armazenamento local cheio. Exclua mapas antigos para liberar espaço.');
     return false;
   }
 }
 
-function toxCalcSoroMl(marca, unidades, tipo, mlCustom) {
-  const u = Math.max(10, Number(unidades) || 100);
-  if (tipo === 'personalizada') return Math.max(0.1, Number(mlCustom) || 1.0);
-  const factor = marca === 'Dysport' ? (tipo === 'molhada' ? 0.01 : 0.005) : (tipo === 'molhada' ? 0.02 : 0.01);
-  return Math.round(u * factor * 100) / 100;
+function createEmptyMapaDraft(clientId) {
+  const cli = clientId ? cliById(clientId) : null;
+  const ageVal = cli && cli.nasc ? calcIdade(cli.nasc) : '';
+  return {
+    id: uid(),
+    clientId: cli ? cli.id : '',
+    patientName: cli ? cli.nome : '',
+    gender: 'mulher',
+    age: ageVal !== null && ageVal !== undefined && ageVal !== '' ? String(ageVal) : '',
+    date: todayISO(),
+    sourceMode: 'modelo',
+    customPhotoDataUrl: '',
+    activeColor: 'white',
+    activeTool: 'line',
+    strokeSize: 'fine',
+    items: [],
+    notes: '',
+  };
 }
 
-function toxModelFaceDataUrl() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720">
-    <defs>
-      <radialGradient id="skin" cx="50%" cy="42%" r="55%">
-        <stop offset="0%" stop-color="#fff8f1"/>
-        <stop offset="100%" stop-color="#f3e5d8"/>
-      </radialGradient>
-    </defs>
-    <rect width="600" height="720" fill="#fafafa"/>
-    <path d="M180,680 C190,610 215,580 245,565 L245,525 L355,525 L355,565 C385,580 410,610 420,680 Z" fill="#f1dfd1" stroke="#d6c2b2" stroke-width="2"/>
-    <path d="M165,305 C165,165 225,110 300,110 C375,110 435,165 435,305 C435,435 375,540 300,540 C225,540 165,435 165,305 Z" fill="url(#skin)" stroke="#cbb4a2" stroke-width="2.5"/>
-    <path d="M165,280 C145,280 142,330 156,355 C163,366 171,365 173,350" fill="#f3e3d5" stroke="#cbb4a2" stroke-width="2"/>
-    <path d="M435,280 C455,280 458,330 444,355 C437,366 429,365 427,350" fill="#f3e3d5" stroke="#cbb4a2" stroke-width="2"/>
-    <path d="M210,275 Q245,256 278,272" fill="none" stroke="#8a7160" stroke-width="4" stroke-linecap="round"/>
-    <path d="M390,275 Q355,256 322,272" fill="none" stroke="#8a7160" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="245" cy="298" rx="22" ry="11" fill="#ffffff" stroke="#a68d7b" stroke-width="2"/>
-    <circle cx="245" cy="298" r="6" fill="#5e493d"/>
-    <ellipse cx="355" cy="298" rx="22" ry="11" fill="#ffffff" stroke="#a68d7b" stroke-width="2"/>
-    <circle cx="355" cy="298" r="6" fill="#5e493d"/>
-    <path d="M292,290 C288,340 282,368 275,382 C285,392 315,392 325,382 C318,368 312,340 308,290" fill="none" stroke="#bfa491" stroke-width="2" stroke-linecap="round"/>
-    <path d="M254,438 Q282,424 300,434 Q318,424 346,438 Q300,466 254,438 Z" fill="#e8bcb6" stroke="#c38e86" stroke-width="1.8"/>
-    <path d="M254,438 Q300,444 346,438" fill="none" stroke="#b97f77" stroke-width="1.5"/>
-    <line x1="300" y1="120" x2="300" y2="530" stroke="#e4e4e7" stroke-dasharray="6,6" stroke-width="1.5"/>
-    <path d="M205,215 Q300,198 395,215" fill="none" stroke="#e4e4e7" stroke-dasharray="5,5" stroke-width="1.5"/>
-    <text x="300" y="72" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#71717a">MODELO FACIAL — CLIQUE PARA MARCAR PONTOS</text>
-  </svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-}
-
-function compressToxinaImage(fileOrUrl, maxDim = 900, quality = 0.78) {
-  return new Promise((resolve) => {
-    const processSrc = (src) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-        const w = Math.max(1, Math.round((img.width || 1) * scale));
-        const h = Math.max(1, Math.round((img.height || 1) * scale));
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = () => resolve(src);
-      img.src = src;
-    };
-    if (typeof fileOrUrl === 'string') return processSrc(fileOrUrl);
-    const reader = new FileReader();
-    reader.onload = () => processSrc(String(reader.result || ''));
-    reader.readAsDataURL(fileOrUrl);
-  });
-}
-
-function ensureToxDraft(tdb) {
-  const dbRef = tdb || loadToxinaDB();
-  if (!state.toxDraft) {
-    const dil = dbRef.diluicao || { marca: 'Botox', unidades: 100, tipo: 'seca', mlCustom: 1.0 };
-    const soroMl = toxCalcSoroMl(dil.marca, dil.unidades, dil.tipo, dil.mlCustom);
-    state.toxDraft = {
-      id: null,
-      clientId: '',
-      clientName: '',
-      date: todayISO(),
-      syringeMl: 0.5,
-      syringeStep: 0.01,
-      marca: dil.marca || 'Botox',
-      frascoU: Number(dil.unidades) || 100,
-      diluicaoTipo: dil.tipo || 'seca',
-      soroMl,
-      lote: '',
-      validade: '',
-      obs: '',
-      photoDataUrl: toxModelFaceDataUrl(),
-      useModel: true,
-      points: [],
-      activeColor: '#ec4899',
-      activeUnits: 2,
-      sigPatient: '',
-      sigProf: '',
-    };
+function ensureToxDraft() {
+  if (!state.toxDraft || typeof state.toxDraft !== 'object') {
+    state.toxDraft = createEmptyMapaDraft(state.clientId || '');
+  }
+  if (!Array.isArray(state.toxDraft.items)) {
+    // Migrar pontos legados caso venham de mapa antigo
+    if (Array.isArray(state.toxDraft.points) && state.toxDraft.points.length) {
+      state.toxDraft.items = state.toxDraft.points.map(p => ({
+        type: 'point',
+        color: 'blue',
+        size: 'fine',
+        x: Math.max(0, Math.min(1, Number(p.xPct || 50) / 100)),
+        y: Math.max(0, Math.min(1, Number(p.yPct || 50) / 100)),
+      }));
+    } else {
+      state.toxDraft.items = [];
+    }
   }
   return state.toxDraft;
 }
 
-function calcMapMetrics(draft) {
-  const pts = Array.isArray(draft.points) ? draft.points : [];
-  const totalUnits = Math.round(pts.reduce((acc, p) => acc + (Number(p.units) || 0), 0) * 100) / 100;
-  const frascoU = Math.max(10, Number(draft.frascoU) || 100);
-  const soroMl = Math.max(0.1, Number(draft.soroMl) || 1.0);
-  const volumeMl = Math.round(((totalUnits * soroMl) / frascoU) * 1000) / 1000;
-  const step = Number(draft.syringeStep) || 0.01;
-  const tracos = Math.round((volumeMl / step) * 10) / 10;
-  const uPer01 = Math.round(((frascoU / soroMl) * 0.1) * 100) / 100;
-  const uPerTraco = Math.round(((frascoU / soroMl) * step) * 100) / 100;
-  const byColor = {};
-  pts.forEach((p) => {
-    const key = String(p.units) + '|' + String(p.color || '#ec4899');
-    if (!byColor[key]) byColor[key] = { units: Number(p.units) || 0, color: p.color || '#ec4899', count: 0, sum: 0 };
-    byColor[key].count += 1;
-    byColor[key].sum = Math.round((byColor[key].sum + (Number(p.units) || 0)) * 100) / 100;
-  });
-  return { totalUnits, volumeMl, tracos, uPer01, uPerTraco, count: pts.length, legend: Object.values(byColor) };
-}
-
-function renderAnnotatedMapImage(mapObj) {
-  return new Promise((resolve) => {
-    const src = mapObj.photoDataUrl || toxModelFaceDataUrl();
-    const img = new Image();
-    img.onload = () => {
-      const w = Math.max(600, img.naturalWidth || 600);
-      const h = Math.max(600, img.naturalHeight || 720);
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      const radius = Math.max(14, Math.round(Math.min(w, h) * 0.024));
-      (mapObj.points || []).forEach((pt) => {
-        const px = (Number(pt.xPct) / 100) * w;
-        const py = (Number(pt.yPct) / 100) * h;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fillStyle = pt.color || '#ec4899';
-        ctx.fill();
-        ctx.lineWidth = Math.max(2.5, radius * 0.16);
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${Math.round(radius * 0.92)}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(pt.units), px, py + 0.5);
-        ctx.restore();
-      });
-      resolve(c.toDataURL('image/png'));
-    };
-    img.onerror = () => resolve(src);
-    img.src = src;
-  });
-}
-
-window.openToxinaForClient = function openToxinaForClient(cid, subTab = 'mapa') {
-  const c = cliById(cid);
-  const tdb = loadToxinaDB();
-  state.toxEditMapId = null;
-  state.toxDraft = null;
-  const draft = ensureToxDraft(tdb);
-  if (c) {
-    draft.clientId = c.id;
-    draft.clientName = c.nome || '';
+window.getMapaColorCounts = function getMapaColorCounts(obj) {
+  const counts = { white: 0, blue: 0, red: 0 };
+  const items = Array.isArray(obj && obj.items) ? obj.items : [];
+  if (items.length) {
+    for (const it of items) {
+      if (it.color === 'white') counts.white += 1;
+      else if (it.color === 'blue') counts.blue += 1;
+      else if (it.color === 'red') counts.red += 1;
+    }
+    return counts;
   }
-  state.toxTab = subTab;
+  if (Array.isArray(obj && obj.points)) {
+    counts.blue = obj.points.length;
+  }
+  return counts;
+};
+
+function getMapaActiveSource(draft) {
+  if (draft.sourceMode === 'foto' && draft.customPhotoDataUrl) {
+    return draft.customPhotoDataUrl;
+  }
+  return draft.gender === 'homem' ? MAPA_MODEL_PATHS.homem : MAPA_MODEL_PATHS.mulher;
+}
+
+function drawMapaSceneOnCtx(ctx, W, H, img, items, previewStroke) {
+  ctx.clearRect(0, 0, W, H);
+  // Fundo estúdio neutro suave para destacar pele, cabelo e linhas brancas
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#e4e4e7');
+  bg.addColorStop(1, '#d4d4d8');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    const ir = img.naturalWidth / img.naturalHeight;
+    const cr = W / H;
+    let dw = W, dh = H, dx = 0, dy = 0;
+    if (ir > cr) {
+      dw = W;
+      dh = W / ir;
+      dy = (H - dh) / 2;
+    } else {
+      dh = H;
+      dw = H * ir;
+      dx = (W - dw) / 2;
+    }
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  const allItems = previewStroke ? [...items, previewStroke] : items;
+  for (const it of allItems) {
+    const col = MAPA_COLORS[it.color] || MAPA_COLORS.white;
+    const sz = MAPA_SIZES[it.size] || MAPA_SIZES.fine;
+    const scaleFactor = W / 520;
+
+    if (it.type === 'line' && Array.isArray(it.points) && it.points.length) {
+      const pts = it.points;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = col.hex;
+      ctx.lineWidth = sz.lineWidth * scaleFactor;
+      if (col.id === 'white') {
+        ctx.shadowColor = 'rgba(0,0,0,0.68)';
+        ctx.shadowBlur = 3.5 * scaleFactor;
+      } else {
+        ctx.shadowColor = 'rgba(255,255,255,0.65)';
+        ctx.shadowBlur = 2 * scaleFactor;
+      }
+      ctx.beginPath();
+      if (pts.length === 1) {
+        const px = pts[0].x * W;
+        const py = pts[0].y * H;
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + 0.5, py + 0.5);
+      } else {
+        ctx.moveTo(pts[0].x * W, pts[0].y * H);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const xc = ((pts[i].x + pts[i + 1].x) / 2) * W;
+          const yc = ((pts[i].y + pts[i + 1].y) / 2) * H;
+          ctx.quadraticCurveTo(pts[i].x * W, pts[i].y * H, xc, yc);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x * W, last.y * H);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else if (it.type === 'point') {
+      const px = it.x * W;
+      const py = it.y * H;
+      const r = sz.pointRadius * scaleFactor;
+      ctx.save();
+      // Anel sutil de contraste para visibilidade em qualquer tom de pele
+      ctx.beginPath();
+      ctx.arc(px, py, r + 1.2 * scaleFactor, 0, Math.PI * 2);
+      ctx.fillStyle = col.id === 'white' ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.92)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = col.hex;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function renderMapaCanvasNow(previewStroke) {
+  const canvas = document.getElementById('mapaCanvas');
+  if (!canvas) return;
+  const draft = ensureToxDraft();
+  const ctx = canvas.getContext('2d');
+  const src = getMapaActiveSource(draft);
+  loadMapaImageCached(src, (img) => {
+    const c = document.getElementById('mapaCanvas');
+    if (!c) return;
+    drawMapaSceneOnCtx(c.getContext('2d'), c.width, c.height, img, draft.items || [], previewStroke || null);
+  });
+}
+
+function updateMapaLiveCounters() {
+  const draft = ensureToxDraft();
+  const c = getMapaColorCounts(draft);
+  const wEl = document.getElementById('mapaCountWhite');
+  const bEl = document.getElementById('mapaCountBlue');
+  const rEl = document.getElementById('mapaCountRed');
+  if (wEl) wEl.textContent = String(c.white);
+  if (bEl) bEl.textContent = String(c.blue);
+  if (rEl) rEl.textContent = String(c.red);
+}
+
+function buildMapaCompositeDataUrl(draft, cb) {
+  const off = document.createElement('canvas');
+  off.width = 900;
+  off.height = 1200;
+  const ctx = off.getContext('2d');
+  const src = getMapaActiveSource(draft);
+  loadMapaImageCached(src, (img) => {
+    drawMapaSceneOnCtx(ctx, off.width, off.height, img, draft.items || [], null);
+    try {
+      cb(off.toDataURL('image/png'));
+    } catch {
+      cb('');
+    }
+  });
+}
+
+window.openToxinaForClient = function openToxinaForClient(clientId) {
+  state.toxEditMapId = null;
+  state.toxDraft = createEmptyMapaDraft(clientId || '');
   setNav('toxina');
 };
 
-window.setToxTab = function setToxTab(tab) {
-  state.toxTab = tab;
-  renderApp();
-};
-
-window.setToxDiluicao = function setToxDiluicao(patch) {
-  const tdb = loadToxinaDB();
-  tdb.diluicao = { ...tdb.diluicao, ...patch };
-  const bInfo = TOX_BRANDS.find(b => b.id === tdb.diluicao.marca);
-  if (bInfo && !bInfo.unidades.includes(Number(tdb.diluicao.unidades))) {
-    tdb.diluicao.unidades = bInfo.unidades.includes(100) ? 100 : bInfo.unidades[0];
-  }
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.applyToxDilutionToMap = function applyToxDilutionToMap() {
-  const tdb = loadToxinaDB();
-  const d = tdb.diluicao;
-  const soro = toxCalcSoroMl(d.marca, d.unidades, d.tipo, d.mlCustom);
-  const draft = ensureToxDraft(tdb);
-  draft.marca = d.marca;
-  draft.frascoU = Number(d.unidades) || 100;
-  draft.diluicaoTipo = d.tipo;
-  draft.soroMl = soro;
-  state.toxTab = 'mapa';
-  renderApp();
-};
-
-window.registerFrascoFromDilution = function registerFrascoFromDilution() {
-  const tdb = loadToxinaDB();
-  const d = tdb.diluicao;
-  const soro = toxCalcSoroMl(d.marca, d.unidades, d.tipo, d.mlCustom);
-  tdb.frascos.unshift({
-    id: uid(),
-    marca: d.marca,
-    unidadesTotais: Number(d.unidades) || 100,
-    unidadesRestantes: Number(d.unidades) || 100,
-    soroMl: soro,
-    lote: '',
-    openedAt: new Date().toISOString(),
-    validHours: 72,
-    obs: d.tipo === 'molhada' ? 'Diluição molhada' : 'Diluição seca',
-  });
-  saveToxinaDB(tdb);
-  state.toxTab = 'frascos';
-  renderApp();
-};
-
-window.updateToxDraft = function updateToxDraft(patch, shouldRender = true) {
-  const draft = ensureToxDraft();
-  Object.assign(draft, patch);
-  if (patch.diluicaoTipo && patch.diluicaoTipo !== 'personalizada') {
-    draft.soroMl = toxCalcSoroMl(draft.marca, draft.frascoU, draft.diluicaoTipo, draft.soroMl);
-  }
-  if (shouldRender) renderApp();
-};
-
-window.selectToxMapClient = function selectToxMapClient(cid) {
-  const draft = ensureToxDraft();
-  const c = cliById(cid);
-  draft.clientId = cid || '';
-  if (c) draft.clientName = c.nome || '';
-  const nameInp = document.getElementById('toxMapClientName');
-  if (nameInp && c) nameInp.value = c.nome || '';
-};
-
-window.handleToxMapPhotoUpload = async function handleToxMapPhotoUpload(ev) {
-  const f = ev.target.files?.[0];
-  if (!f) return;
-  const draft = ensureToxDraft();
-  draft.photoDataUrl = await compressToxinaImage(f, 920, 0.8);
-  draft.useModel = false;
-  renderApp();
-};
-
-window.useToxIllustrationModel = function useToxIllustrationModel() {
-  const draft = ensureToxDraft();
-  draft.photoDataUrl = toxModelFaceDataUrl();
-  draft.useModel = true;
-  renderApp();
-};
-
-window.removeToxPoint = function removeToxPoint(ptId, ev) {
-  if (ev) ev.stopPropagation();
-  const draft = ensureToxDraft();
-  draft.points = (draft.points || []).filter(p => p.id !== ptId);
-  renderApp();
-};
-
-window.undoToxPoint = function undoToxPoint() {
-  const draft = ensureToxDraft();
-  if ((draft.points || []).length > 0) {
-    draft.points.pop();
-    renderApp();
-  }
-};
-
-window.clearToxPoints = function clearToxPoints() {
-  const draft = ensureToxDraft();
-  draft.points = [];
-  renderApp();
-};
-
-window.clearToxSignature = function clearToxSignature(which) {
-  const canvas = document.getElementById(which === 'patient' ? 'toxSigPatient' : 'toxSigProf');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-  }
-  const draft = ensureToxDraft();
-  if (which === 'patient') draft.sigPatient = '';
-  else draft.sigProf = '';
-};
-
-window.saveCurrentToxMap = function saveCurrentToxMap() {
-  const tdb = loadToxinaDB();
-  const draft = ensureToxDraft(tdb);
-  const nameInp = document.getElementById('toxMapClientName');
-  if (nameInp) draft.clientName = nameInp.value.trim();
-  const loteInp = document.getElementById('toxMapLote');
-  if (loteInp) draft.lote = loteInp.value.trim();
-  const valInp = document.getElementById('toxMapValidade');
-  if (valInp) draft.validade = valInp.value;
-  const obsInp = document.getElementById('toxMapObs');
-  if (obsInp) draft.obs = obsInp.value;
-  const dateInp = document.getElementById('toxMapDate');
-  if (dateInp && dateInp.value) draft.date = dateInp.value;
-
-  const metrics = calcMapMetrics(draft);
-  const record = {
-    ...draft,
-    id: draft.id || uid(),
-    clientName: draft.clientName || 'Paciente Avulsa',
-    totalUnits: metrics.totalUnits,
-    volumeMl: metrics.volumeMl,
-    tracos: metrics.tracos,
-    updatedAt: Date.now(),
-    createdAt: draft.createdAt || Date.now(),
-  };
-  const idx = tdb.maps.findIndex(m => m.id === record.id);
-  if (idx >= 0) tdb.maps[idx] = record;
-  else tdb.maps.unshift(record);
-  if (saveToxinaDB(tdb)) {
-    draft.id = record.id;
-    alert('Mapa de aplicação salvo na ficha com sucesso!');
-    renderApp();
-  }
-};
-
-window.startNewToxMap = function startNewToxMap() {
+window.newBlankMapaDraft = function newBlankMapaDraft() {
   state.toxEditMapId = null;
-  state.toxDraft = null;
-  ensureToxDraft();
+  state.toxDraft = createEmptyMapaDraft('');
   renderApp();
+};
+
+window.onMapaClientChange = function onMapaClientChange(clientId) {
+  const draft = ensureToxDraft();
+  draft.clientId = clientId || '';
+  const cli = clientId ? cliById(clientId) : null;
+  if (cli) {
+    draft.patientName = cli.nome || '';
+    const ageVal = cli.nasc ? calcIdade(cli.nasc) : '';
+    draft.age = ageVal !== null && ageVal !== undefined && ageVal !== '' ? String(ageVal) : draft.age;
+  }
+  renderApp();
+};
+
+window.setMapaGender = function setMapaGender(gender) {
+  const draft = ensureToxDraft();
+  draft.gender = gender === 'homem' ? 'homem' : 'mulher';
+  draft.sourceMode = 'modelo';
+  renderApp();
+};
+
+window.clearMapaCustomPhoto = function clearMapaCustomPhoto() {
+  const draft = ensureToxDraft();
+  draft.sourceMode = 'modelo';
+  draft.customPhotoDataUrl = '';
+  renderApp();
+};
+
+window.setMapaColor = function setMapaColor(colorId) {
+  const draft = ensureToxDraft();
+  if (!MAPA_COLORS[colorId]) return;
+  draft.activeColor = colorId;
+  // Branco favorece linha de referência; Azul favorece pontos de aplicação
+  if (colorId === 'white' && draft.activeTool === 'point') draft.activeTool = 'line';
+  else if (colorId === 'blue') draft.activeTool = 'point';
+  renderApp();
+};
+
+window.setMapaTool = function setMapaTool(tool) {
+  const draft = ensureToxDraft();
+  if (tool === 'line' || tool === 'straight' || tool === 'point') {
+    draft.activeTool = tool;
+    renderApp();
+  }
+};
+
+window.setMapaSize = function setMapaSize(sz) {
+  const draft = ensureToxDraft();
+  if (MAPA_SIZES[sz]) {
+    draft.strokeSize = sz;
+    renderApp();
+  }
+};
+
+window.undoMapaItem = function undoMapaItem() {
+  const draft = ensureToxDraft();
+  if (draft.items && draft.items.length) {
+    draft.items.pop();
+    renderMapaCanvasNow();
+    updateMapaLiveCounters();
+  }
+};
+
+window.clearMapaItems = function clearMapaItems() {
+  const draft = ensureToxDraft();
+  if (!draft.items || !draft.items.length) return;
+  draft.items = [];
+  renderMapaCanvasNow();
+  updateMapaLiveCounters();
+};
+
+window.handleMapaPhotoUpload = function handleMapaPhotoUpload(e) {
+  const file = e.target && e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      let w = img.width;
+      let h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const draft = ensureToxDraft();
+      draft.customPhotoDataUrl = c.toDataURL('image/jpeg', 0.88);
+      draft.sourceMode = 'foto';
+      renderApp();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.saveCurrentMapa = function saveCurrentMapa() {
+  const draft = ensureToxDraft();
+  if (!draft.patientName && draft.clientId) {
+    const c = cliById(draft.clientId);
+    if (c) draft.patientName = c.nome;
+  }
+  buildMapaCompositeDataUrl(draft, (previewUrl) => {
+    const tdb = loadToxinaDB();
+    const record = {
+      id: state.toxEditMapId || draft.id || uid(),
+      clientId: draft.clientId || '',
+      patientName: (draft.patientName || 'Paciente').trim(),
+      gender: draft.gender === 'homem' ? 'homem' : 'mulher',
+      age: String(draft.age || '').trim(),
+      date: draft.date || todayISO(),
+      sourceMode: draft.sourceMode === 'foto' && draft.customPhotoDataUrl ? 'foto' : 'modelo',
+      customPhotoDataUrl: draft.sourceMode === 'foto' ? (draft.customPhotoDataUrl || '') : '',
+      items: JSON.parse(JSON.stringify(draft.items || [])),
+      notes: String(draft.notes || '').trim(),
+      previewDataUrl: previewUrl,
+      updatedAt: Date.now(),
+    };
+    const idx = tdb.maps.findIndex(m => m.id === record.id);
+    if (idx >= 0) tdb.maps[idx] = record;
+    else tdb.maps.unshift(record);
+    if (saveToxinaDB(tdb)) {
+      state.toxEditMapId = record.id;
+      draft.id = record.id;
+      toast('Mapa de Aplicação salvo com sucesso!');
+      renderApp();
+    }
+  });
 };
 
 window.openSavedToxMap = function openSavedToxMap(mapId) {
   const tdb = loadToxinaDB();
-  const found = (tdb.maps || []).find(m => m.id === mapId);
-  if (!found) return;
-  state.toxEditMapId = found.id;
-  state.toxDraft = JSON.parse(JSON.stringify(found));
-  state.toxTab = 'mapa';
+  const m = (tdb.maps || []).find(x => x.id === mapId);
+  if (!m) return;
+  state.toxEditMapId = m.id;
+  let items = Array.isArray(m.items) ? JSON.parse(JSON.stringify(m.items)) : [];
+  if (!items.length && Array.isArray(m.points) && m.points.length) {
+    items = m.points.map(p => ({
+      type: 'point',
+      color: 'blue',
+      size: 'fine',
+      x: Math.max(0, Math.min(1, Number(p.xPct || 50) / 100)),
+      y: Math.max(0, Math.min(1, Number(p.yPct || 50) / 100)),
+    }));
+  }
+  state.toxDraft = {
+    id: m.id,
+    clientId: m.clientId || '',
+    patientName: m.patientName || '',
+    gender: m.gender === 'homem' ? 'homem' : 'mulher',
+    age: m.age ? String(m.age) : '',
+    date: m.date || todayISO(),
+    sourceMode: m.sourceMode === 'foto' && (m.customPhotoDataUrl || m.photoDataUrl) ? 'foto' : 'modelo',
+    customPhotoDataUrl: m.customPhotoDataUrl || m.photoDataUrl || '',
+    activeColor: 'white',
+    activeTool: 'line',
+    strokeSize: 'fine',
+    items,
+    notes: m.notes || '',
+  };
   setNav('toxina');
 };
 
-window.deleteSavedToxMap = function deleteSavedToxMap(mapId) {
-  if (!confirm('Excluir este mapa de aplicação salvo?')) return;
+window.deleteSavedMapa = function deleteSavedMapa(mapId) {
+  if (!confirm('Excluir este Mapa de Aplicação salvo?')) return;
   const tdb = loadToxinaDB();
   tdb.maps = (tdb.maps || []).filter(m => m.id !== mapId);
   saveToxinaDB(tdb);
-  if (state.toxDraft && state.toxDraft.id === mapId) state.toxDraft = null;
+  if (state.toxEditMapId === mapId) {
+    state.toxEditMapId = null;
+  }
   renderApp();
 };
 
-window.downloadCurrentToxMapPng = async function downloadCurrentToxMapPng() {
+window.downloadMapaPng = function downloadMapaPng() {
   const draft = ensureToxDraft();
-  const dataUrl = await renderAnnotatedMapImage(draft);
-  const cleanName = (draft.clientName || 'paciente').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const filename = `mapa-toxina-${cleanName}-${draft.date || todayISO()}.png`;
-  if (window.fenixAndroid && typeof window.fenixAndroid.downloadBase64File === 'function') {
-    window.fenixAndroid.downloadBase64File(dataUrl, filename, 'image/png');
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  buildMapaCompositeDataUrl(draft, (dataUrl) => {
+    if (!dataUrl) return;
+    const safeName = (draft.patientName || 'paciente').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'paciente';
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `mapa-aplicacao-${safeName}-${draft.date || todayISO()}.png`;
+    a.click();
+  });
 };
 
-window.printToxMapObj = async function printToxMapObj(mapObj) {
-  const annotatedUrl = await renderAnnotatedMapImage(mapObj);
-  const metrics = calcMapMetrics(mapObj);
-  const clinicName = $('sideClinicName')?.textContent || 'Fênix Estética';
-  const area = $('toxinaPrintArea');
-  if (!area) return;
-  area.innerHTML = `
-    <div style="font-family:'Plus Jakarta Sans',sans-serif; color:#111; max-width:780px; margin:0 auto;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #18181b; padding-bottom:10px; margin-bottom:14px;">
+function printMapaDataObj(m, compositeUrl) {
+  const pa = $('toxinaPrintArea');
+  if (!pa) return;
+  const clinicName = esc(currentKey || 'Clínica Fênix Estética');
+  const counts = getMapaColorCounts(m);
+  const genTxt = m.gender === 'homem' ? 'Homem' : 'Mulher';
+  const ageTxt = m.age ? `${esc(m.age)} anos` : 'Não informada';
+
+  pa.innerHTML = `
+    <div style="font-family:Inter,Arial,sans-serif;color:#18181b;max-width:740px;margin:0 auto;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #18181b;padding-bottom:10px;margin-bottom:16px;">
         <div>
-          <p style="font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:#71717a; margin:0;">${esc(clinicName)}</p>
-          <h1 style="font-size:20px; font-weight:700; margin:2px 0 0;">Plano de Aplicação — Toxina Botulínica</h1>
+          <p style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#71717a;margin:0;">${clinicName}</p>
+          <h1 style="font-size:20px;font-weight:700;margin:4px 0 0;">Mapa de Aplicação Facial</h1>
         </div>
-        <div style="text-align:right; font-size:12px;">
-          <p style="margin:0;"><strong>Data:</strong> ${fmtDate(mapObj.date)}</p>
-          <p style="margin:2px 0 0;"><strong>Paciente:</strong> ${esc(mapObj.clientName || 'Paciente')}</p>
-        </div>
+        <p style="font-size:12px;color:#52525b;margin:0;">Data: <strong>${fmtDate(m.date)}</strong></p>
       </div>
 
-      <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start;">
-        <div style="border:1px solid #d4d4d8; border-radius:12px; padding:8px; background:#fafafa;">
-          <img src="${annotatedUrl}" style="width:100%; border-radius:8px; display:block;" />
-        </div>
-        <div style="display:flex; flex-direction:column; gap:10px; font-size:12px;">
-          <div style="border:1px solid #10b981; background:#ecfdf5; border-radius:10px; padding:10px;">
-            <p style="font-size:10px; text-transform:uppercase; color:#047857; margin:0; font-weight:700;">Total Planejado</p>
-            <p style="font-size:20px; font-weight:700; margin:3px 0; color:#064e3b;">${metrics.totalUnits} U (${metrics.count} pontos)</p>
-            <p style="margin:0; color:#065f46;"><strong>Aspirar:</strong> ${metrics.volumeMl.toFixed(3)} mL (${metrics.tracos} traços na seringa ${mapObj.syringeMl} mL)</p>
-          </div>
-
-          <div style="border:1px solid #e4e4e7; border-radius:10px; padding:10px;">
-            <p style="font-weight:700; margin:0 0 6px;">Dados da Reconstituição & Produto</p>
-            <p style="margin:2px 0;"><strong>Marca:</strong> ${esc(mapObj.marca)} (${mapObj.frascoU} U em ${mapObj.soroMl} mL)</p>
-            <p style="margin:2px 0;"><strong>Diluição:</strong> ${mapObj.diluicaoTipo === 'molhada' ? 'Molhada' : mapObj.diluicaoTipo === 'personalizada' ? 'Personalizada' : 'Seca'} (${metrics.uPer01} U / 0,1 mL)</p>
-            <p style="margin:2px 0;"><strong>Lote:</strong> ${esc(mapObj.lote || '—')} · <strong>Validade:</strong> ${esc(mapObj.validade || '—')}</p>
-          </div>
-
-          <div style="border:1px solid #e4e4e7; border-radius:10px; padding:10px;">
-            <p style="font-weight:700; margin:0 0 6px;">Legenda de Pontos</p>
-            ${metrics.legend.length ? metrics.legend.map(l => `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0;">
-                <span style="display:inline-flex; align-items:center; gap:6px;">
-                  <span style="display:inline-block; width:12px; height:12px; border-radius:999px; background:${esc(l.color)};"></span>
-                  <strong>${l.units} U</strong> (${l.count} ponto${l.count > 1 ? 's' : ''})
-                </span>
-                <span><strong>${l.sum} U</strong></span>
-              </div>
-            `).join('') : '<p style="color:#71717a; margin:0;">Nenhum ponto marcado.</p>'}
-          </div>
-        </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:#f4f4f5;border:1px solid #e4e4e7;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;">
+        <div><span style="color:#71717a;display:block;font-size:10px;text-transform:uppercase;">Paciente</span><strong>${esc(m.patientName || 'Paciente avulso')}</strong></div>
+        <div><span style="color:#71717a;display:block;font-size:10px;text-transform:uppercase;">Gênero</span><strong>${genTxt}</strong></div>
+        <div><span style="color:#71717a;display:block;font-size:10px;text-transform:uppercase;">Idade</span><strong>${ageTxt}</strong></div>
       </div>
 
-      ${mapObj.obs ? `<div style="margin-top:12px; border:1px solid #e4e4e7; border-radius:10px; padding:10px; font-size:12px;"><strong>Observações clínicas:</strong> ${esc(mapObj.obs)}</div>` : ''}
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:20px; font-size:11px; text-align:center;">
-        <div style="border-top:1px solid #52525b; padding-top:8px;">
-          ${mapObj.sigPatient ? `<img src="${mapObj.sigPatient}" style="max-height:58px; margin:0 auto 4px; display:block;" />` : '<div style="height:58px;"></div>'}
-          <p style="margin:0; font-weight:600;">Assinatura da Paciente</p>
-          <p style="margin:2px 0 0; color:#71717a;">${esc(mapObj.clientName || '')}</p>
-        </div>
-        <div style="border-top:1px solid #52525b; padding-top:8px;">
-          ${mapObj.sigProf ? `<img src="${mapObj.sigProf}" style="max-height:58px; margin:0 auto 4px; display:block;" />` : '<div style="height:58px;"></div>'}
-          <p style="margin:0; font-weight:600;">Assinatura da Profissional Responsável</p>
-          <p style="margin:2px 0 0; color:#71717a;">${esc(clinicName)}</p>
-        </div>
+      <div style="text-align:center;margin-bottom:14px;">
+        <img src="${compositeUrl}" style="max-width:440px;width:100%;height:auto;border-radius:12px;border:1px solid #d4d4d8;display:inline-block;" />
       </div>
-      <p style="margin-top:14px; font-size:10px; color:#71717a; text-align:center;">Registro auxiliar de aplicação gerado no Fênix Estética — Confirme sempre a bula e doses clínicas.</p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:10px 14px;border:1px solid #e4e4e7;border-radius:10px;font-size:12px;margin-bottom:14px;">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:99px;background:#ffffff;border:1.5px solid #27272a;display:inline-block;"></span> <strong>Branco</strong>: Linhas de referência (${counts.white})</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:99px;background:#2563eb;display:inline-block;"></span> <strong>Azul</strong>: Pontos de aplicação (${counts.blue})</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:99px;background:#dc2626;display:inline-block;"></span> <strong>Vermelho</strong>: Onde consertar (${counts.red})</span>
+      </div>
+
+      ${m.notes ? `<div style="border:1px solid #e4e4e7;border-radius:10px;padding:10px 14px;font-size:12px;"><strong style="display:block;margin-bottom:4px;">Observações</strong><p style="margin:0;white-space:pre-wrap;color:#3f3f46;">${esc(m.notes)}</p></div>` : ''}
     </div>
   `;
-  document.body.classList.add('print-toxina');
-  window.print();
-  setTimeout(() => document.body.classList.remove('print-toxina'), 600);
-};
 
-window.printCurrentToxMap = function printCurrentToxMap() {
+  document.body.classList.add('print-toxina');
+  const cleanup = () => {
+    document.body.classList.remove('print-toxina');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => window.print(), 120);
+}
+
+window.printCurrentMapa = function printCurrentMapa() {
   const draft = ensureToxDraft();
-  const nameInp = document.getElementById('toxMapClientName');
-  if (nameInp) draft.clientName = nameInp.value.trim();
-  const loteInp = document.getElementById('toxMapLote');
-  if (loteInp) draft.lote = loteInp.value.trim();
-  const valInp = document.getElementById('toxMapValidade');
-  if (valInp) draft.validade = valInp.value;
-  const obsInp = document.getElementById('toxMapObs');
-  if (obsInp) draft.obs = obsInp.value;
-  const dateInp = document.getElementById('toxMapDate');
-  if (dateInp && dateInp.value) draft.date = dateInp.value;
-  void printToxMapObj(draft);
+  buildMapaCompositeDataUrl(draft, (url) => {
+    printMapaDataObj(draft, url);
+  });
 };
 
 window.printToxMapById = function printToxMapById(mapId) {
   const tdb = loadToxinaDB();
-  const found = (tdb.maps || []).find(m => m.id === mapId);
-  if (found) void printToxMapObj(found);
+  const m = (tdb.maps || []).find(x => x.id === mapId);
+  if (!m) return;
+  if (m.previewDataUrl) {
+    printMapaDataObj(m, m.previewDataUrl);
+  } else {
+    const tempDraft = {
+      ...m,
+      sourceMode: m.sourceMode === 'foto' && (m.customPhotoDataUrl || m.photoDataUrl) ? 'foto' : 'modelo',
+      customPhotoDataUrl: m.customPhotoDataUrl || m.photoDataUrl || '',
+      items: Array.isArray(m.items) ? m.items : [],
+    };
+    buildMapaCompositeDataUrl(tempDraft, (url) => printMapaDataObj(m, url));
+  }
 };
-
-window.useFrascoUnits = function useFrascoUnits(fid, delta) {
-  const tdb = loadToxinaDB();
-  const fr = (tdb.frascos || []).find(x => x.id === fid);
-  if (!fr) return;
-  fr.unidadesRestantes = Math.max(0, Math.round((Number(fr.unidadesRestantes || 0) - delta) * 10) / 10);
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.deleteToxFrasco = function deleteToxFrasco(fid) {
-  const tdb = loadToxinaDB();
-  tdb.frascos = (tdb.frascos || []).filter(x => x.id !== fid);
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.submitToxFrasco = function submitToxFrasco(ev) {
-  ev.preventDefault();
-  const tdb = loadToxinaDB();
-  const marca = $('toxFrMarca').value;
-  const u = Math.max(1, Number($('toxFrUnidades').value) || 100);
-  const soro = Math.max(0.1, Number($('toxFrSoro').value) || 1);
-  const horas = Math.max(1, Number($('toxFrHoras').value) || 72);
-  tdb.frascos.unshift({
-    id: uid(),
-    marca,
-    unidadesTotais: u,
-    unidadesRestantes: u,
-    soroMl: soro,
-    lote: $('toxFrLote').value.trim(),
-    openedAt: new Date().toISOString(),
-    validHours: horas,
-    obs: $('toxFrObs').value.trim(),
-  });
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.submitToxGeladeira = function submitToxGeladeira(ev) {
-  ev.preventDefault();
-  const tdb = loadToxinaDB();
-  const tempVal = Number(String($('toxGelTemp').value || '').replace(',', '.'));
-  if (Number.isNaN(tempVal)) return;
-  tdb.geladeira.unshift({
-    id: uid(),
-    date: $('toxGelDate').value || todayISO(),
-    periodo: $('toxGelPeriodo').value,
-    tempC: Math.round(tempVal * 10) / 10,
-    responsavel: $('toxGelResp').value.trim() || 'Profissional',
-    obs: $('toxGelObs').value.trim(),
-    createdAt: Date.now(),
-  });
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.deleteToxGeladeira = function deleteToxGeladeira(gid) {
-  const tdb = loadToxinaDB();
-  tdb.geladeira = (tdb.geladeira || []).filter(x => x.id !== gid);
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.printToxGeladeiraTable = function printToxGeladeiraTable() {
-  const tdb = loadToxinaDB();
-  const clinicName = $('sideClinicName')?.textContent || 'Fênix Estética';
-  const area = $('toxinaPrintArea');
-  if (!area) return;
-  area.innerHTML = `
-    <div style="font-family:'Plus Jakarta Sans',sans-serif; color:#111;">
-      <h1 style="font-size:18px; margin:0 0 4px;">Planilha de Controle de Temperatura — Geladeira de Toxinas</h1>
-      <p style="font-size:12px; color:#52525b; margin:0 0 12px;">${esc(clinicName)} · Faixa ideal recomendada: 2,0 °C a 8,0 °C</p>
-      <table style="width:100%; border-collapse:collapse; font-size:12px;">
-        <thead>
-          <tr style="background:#f4f4f5;">
-            <th style="border:1px solid #d4d4d8; padding:6px; text-align:left;">Data</th>
-            <th style="border:1px solid #d4d4d8; padding:6px; text-align:left;">Período</th>
-            <th style="border:1px solid #d4d4d8; padding:6px; text-align:left;">Temp.</th>
-            <th style="border:1px solid #d4d4d8; padding:6px; text-align:left;">Status</th>
-            <th style="border:1px solid #d4d4d8; padding:6px; text-align:left;">Responsável</th>
-            <th style="border:1px solid #d4d4d8; padding:6px; text-align:left;">Obs.</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${(tdb.geladeira || []).map(g => {
-            const ok = g.tempC >= 2 && g.tempC <= 8;
-            return `<tr>
-              <td style="border:1px solid #d4d4d8; padding:6px;">${fmtDate(g.date)}</td>
-              <td style="border:1px solid #d4d4d8; padding:6px;">${esc(g.periodo)}</td>
-              <td style="border:1px solid #d4d4d8; padding:6px; font-weight:700;">${Number(g.tempC).toFixed(1)} °C</td>
-              <td style="border:1px solid #d4d4d8; padding:6px; color:${ok ? '#047857' : '#b91c1c'};">${ok ? 'Ideal (2°–8°C)' : 'Fora da faixa!'}</td>
-              <td style="border:1px solid #d4d4d8; padding:6px;">${esc(g.responsavel)}</td>
-              <td style="border:1px solid #d4d4d8; padding:6px;">${esc(g.obs || '')}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
-  document.body.classList.add('print-toxina');
-  window.print();
-  setTimeout(() => document.body.classList.remove('print-toxina'), 600);
-};
-
-window.submitToxAntesDepois = async function submitToxAntesDepois(ev) {
-  ev.preventDefault();
-  const fBefore = $('toxBaBeforeFile').files?.[0];
-  const fAfter = $('toxBaAfterFile').files?.[0];
-  if (!fBefore || !fAfter) return alert('Selecione as duas fotos (Antes e Depois).');
-  const beforeUrl = await compressToxinaImage(fBefore, 760, 0.72);
-  const afterUrl = await compressToxinaImage(fAfter, 760, 0.72);
-  const cid = $('toxBaClientId').value;
-  const c = cliById(cid);
-  const tdb = loadToxinaDB();
-  tdb.antesDepois.unshift({
-    id: uid(),
-    clientId: cid,
-    clientName: c ? c.nome : ($('toxBaArea').value.trim() || 'Paciente'),
-    area: $('toxBaArea').value.trim() || 'Terço Superior',
-    dateBefore: $('toxBaDateBefore').value || todayISO(),
-    dateAfter: $('toxBaDateAfter').value || todayISO(),
-    beforeUrl,
-    afterUrl,
-    sliderPct: 50,
-    obs: $('toxBaObs').value.trim(),
-  });
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.deleteToxAntesDepois = function deleteToxAntesDepois(bid) {
-  const tdb = loadToxinaDB();
-  tdb.antesDepois = (tdb.antesDepois || []).filter(x => x.id !== bid);
-  saveToxinaDB(tdb);
-  renderApp();
-};
-
-window.updateBaSlider = function updateBaSlider(bid, val) {
-  const layer = document.getElementById('baAfterClip_' + bid);
-  if (layer) layer.style.clipPath = `inset(0 ${100 - Number(val)}% 0 0)`;
-};
-
-window.printToxTermo = function printToxTermo() {
-  const clinicName = $('sideClinicName')?.textContent || 'Clínica de Estética';
-  const cName = $('toxTermoCliente')?.value || '_____________________________________';
-  const cpf = $('toxTermoCpf')?.value || '___.___.___-__';
-  const area = $('toxinaPrintArea');
-  if (!area) return;
-  area.innerHTML = `
-    <div style="font-family:'Plus Jakarta Sans',sans-serif; color:#111; max-width:740px; margin:0 auto; font-size:12px; line-height:1.6;">
-      <h1 style="font-size:17px; text-align:center; margin:0 0 4px;">TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO</h1>
-      <p style="text-align:center; font-weight:600; margin:0 0 14px;">Aplicação de Toxina Botulínica Tipo A — ${esc(clinicName)}</p>
-      <p>Eu, <strong>${esc(cName)}</strong>, CPF <strong>${esc(cpf)}</strong>, declaro que fui devidamente esclarecida pela profissional responsável sobre os objetivos, benefícios, duração média (3 a 6 meses), contraindicações e possíveis efeitos transitórios (edema, equimose, cefaleia leve ou assimetria passível de retoque) da aplicação de toxina botulínica.</p>
-      <p>Confirmo que respondi à anamnese clínica com veracidade, não estou gestante ou lactante, e comprometo-me a seguir as orientações pós-procedimento (não massagear a região, não abaixar a cabeça ou deitar nas primeiras 4 horas e evitar atividade física intensa nas primeiras 24 horas).</p>
-      <p style="margin-top:24px;">Data: ____ / ____ / ________ (${fmtDate(todayISO())})</p>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:46px; text-align:center;">
-        <div style="border-top:1px solid #222; padding-top:6px;">Assinatura da Paciente</div>
-        <div style="border-top:1px solid #222; padding-top:6px;">Assinatura da Profissional</div>
-      </div>
-    </div>
-  `;
-  document.body.classList.add('print-toxina');
-  window.print();
-  setTimeout(() => document.body.classList.remove('print-toxina'), 600);
-};
-
-function renderSyringeSvg(syringeMl, volumeMl) {
-  const maxMl = Number(syringeMl) || 0.5;
-  const pct = Math.min(100, Math.max(0, (volumeMl / maxMl) * 100));
-  return `
-    <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-      <div class="mb-1.5 flex items-center justify-between text-[11px]">
-        <span class="font-medium text-zinc-600 dark:text-zinc-300">Seringa ${maxMl} mL</span>
-        <span class="font-mono font-semibold text-amber-600 dark:text-amber-400">${volumeMl.toFixed(2)} / ${maxMl.toFixed(1)} mL (${Math.round(pct)}%)</span>
-      </div>
-      <div class="relative h-5 w-full overflow-hidden rounded-full border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-        <div class="h-full bg-amber-400 transition-all" style="width:${pct}%"></div>
-        <div class="pointer-events-none absolute inset-0 flex justify-between px-2 text-[9px] font-mono text-zinc-500 items-center">
-          <span>0</span><span>${(maxMl * 0.25).toFixed(2)}</span><span>${(maxMl * 0.5).toFixed(2)}</span><span>${(maxMl * 0.75).toFixed(2)}</span><span>${maxMl.toFixed(1)}mL</span>
-        </div>
-      </div>
-    </div>
-  `;
-}
 
 function renderToxina() {
+  const draft = ensureToxDraft();
+  const clients = getCli().slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || '')));
   const tdb = loadToxinaDB();
-  const tab = state.toxTab || 'home';
-  const today = todayISO();
-  const todayGel = (tdb.geladeira || []).filter(g => g.date === today);
-  const lastGel = todayGel[0] || null;
-  const gelOk = lastGel && lastGel.tempC >= 2 && lastGel.tempC <= 8;
-
-  const navButtons = [
-    ['home', 'Painel', 'layout-grid'],
-    ['diluicao', 'Diluição', 'calculator'],
-    ['mapa', 'Mapa Facial', 'syringe'],
-    ['frascos', 'Frascos', 'flask-conical'],
-    ['geladeira', 'Geladeira', 'thermometer'],
-    ['antesdepois', 'Antes/Depois', 'columns-2'],
-    ['formulas', 'Fórmulas', 'flask-round'],
-    ['teoria', 'Teoria', 'book-open'],
-    ['intercorrencias', 'Intercorrências', 'alert-triangle'],
-    ['anvisa', 'ANVISA', 'shield-alert'],
-    ['termo', 'Termo', 'file-check'],
-  ];
-
-  let bodyHtml = '';
-
-  if (tab === 'home') {
-    const d = tdb.diluicao;
-    const soro = toxCalcSoroMl(d.marca, d.unidades, d.tipo, d.mlCustom);
-    const cards = [
-      ['diluicao', 'Diluição', 'Preparar o frasco', 'calculator', 'text-amber-500', `${d.marca} ${d.unidades}U · ${soro} mL`],
-      ['mapa', 'Mapa de aplicação', 'Pontos na foto real e doses', 'syringe', 'text-emerald-500', `${(tdb.maps || []).length} salvo(s)`],
-      ['termo', 'Anamnese & Termo', 'Ficha e consentimento A4', 'file-check', 'text-blue-500', 'Pronto p/ PDF'],
-      ['formulas', 'Fórmulas', 'Seca vs Molhada & seringas', 'flask-round', 'text-purple-500', 'Tabela rápida'],
-      ['teoria', 'Teoria', 'Músculos e doses padrão', 'book-open', 'text-indigo-500', 'Guia clínico'],
-      ['frascos', 'Frasco aberto', 'Validade após diluição', 'flask-conical', 'text-cyan-500', `${(tdb.frascos || []).length} ativo(s)`],
-      ['geladeira', 'Controle de geladeira', 'Temperatura diária (2–8°C)', 'thermometer', 'text-rose-500', `${(tdb.geladeira || []).length} registro(s)`],
-      ['intercorrencias', 'Intercorrências', 'Condutas e manejo', 'alert-triangle', 'text-orange-500', 'Consulta rápida'],
-      ['antesdepois', 'Antes e depois', 'Comparativo com slider', 'columns-2', 'text-teal-500', `${(tdb.antesDepois || []).length} caso(s)`],
-      ['anvisa', 'Alertas ANVISA', 'Boas práticas e descarte', 'shield-alert', 'text-red-500', 'Checklist'],
-    ];
-
-    bodyHtml = `
-      ${lastGel ? `
-        <button onclick="setToxTab('geladeira')" class="flex w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-xs transition ${gelOk ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-200' : 'border-red-300 bg-red-50 text-red-900 dark:border-red-900/70 dark:bg-red-950/30 dark:text-red-200'}">
-          <div class="flex items-center gap-2.5">
-            <i data-lucide="thermometer" class="h-4 w-4 shrink-0"></i>
-            <div>
-              <p class="font-semibold">Geladeira hoje: ${Number(lastGel.tempC).toFixed(1)} °C (${esc(lastGel.periodo)})</p>
-              <p class="text-[11px] opacity-85">${gelOk ? 'Dentro da faixa ideal (2°C a 8°C).' : 'ATENÇÃO: Temperatura fora da faixa recomendada de 2°C a 8°C!'}</p>
-            </div>
-          </div>
-          <span class="shrink-0 font-semibold underline">Ver log</span>
-        </button>
-      ` : `
-        <button onclick="setToxTab('geladeira')" class="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-left text-xs text-amber-950 transition hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
-          <div class="flex items-center gap-2.5">
-            <i data-lucide="thermometer" class="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"></i>
-            <div>
-              <p class="font-semibold">Você ainda não registrou a temperatura da geladeira hoje</p>
-              <p class="text-[11px] opacity-80">Registrar temperatura diária garante segurança da toxina e conformidade ANVISA.</p>
-            </div>
-          </div>
-          <span class="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-zinc-950">Registrar agora</span>
-        </button>
-      `}
-
-      <button onclick="setToxTab('diluicao')" class="flex w-full flex-col gap-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 p-5 text-left text-zinc-950 shadow-sm transition hover:brightness-105 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-zinc-950/15 px-2.5 py-0.5 text-[10px] font-bold uppercase">Diluição e Segurança</span>
-          <h3 class="mt-1.5 text-lg font-bold">Calculadora de Toxina & Mapa Facial</h3>
-          <p class="text-xs font-medium opacity-85">Configuração atual: ${esc(d.marca)} ${d.unidades} U · ${soro} mL (${d.tipo === 'molhada' ? 'Molhada' : d.tipo === 'personalizada' ? 'Personalizada' : 'Seca'})</p>
-        </div>
-        <span class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-zinc-950 px-4 py-2 text-xs font-semibold text-white">
-          <span>Abrir Calculadora</span><i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
-        </span>
-      </button>
-
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        ${cards.map(([id, title, desc, icon, cls, meta]) => `
-          <button onclick="setToxTab('${id}')" class="flex items-start justify-between gap-3 rounded-2xl border border-zinc-200 bg-white/90 p-4 text-left transition hover:border-amber-400/70 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-amber-600/60 dark:hover:bg-zinc-800/70">
-            <div class="flex items-start gap-3">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950">
-                <i data-lucide="${icon}" class="h-5 w-5 ${cls}"></i>
-              </div>
-              <div>
-                <p class="text-sm font-semibold">${esc(title)}</p>
-                <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">${esc(desc)}</p>
-              </div>
-            </div>
-            <span class="shrink-0 rounded-md bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">${esc(meta)}</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <p class="text-center text-[11px] text-zinc-500">Ferramenta auxiliar de cálculo e registro para profissional habilitada. Sempre confira bula oficial e protocolo clínico do fabricante.</p>
-    `;
-  } else if (tab === 'diluicao') {
-    const d = tdb.diluicao;
-    const brandObj = TOX_BRANDS.find(b => b.id === d.marca) || TOX_BRANDS[0];
-    const soroMl = toxCalcSoroMl(d.marca, d.unidades, d.tipo, d.mlCustom);
-    const uPerMl = d.unidades / soroMl;
-    const uPer01 = Math.round(uPerMl * 0.1 * 100) / 100;
-    const uPer001 = Math.round(uPerMl * 0.01 * 100) / 100;
-    const uPer002 = Math.round(uPerMl * 0.02 * 100) / 100;
-
-    bodyHtml = `
-      <div class="grid gap-5 lg:grid-cols-12">
-        <div class="space-y-5 rounded-2xl border border-zinc-200 bg-white/95 p-5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <div>
-            <p class="mb-2 text-xs font-semibold">1. Selecione a Marca</p>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              ${TOX_BRANDS.map(b => `
-                <button type="button" onclick="setToxDiluicao({marca:'${b.id}'})" class="rounded-xl border px-3 py-2 text-xs font-semibold transition ${d.marca === b.id ? 'border-amber-400 bg-amber-400 text-zinc-950' : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800'}">
-                  ${esc(b.id)}
-                </button>
-              `).join('')}
-            </div>
-            <p class="mt-1.5 text-[11px] text-zinc-500">${esc(brandObj.note)}</p>
-          </div>
-
-          <div>
-            <p class="mb-2 text-xs font-semibold">2. Unidades do Frasco</p>
-            <div class="flex flex-wrap gap-2">
-              ${brandObj.unidades.map(u => `
-                <button type="button" onclick="setToxDiluicao({unidades:${u}})" class="rounded-xl border px-4 py-2 text-xs font-semibold transition ${Number(d.unidades) === u ? 'border-amber-400 bg-amber-400 text-zinc-950' : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950'}">
-                  ${u} U
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div>
-            <p class="mb-2 text-xs font-semibold">3. Tipo de Diluição</p>
-            <div class="grid gap-2 sm:grid-cols-3">
-              <button type="button" onclick="setToxDiluicao({tipo:'seca'})" class="rounded-xl border p-3 text-left text-xs transition ${d.tipo === 'seca' ? 'border-emerald-500 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'}">
-                <p class="font-bold">Diluição Seca</p>
-                <p class="mt-0.5 text-[11px] opacity-80">Menor volume (${toxCalcSoroMl(d.marca, d.unidades, 'seca', 1)} mL) · menor dispersão</p>
-              </button>
-              <button type="button" onclick="setToxDiluicao({tipo:'molhada'})" class="rounded-xl border p-3 text-left text-xs transition ${d.tipo === 'molhada' ? 'border-emerald-500 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'}">
-                <p class="font-bold">Diluição Molhada</p>
-                <p class="mt-0.5 text-[11px] opacity-80">Maior volume (${toxCalcSoroMl(d.marca, d.unidades, 'molhada', 2)} mL) · maior difusão</p>
-              </button>
-              <button type="button" onclick="setToxDiluicao({tipo:'personalizada'})" class="rounded-xl border p-3 text-left text-xs transition ${d.tipo === 'personalizada' ? 'border-emerald-500 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'}">
-                <p class="font-bold">Personalizada</p>
-                <p class="mt-0.5 text-[11px] opacity-80">Informar mL manual</p>
-              </button>
-            </div>
-            ${d.tipo === 'personalizada' ? `
-              <div class="mt-2.5 flex items-center gap-2">
-                <label class="text-xs font-medium">Volume de soro (mL):</label>
-                <input type="number" step="0.1" min="0.2" max="10" value="${Number(d.mlCustom || 1)}" onchange="setToxDiluicao({mlCustom:Number(this.value)||1})" class="h-9 w-28 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-mono dark:border-zinc-700 dark:bg-zinc-950" />
-              </div>
-            ` : ''}
-          </div>
-        </div>
-
-        <div class="space-y-4 lg:col-span-5">
-          <div class="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 dark:border-emerald-800/70 dark:bg-emerald-950/30">
-            <p class="text-[11px] font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">Resultado da Reconstituição</p>
-            <p class="mt-1 text-3xl font-bold text-emerald-950 dark:text-emerald-100">${soroMl.toFixed(2)} mL de Soro 0,9%</p>
-            <p class="mt-1 text-xs text-emerald-800 dark:text-emerald-300">Para frasco de <strong>${esc(d.marca)} ${d.unidades} U</strong></p>
-
-            <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-              <div class="rounded-xl bg-white/80 p-2.5 dark:bg-zinc-900/70">
-                <p class="text-[10px] text-zinc-500">0,1 mL (10 UI)</p>
-                <p class="mt-0.5 font-mono font-bold">${uPer01} U</p>
-              </div>
-              <div class="rounded-xl bg-white/80 p-2.5 dark:bg-zinc-900/70">
-                <p class="text-[10px] text-zinc-500">1 traço (0,01)</p>
-                <p class="mt-0.5 font-mono font-bold">${uPer001} U</p>
-              </div>
-              <div class="rounded-xl bg-white/80 p-2.5 dark:bg-zinc-900/70">
-                <p class="text-[10px] text-zinc-500">1 traço (0,02)</p>
-                <p class="mt-0.5 font-mono font-bold">${uPer002} U</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 text-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-            <h4 class="font-semibold">Como diluir com segurança</h4>
-            <ol class="mt-2.5 space-y-1.5 text-zinc-600 dark:text-zinc-300">
-              <li>1. Confira o lacre, lote, validade e temperatura de conservação do frasco.</li>
-              <li>2. Aspire exatamente <strong>${soroMl.toFixed(2)} mL</strong> de cloreto de sódio 0,9% estéril (sem conservantes).</li>
-              <li>3. Introduza a agulha na tampa higienizada com álcool 70% e controle o vácuo para o soro escorrer <strong>suavemente pela parede</strong>.</li>
-              <li>4. Nunca agite vigorosamente nem faça espuma; homogeneize em movimentos circulares suaves.</li>
-              <li>5. Etiquete data, horário, diluição e guarde entre 2°C e 8°C.</li>
-            </ol>
-          </div>
-
-          <div class="grid gap-2 sm:grid-cols-2">
-            <button type="button" onclick="registerFrascoFromDilution()" class="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">Registrar frasco aberto</button>
-            <button type="button" onclick="applyToxDilutionToMap()" class="rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Ir para Mapa de Aplicação →</button>
-          </div>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'mapa') {
-    const draft = ensureToxDraft(tdb);
-    const metrics = calcMapMetrics(draft);
-    const cliList = getCli().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-    const savedMaps = tdb.maps || [];
-
-    bodyHtml = `
-      <div class="grid gap-5 lg:grid-cols-12">
-        <div class="space-y-4 lg:col-span-5">
-          <div class="space-y-3.5 rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold">Configuração da Aplicação</h3>
-              <button type="button" onclick="startNewToxMap()" class="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">+ Limpar ficha</button>
-            </div>
-
-            <div>
-              <label class="mb-1 block text-[11px] font-medium text-zinc-500">1. Seringa utilizada</label>
-              <div class="grid grid-cols-3 gap-1.5">
-                ${[0.3, 0.5, 1.0].map(ml => `
-                  <button type="button" onclick="updateToxDraft({syringeMl:${ml}})" class="rounded-lg border py-1.5 text-xs font-semibold ${Number(draft.syringeMl) === ml ? 'border-amber-400 bg-amber-400 text-zinc-950' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'}">${ml} mL</button>
-                `).join('')}
-              </div>
-              <div class="mt-2 grid grid-cols-2 gap-1.5 text-[11px]">
-                <button type="button" onclick="updateToxDraft({syringeStep:0.01})" class="rounded-lg border py-1 font-medium ${Number(draft.syringeStep) === 0.01 ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' : 'border-zinc-200 dark:border-zinc-700'}">Traços de 0,01 mL (1/1)</button>
-                <button type="button" onclick="updateToxDraft({syringeStep:0.02})" class="rounded-lg border py-1 font-medium ${Number(draft.syringeStep) === 0.02 ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' : 'border-zinc-200 dark:border-zinc-700'}">Traços de 0,02 mL (2/2)</button>
-              </div>
-            </div>
-
-            ${renderSyringeSvg(draft.syringeMl, metrics.volumeMl)}
-
-            <div>
-              <label class="mb-1 block text-[11px] font-medium text-zinc-500">2. Diluição & Frasco (${esc(draft.marca)} ${draft.frascoU}U / ${draft.soroMl} mL)</label>
-              <div class="grid grid-cols-3 gap-1.5 text-xs">
-                <button type="button" onclick="updateToxDraft({diluicaoTipo:'seca'})" class="rounded-lg border py-1.5 font-medium ${draft.diluicaoTipo === 'seca' ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-zinc-200 dark:border-zinc-700'}">Seca</button>
-                <button type="button" onclick="updateToxDraft({diluicaoTipo:'molhada'})" class="rounded-lg border py-1.5 font-medium ${draft.diluicaoTipo === 'molhada' ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200' : 'border-zinc-200 dark:border-zinc-700'}">Molhada</button>
-                <button type="button" onclick="setToxTab('diluicao')" class="rounded-lg border border-zinc-200 py-1.5 font-medium hover:bg-zinc-100 dark:border-zinc-700">Alterar</button>
-              </div>
-            </div>
-
-            <div class="space-y-2">
-              <label class="block text-[11px] font-medium text-zinc-500">3. Paciente (Cliente da clínica ou avulsa)</label>
-              <select onchange="selectToxMapClient(this.value)" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-                <option value="">-- Selecionar cliente cadastrada --</option>
-                ${cliList.map(c => `<option value="${c.id}" ${draft.clientId === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}
-              </select>
-              <div class="grid grid-cols-2 gap-2">
-                <input id="toxMapClientName" type="text" oninput="state.toxDraft && (state.toxDraft.clientName=this.value)" value="${esc(draft.clientName)}" placeholder="Nome da paciente *" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-                <input id="toxMapDate" type="date" oninput="state.toxDraft && (state.toxDraft.date=this.value)" value="${esc(draft.date || today)}" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] text-zinc-500">Lote do frasco</label>
-                <input id="toxMapLote" type="text" oninput="state.toxDraft && (state.toxDraft.lote=this.value)" value="${esc(draft.lote || '')}" placeholder="Ex.: C1234" class="mt-1 h-8 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-500">Validade</label>
-                <input id="toxMapValidade" type="date" oninput="state.toxDraft && (state.toxDraft.validade=this.value)" value="${esc(draft.validade || '')}" class="mt-1 h-8 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-500">Observações clínicas</label>
-              <textarea id="toxMapObs" rows="2" oninput="state.toxDraft && (state.toxDraft.obs=this.value)" placeholder="Ex.: Glabela, frontal e periorbicular; retorno em 15 dias." class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(draft.obs || '')}</textarea>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-emerald-400/80 bg-emerald-50 p-4 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-emerald-900 uppercase dark:text-emerald-200">Total Planejado</span>
-              <span class="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">${metrics.count} pontos</span>
-            </div>
-            <p class="mt-1 text-2xl font-bold text-emerald-950 dark:text-emerald-100">${metrics.totalUnits} U</p>
-            <p class="text-emerald-800 dark:text-emerald-300">Aspirar na seringa: <strong>${metrics.volumeMl.toFixed(3)} mL</strong> (${metrics.tracos} traços)</p>
-            ${metrics.legend.length ? `
-              <div class="mt-3 flex flex-wrap gap-1.5 border-t border-emerald-200 pt-2.5 dark:border-emerald-800/70">
-                ${metrics.legend.map(l => `
-                  <span class="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
-                    <span class="h-2.5 w-2.5 rounded-full" style="background:${esc(l.color)}"></span>
-                    ${l.count}× ${l.units}U = ${l.sum}U
-                  </span>
-                `).join('')}
-              </div>
-            ` : ''}
-          </div>
-        </div>
-
-        <div class="space-y-4 lg:col-span-7">
-          <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold">4. Foto & Pontos de Aplicação</h3>
-              <div class="flex flex-wrap gap-1.5 text-[11px]">
-                <label class="cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
-                  <span>Tirar foto</span>
-                  <input type="file" accept="image/*" capture="user" onchange="handleToxMapPhotoUpload(event)" class="hidden" />
-                </label>
-                <label class="cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
-                  <span>Galeria</span>
-                  <input type="file" accept="image/*" onchange="handleToxMapPhotoUpload(event)" class="hidden" />
-                </label>
-                <button type="button" onclick="useToxIllustrationModel()" class="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">Usar modelo facial</button>
-              </div>
-            </div>
-
-            <div>
-              <p class="mb-1.5 text-[11px] font-medium text-zinc-500">Escolha a dose do ponto e clique na foto (clique em um ponto já marcado para remover):</p>
-              <div class="flex flex-wrap items-center gap-1.5">
-                ${TOX_UNIT_COLORS.map(c => {
-                  const active = Number(draft.activeUnits) === c.u && draft.activeColor === c.hex;
-                  return `<button type="button" onclick="updateToxDraft({activeUnits:${c.u},activeColor:'${c.hex}'})" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${active ? 'ring-2 ring-zinc-900 dark:ring-amber-400 scale-105' : 'opacity-85 hover:opacity-100'} border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-950">
-                    <span class="h-3.5 w-3.5 rounded-full" style="background:${c.hex}"></span><span>${c.label}</span>
-                  </button>`;
-                }).join('')}
-                <button type="button" onclick="undoToxPoint()" class="ml-auto rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] hover:bg-zinc-100 dark:border-zinc-700">Desfazer</button>
-                <button type="button" onclick="clearToxPoints()" class="rounded-lg border border-red-200 px-2.5 py-1 text-[11px] text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:text-red-400">Limpar</button>
-              </div>
-            </div>
-
-            <div id="toxMapStage" class="relative mx-auto w-full max-w-md cursor-crosshair select-none overflow-hidden rounded-2xl border border-zinc-300 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
-              <img src="${draft.photoDataUrl || toxModelFaceDataUrl()}" alt="Mapa Facial" class="pointer-events-none block w-full object-contain" draggable="false" />
-              ${(draft.points || []).map((pt) => `
-                <button type="button" title="Clique para remover (${pt.units}U)" onclick="removeToxPoint('${pt.id}', event)"
-                  style="left:${pt.xPct}%;top:${pt.yPct}%;background:${esc(pt.color)};transform:translate(-50%,-50%);"
-                  class="absolute flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[10px] font-bold text-white shadow-md transition hover:scale-110">
-                  ${pt.units}
-                </button>
-              `).join('')}
-            </div>
-
-            <div class="grid gap-3 border-t border-zinc-200 pt-3 sm:grid-cols-2 dark:border-zinc-800">
-              <div>
-                <div class="mb-1 flex items-center justify-between text-[11px]">
-                  <span class="font-medium text-zinc-500">Assinatura da Paciente</span>
-                  <button type="button" onclick="clearToxSignature('patient')" class="text-zinc-500 hover:underline">Limpar</button>
-                </div>
-                <canvas id="toxSigPatient" width="320" height="100" class="w-full touch-none rounded-xl border border-zinc-200 bg-white dark:border-zinc-700"></canvas>
-              </div>
-              <div>
-                <div class="mb-1 flex items-center justify-between text-[11px]">
-                  <span class="font-medium text-zinc-500">Assinatura da Profissional</span>
-                  <button type="button" onclick="clearToxSignature('prof')" class="text-zinc-500 hover:underline">Limpar</button>
-                </div>
-                <canvas id="toxSigProf" width="320" height="100" class="w-full touch-none rounded-xl border border-zinc-200 bg-white dark:border-zinc-700"></canvas>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-2 pt-1">
-              <button type="button" onclick="saveCurrentToxMap()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-                <i data-lucide="save" class="h-3.5 w-3.5"></i><span>Salvar na Ficha</span>
-              </button>
-              <button type="button" onclick="printCurrentToxMap()" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300">
-                <i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Gerar PDF do Plano</span>
-              </button>
-              <button type="button" onclick="downloadCurrentToxMapPng()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-                <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar Imagem PNG</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-            <h4 class="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Mapas Salvos (${savedMaps.length})</h4>
-            <div class="divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
-              ${savedMaps.length ? savedMaps.map(m => `
-                <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div>
-                    <p class="font-semibold">${esc(m.clientName)} · ${Number(m.totalUnits || 0)} U (${Number(m.volumeMl || 0).toFixed(2)} mL)</p>
-                    <p class="text-[11px] text-zinc-500">${fmtDate(m.date)} · ${esc(m.marca)} ${m.frascoU}U · ${(m.points || []).length} pontos</p>
-                  </div>
-                  <div class="flex gap-1.5">
-                    <button type="button" onclick="openSavedToxMap('${m.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700">Abrir</button>
-                    <button type="button" onclick="printToxMapById('${m.id}')" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-white dark:bg-zinc-100 dark:text-zinc-950">PDF</button>
-                    <button type="button" onclick="deleteSavedToxMap('${m.id}')" class="rounded-lg p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
-                  </div>
-                </div>
-              `).join('') : '<p class="py-4 text-center text-zinc-500">Nenhum mapa salvo ainda.</p>'}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'frascos') {
-    const frascos = tdb.frascos || [];
-    bodyHtml = `
-      <div class="grid gap-5 lg:grid-cols-12">
-        <form onsubmit="submitToxFrasco(event)" class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-semibold">Registrar Frasco Aberto</h3>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-zinc-500">Marca</label>
-              <select id="toxFrMarca" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-                ${TOX_BRANDS.map(b => `<option value="${b.id}">${b.id}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-500">Unidades do frasco</label>
-              <input id="toxFrUnidades" type="number" required value="100" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-500">Soro usado (mL)</label>
-              <input id="toxFrSoro" type="number" step="0.1" required value="1.0" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-500">Validade pós-diluição</label>
-              <select id="toxFrHoras" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-                <option value="24">24 horas (Bula conservadora)</option>
-                <option value="48">48 horas</option>
-                <option value="72" selected>72 horas (3 dias)</option>
-                <option value="168">7 dias (168h)</option>
-              </select>
-            </div>
-          </div>
-          <input id="toxFrLote" type="text" placeholder="Lote (opcional)" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <input id="toxFrObs" type="text" placeholder="Observação (ex.: Prateleira superior)" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <button type="submit" class="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Iniciar Controle de Frasco</button>
-        </form>
-
-        <div class="space-y-3 lg:col-span-7">
-          ${frascos.length ? frascos.map(fr => {
-            const openedMs = new Date(fr.openedAt).getTime();
-            const expMs = openedMs + (Number(fr.validHours || 72) * 3600000);
-            const diffH = Math.round((expMs - Date.now()) / 3600000);
-            const pctU = Math.min(100, Math.round((Number(fr.unidadesRestantes || 0) / Math.max(1, Number(fr.unidadesTotais || 100))) * 100));
-            const stCls = diffH <= 0 ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300' : diffH <= 12 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
-            return `
-              <div class="space-y-2.5 rounded-2xl border border-zinc-200 bg-white/95 p-4 text-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p class="text-sm font-semibold">${esc(fr.marca)} (${fr.unidadesTotais} U em ${fr.soroMl} mL)</p>
-                    <p class="text-[11px] text-zinc-500">Aberto em ${new Date(fr.openedAt).toLocaleString('pt-BR')} ${fr.lote ? '· Lote ' + esc(fr.lote) : ''}</p>
-                  </div>
-                  <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${stCls}">
-                    ${diffH <= 0 ? 'Vencido — descartar' : `Restam ${diffH}h`}
-                  </span>
-                </div>
-                <div>
-                  <div class="mb-1 flex justify-between text-[11px]">
-                    <span>Restante no frasco</span>
-                    <span class="font-mono font-bold">${fr.unidadesRestantes} / ${fr.unidadesTotais} U (${pctU}%)</span>
-                  </div>
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                    <div class="h-full bg-amber-400" style="width:${pctU}%"></div>
-                  </div>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div class="flex gap-1.5">
-                    <button type="button" onclick="useFrascoUnits('${fr.id}',5)" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700">-5 U</button>
-                    <button type="button" onclick="useFrascoUnits('${fr.id}',10)" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700">-10 U</button>
-                    <button type="button" onclick="useFrascoUnits('${fr.id}',25)" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700">-25 U</button>
-                  </div>
-                  <button type="button" onclick="deleteToxFrasco('${fr.id}')" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
-                </div>
-              </div>
-            `;
-          }).join('') : emptyState('flask-conical', 'Nenhum frasco aberto registrado', 'Registre um frasco diluído para acompanhar saldo em unidades e prazo.')}
-        </div>
-      </div>
-    `;
-  } else if (tab === 'geladeira') {
-    const logs = tdb.geladeira || [];
-    bodyHtml = `
-      <div class="grid gap-5 lg:grid-cols-12">
-        <form onsubmit="submitToxGeladeira(event)" class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-semibold">Registrar Temperatura Diária</h3>
-          <p class="text-[11px] text-zinc-500">Faixa ideal de armazenamento refrigerado: <strong>2,0 °C a 8,0 °C</strong> (nunca congelar).</p>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-zinc-500">Data</label>
-              <input id="toxGelDate" type="date" value="${today}" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-500">Período</label>
-              <select id="toxGelPeriodo" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-                <option value="Manhã">Manhã</option>
-                <option value="Tarde">Tarde</option>
-                <option value="Noite">Noite</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] text-zinc-500">Temperatura (°C) *</label>
-              <input id="toxGelTemp" type="number" step="0.1" required placeholder="Ex.: 4.5" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-mono dark:border-zinc-700 dark:bg-zinc-950" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-500">Responsável</label>
-              <input id="toxGelResp" type="text" placeholder="Nome" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-            </div>
-          </div>
-          <input id="toxGelObs" type="text" placeholder="Observação (opcional)" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <button type="submit" class="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Salvar Leitura</button>
-        </form>
-
-        <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold">Histórico de Leituras (${logs.length})</h3>
-            <button type="button" onclick="printToxGeladeiraTable()" class="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950"><i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Imprimir Planilha ANVISA</span></button>
-          </div>
-          <div class="divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
-            ${logs.length ? logs.map(g => {
-              const ok = g.tempC >= 2 && g.tempC <= 8;
-              return `<div class="flex items-center justify-between py-2.5">
-                <div>
-                  <p class="font-semibold">${fmtDate(g.date)} · ${esc(g.periodo)} · <span class="${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">${Number(g.tempC).toFixed(1)} °C</span></p>
-                  <p class="text-[11px] text-zinc-500">${esc(g.responsavel)} ${g.obs ? '· ' + esc(g.obs) : ''}</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ${ok ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'}">${ok ? 'Ideal' : 'Alerta'}</span>
-                  <button type="button" onclick="deleteToxGeladeira('${g.id}')" class="rounded p-1 text-red-500 hover:bg-red-50"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
-                </div>
-              </div>`;
-            }).join('') : '<p class="py-6 text-center text-zinc-500">Nenhuma medição salva ainda.</p>'}
-          </div>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'antesdepois') {
-    const list = tdb.antesDepois || [];
-    const cliList = getCli().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-    bodyHtml = `
-      <div class="grid gap-5 lg:grid-cols-12">
-        <form onsubmit="submitToxAntesDepois(event)" class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-semibold">Novo Comparativo Antes & Depois</h3>
-          <select id="toxBaClientId" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-            <option value="">-- Vincular à cliente --</option>
-            ${cliList.map(c => `<option value="${c.id}" ${state.toxDraft?.clientId === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}
-          </select>
-          <input id="toxBaArea" type="text" required placeholder="Região / Queixa (ex.: Glabela contração máxima)" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="block text-[11px] text-zinc-500">Data Antes</label><input id="toxBaDateBefore" type="date" value="${today}" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></div>
-            <div><label class="block text-[11px] text-zinc-500">Data Depois (15d)</label><input id="toxBaDateAfter" type="date" value="${today}" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
-            <label class="cursor-pointer rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-3 text-center hover:border-amber-400 dark:border-zinc-700 dark:bg-zinc-950">
-              <span class="font-medium">Foto ANTES *</span>
-              <input id="toxBaBeforeFile" type="file" accept="image/*" required class="mt-1 block w-full text-[10px]" />
-            </label>
-            <label class="cursor-pointer rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-3 text-center hover:border-amber-400 dark:border-zinc-700 dark:bg-zinc-950">
-              <span class="font-medium">Foto DEPOIS *</span>
-              <input id="toxBaAfterFile" type="file" accept="image/*" required class="mt-1 block w-full text-[10px]" />
-            </label>
-          </div>
-          <input id="toxBaObs" type="text" placeholder="Observações (luz, mímica...)" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <button type="submit" class="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Salvar Comparativo</button>
-        </form>
-
-        <div class="space-y-4 lg:col-span-7">
-          ${list.length ? list.map(item => `
-            <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-4 text-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-              <div class="flex items-center justify-between">
-                <div>
-                  <p class="text-sm font-semibold">${esc(item.clientName)} — ${esc(item.area)}</p>
-                  <p class="text-[11px] text-zinc-500">Antes: ${fmtDate(item.dateBefore)} · Depois: ${fmtDate(item.dateAfter)}</p>
-                </div>
-                <button type="button" onclick="deleteToxAntesDepois('${item.id}')" class="rounded p-1.5 text-red-500 hover:bg-red-50"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
-              </div>
-              <div class="relative mx-auto aspect-[4/3] w-full max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 dark:border-zinc-700">
-                <img src="${item.beforeUrl}" class="h-full w-full object-cover" />
-                <img id="baAfterClip_${item.id}" src="${item.afterUrl}" style="clip-path:inset(0 50% 0 0);" class="absolute inset-0 h-full w-full object-cover" />
-                <span class="absolute top-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">DEPOIS</span>
-                <span class="absolute top-2 right-2 rounded bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">ANTES</span>
-              </div>
-              <input type="range" min="0" max="100" value="50" oninput="updateBaSlider('${item.id}',this.value)" class="w-full accent-amber-400" />
-            </div>
-          `).join('') : emptyState('columns-2', 'Nenhum comparativo salvo', 'Suba uma foto de Antes e Depois para usar o slider interativo.')}
-        </div>
-      </div>
-    `;
-  } else if (tab === 'formulas') {
-    bodyHtml = `
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 text-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-bold text-amber-600 dark:text-amber-400">Tabela — Toxinas Padrão (100 U)</h3>
-          <ul class="mt-3 space-y-2 text-zinc-600 dark:text-zinc-300">
-            <li>• <strong>Diluição Seca (1,0 mL)</strong>: 10 U a cada 0,1 mL · <strong>1 U por traço</strong> (0,01 mL) · <strong>2 U</strong> em seringa 2/2.</li>
-            <li>• <strong>Diluição Clássica (2,0 mL)</strong>: 5 U a cada 0,1 mL · <strong>0,5 U por traço</strong> (0,01 mL) · <strong>1 U</strong> em seringa 2/2.</li>
-            <li>• <strong>Frasco 50 U</strong>: 0,5 mL (Seca) ou 1,0 mL (Molhada).</li>
-            <li>• <strong>Frasco 200 U</strong>: 2,0 mL (Seca) ou 4,0 mL (Molhada).</li>
-          </ul>
-        </div>
-        <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 text-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-bold text-emerald-600 dark:text-emerald-400">Tabela — Dysport (300 U e 500 U)</h3>
-          <ul class="mt-3 space-y-2 text-zinc-600 dark:text-zinc-300">
-            <li>• <strong>300 U em 1,5 mL (Seca)</strong>: 20 U a cada 0,1 mL · <strong>2 U por 0,01 mL</strong>.</li>
-            <li>• <strong>300 U em 3,0 mL (Molhada)</strong>: 10 U a cada 0,1 mL · <strong>1 U por 0,01 mL</strong>.</li>
-            <li>• <strong>500 U em 2,5 mL (Seca)</strong>: 20 U a cada 0,1 mL · <strong>2 U por 0,01 mL</strong>.</li>
-            <li>• <strong>500 U em 5,0 mL (Molhada)</strong>: 10 U a cada 0,1 mL · <strong>1 U por 0,01 mL</strong>.</li>
-          </ul>
-        </div>
-      </div>
-    `;
-  } else if (tab === 'teoria') {
-    bodyHtml = `
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-xs">
-        ${[
-          ['Glabela (Prócero e Corrugadores)', 'Pontos clássicos: 5 pontos (1 no prócero + 4 nos corrugadores). Faixa de referência usual: 15–25 U (ajustar conforme força muscular). Evitar atingir levantador da pálpebra superior.'],
-          ['Frontal (Testa)', 'Respeitar margem de segurança acima da linha superciliar (~1,5–2 cm) para evitar ptose de sobrancelha. Distribuir conforme padrão anatômico em V ou horizontal.'],
-          ['Periorbicular (Pés de Galinha)', 'Aplicação superficial intradérmica lateral à borda orbital (3 pontos por lado em média), mantendo 1 cm fora da rima orbital.'],
-          ['Terço Médio / Inferior', 'Bunny lines (nasal), sorriso gengival, mentual (celulite de queixo) e depressor do ângulo da boca exigem doses baixas e precisão anatômica.'],
-          ['Masseter & Nefertiti', 'Doses mais elevadas no masseter profundo guiado por palpação em apertamento dentário. Avaliar mastigação previamente.'],
-          ['Retorno (15 dias)', 'Avaliar assimetrias e força residual após 14–15 dias da aplicação. Retoques devem usar doses mínimas para evitar formação de anticorpos.'],
-        ].map(([t, d]) => `
-          <div class="rounded-2xl border border-zinc-200 bg-white/95 p-4 dark:border-zinc-800 dark:bg-zinc-900/95">
-            <h4 class="font-bold text-zinc-900 dark:text-zinc-100">${t}</h4>
-            <p class="mt-1.5 leading-relaxed text-zinc-600 dark:text-zinc-400">${d}</p>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  } else if (tab === 'intercorrencias') {
-    bodyHtml = `
-      <div class="space-y-3 text-xs">
-        ${[
-          ['Ptose Palpebral', 'Causada por difusão para o músculo levantador da pálpebra superior. Conduta de apoio: avaliação oftalmológica, colírio alfa-adrenérgico prescrito (ex.: apraclonidina/oximetazolina sob prescrição médica) e acompanhamento semanal.'],
-          ['Ptose ou Elevação Excessiva de Sobrancelha (Sinal de Mefisto)', 'Compensação lateral do músculo frontal. Ajuste fino de 1–2 U no feixe lateral hiperativo resolve na revisão de 15 dias.'],
-          ['Assimetria de Sorriso / Lábio', 'Difusão para zigomático maior ou levantador do lábio. Tranquilizar paciente quanto à reversibilidade gradual e realizar registro fotográfico comparativo.'],
-          ['Equimose / Hematoma Local', 'Compressão suave imediata com gaze estéril (sem friccionar), gelo protegido com barreira e orientação de fotoproteção.'],
-        ].map(([t, d]) => `
-          <div class="rounded-2xl border border-orange-200 bg-orange-50/70 p-4 dark:border-orange-900/60 dark:bg-orange-950/20">
-            <h4 class="font-bold text-orange-950 dark:text-orange-200">${t}</h4>
-            <p class="mt-1 text-zinc-700 dark:text-zinc-300">${d}</p>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  } else if (tab === 'anvisa') {
-    bodyHtml = `
-      <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 text-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-        <h3 class="text-sm font-bold text-red-600 dark:text-red-400">Checklist Sanitário & Boas Práticas (ANVISA)</h3>
-        <ul class="mt-3 space-y-2 text-zinc-700 dark:text-zinc-300">
-          <li>✓ Conferir registro ANVISA ativo do frasco, lote legível e integridade do lacre antes de diluir.</li>
-          <li>✓ Manter cadeia fria contínua entre <strong>2°C e 8°C</strong> com termômetro de máxima/mínima calibrado e registro diário.</li>
-          <li>✓ Usar seringas/agulhas estéreis de uso único e descartar imediatamente em coletor rígido de perfurocortantes (Grupo E).</li>
-          <li>✓ Registrar lote, validade, dose aplicada e termo de consentimento assinado no prontuário da paciente (disponível na aba Mapa Facial & Termo).</li>
-          <li>✓ Respeitar escopo de atuação do conselho profissional habilitado.</li>
-        </ul>
-      </div>
-    `;
-  } else if (tab === 'termo') {
-    const cliList = getCli().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-    bodyHtml = `
-      <div class="grid gap-5 lg:grid-cols-12">
-        <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 text-xs lg:col-span-6 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-semibold">Gerar Termo de Consentimento (Toxina)</h3>
-          <select onchange="const c=cliById(this.value);if(c){$('toxTermoCliente').value=c.nome;$('toxTermoCpf').value=c.cpf||'';}" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-            <option value="">-- Puxar dados da cliente --</option>
-            ${cliList.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}
-          </select>
-          <input id="toxTermoCliente" type="text" value="${esc(state.toxDraft?.clientName || '')}" placeholder="Nome completo da paciente" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <input id="toxTermoCpf" type="text" placeholder="CPF da paciente" class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-          <button type="button" onclick="printToxTermo()" class="w-full rounded-xl bg-amber-400 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300">Imprimir / Salvar Termo em PDF</button>
-        </div>
-
-        <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white/95 p-5 text-xs lg:col-span-6 dark:border-zinc-800 dark:bg-zinc-900/95">
-          <h3 class="text-sm font-semibold">Anamnese da Clínica</h3>
-          <p class="text-zinc-500">Para preencher ou criar modelos de anamnese clínica conectados às fichas das suas clientes, use o gerenciador de Documentos & Anamnese integrado.</p>
-          <button type="button" onclick="state.docTab='forms';setNav('documentos')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">
-            <i data-lucide="clipboard-list" class="h-3.5 w-3.5"></i><span>Abrir Formulários de Anamnese</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }
+  const savedMaps = (tdb.maps || []).slice().sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+  const counts = getMapaColorCounts(draft);
 
   return `
-    <div class="space-y-5">
+    <div class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-xl font-semibold">Assistente Toxina Botulínica</h2>
-            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">CLÍNICO</span>
+          <h2 class="text-xl font-semibold">Mapa de Aplicação</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Escolha o modelo (ou envie foto de referência) e marque linhas e pontos em branco, azul e vermelho.</p>
+        </div>
+        <button type="button" onclick="newBlankMapaDraft()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+          <i data-lucide="file-plus" class="h-3.5 w-3.5"></i><span>Novo Mapa</span>
+        </button>
+      </div>
+
+      <div class="grid gap-5 lg:grid-cols-[330px_1fr] lg:items-start">
+        <!-- Painel Esquerdo: Paciente, Gênero, Idade & Foto -->
+        <div class="space-y-4 rounded-2xl border border-zinc-200 bg-white/95 p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">Paciente cadastrada (opcional)</label>
+            <select onchange="onMapaClientChange(this.value)" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+              <option value="">Paciente avulso / digitar nome</option>
+              ${clients.map(c => `<option value="${c.id}" ${draft.clientId === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}
+            </select>
           </div>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Diluição, mapa de pontos em foto real, seringa, PDF, frasco aberto e controle de geladeira.</p>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">Nome do paciente</label>
+            <input type="text" value="${esc(draft.patientName)}" oninput="ensureToxDraft().patientName=this.value" placeholder="Ex.: Maria Silva"
+              class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-800 dark:bg-zinc-950" />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">Gênero do modelo</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setMapaGender('mulher')"
+                class="flex h-9 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition ${draft.gender !== 'homem' && draft.sourceMode !== 'foto' ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' : draft.gender !== 'homem' ? 'border-zinc-400 bg-zinc-100 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'}">
+                <span>Mulher</span>
+              </button>
+              <button type="button" onclick="setMapaGender('homem')"
+                class="flex h-9 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition ${draft.gender === 'homem' && draft.sourceMode !== 'foto' ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' : draft.gender === 'homem' ? 'border-zinc-400 bg-zinc-100 text-zinc-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'}">
+                <span>Homem</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">Idade (anos)</label>
+              <input type="number" min="1" max="120" value="${esc(draft.age)}" oninput="ensureToxDraft().age=this.value" placeholder="Ex.: 34"
+                class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-800 dark:bg-zinc-950" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">Data</label>
+              <input type="date" value="${esc(draft.date)}" oninput="ensureToxDraft().date=this.value"
+                class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950" />
+            </div>
+          </div>
+
+          <div class="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Foto de referência</span>
+              ${draft.sourceMode === 'foto' && draft.customPhotoDataUrl
+                ? `<button type="button" onclick="clearMapaCustomPhoto()" class="text-[11px] font-medium text-zinc-600 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">Voltar p/ modelo</button>`
+                : `<span class="text-[11px] text-zinc-400">Opcional</span>`}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                <i data-lucide="image-plus" class="h-3.5 w-3.5"></i><span>Escolher foto</span>
+                <input type="file" accept="image/*" onchange="handleMapaPhotoUpload(event)" class="hidden" />
+              </label>
+              <label class="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                <i data-lucide="camera" class="h-3.5 w-3.5"></i><span>Câmera</span>
+                <input type="file" accept="image/*" capture="environment" onchange="handleMapaPhotoUpload(event)" class="hidden" />
+              </label>
+            </div>
+            ${draft.sourceMode === 'foto' && draft.customPhotoDataUrl
+              ? `<p class="text-[11px] text-emerald-600 dark:text-emerald-400">Usando foto de referência do paciente.</p>`
+              : `<p class="text-[11px] text-zinc-500">Usando modelo ${draft.gender === 'homem' ? 'masculino' : 'feminino'} sem fundo.</p>`}
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">Observações</label>
+            <textarea rows="2" oninput="ensureToxDraft().notes=this.value" placeholder="Anotações rápidas sobre o mapeamento..."
+              class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">${esc(draft.notes)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2 pt-1">
+            <button type="button" onclick="saveCurrentMapa()" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
+              <i data-lucide="save" class="h-3.5 w-3.5"></i><span>Salvar Mapa</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="downloadMapaPng()" class="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar PNG</span>
+              </button>
+              <button type="button" onclick="printCurrentMapa()" class="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                <i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Imprimir / PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Direito: Cores, Ferramenta Fina & Canvas Facial -->
+        <div class="space-y-4 rounded-2xl border border-zinc-200 bg-white/95 p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/95">
+          <!-- 3 Cores -->
+          <div class="grid gap-2 sm:grid-cols-3">
+            <button type="button" onclick="setMapaColor('white')"
+              class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${draft.activeColor === 'white' ? 'border-zinc-900 bg-zinc-100 ring-1 ring-zinc-900 dark:border-zinc-100 dark:bg-zinc-800 dark:ring-zinc-100' : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950'}">
+              <span class="h-5 w-5 shrink-0 rounded-full border-2 border-zinc-400 bg-white shadow-xs"></span>
+              <span class="min-w-0">
+                <span class="block text-xs font-semibold">Branco</span>
+                <span class="block truncate text-[11px] text-zinc-500">Linhas de referência</span>
+              </span>
+            </button>
+
+            <button type="button" onclick="setMapaColor('blue')"
+              class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${draft.activeColor === 'blue' ? 'border-blue-600 bg-blue-50/80 ring-1 ring-blue-600 dark:border-blue-400 dark:bg-blue-950/40 dark:ring-blue-400' : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950'}">
+              <span class="h-5 w-5 shrink-0 rounded-full bg-blue-600 ring-2 ring-white dark:ring-zinc-900"></span>
+              <span class="min-w-0">
+                <span class="block text-xs font-semibold">Azul</span>
+                <span class="block truncate text-[11px] text-zinc-500">Pontos de aplicação</span>
+              </span>
+            </button>
+
+            <button type="button" onclick="setMapaColor('red')"
+              class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${draft.activeColor === 'red' ? 'border-red-600 bg-red-50/80 ring-1 ring-red-600 dark:border-red-400 dark:bg-red-950/40 dark:ring-red-400' : 'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950'}">
+              <span class="h-5 w-5 shrink-0 rounded-full bg-red-600 ring-2 ring-white dark:ring-zinc-900"></span>
+              <span class="min-w-0">
+                <span class="block text-xs font-semibold">Vermelho</span>
+                <span class="block truncate text-[11px] text-zinc-500">Onde consertar</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Modo de traço, espessura e desfazer -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50/80 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/70">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setMapaTool('line')" class="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition ${draft.activeTool === 'line' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-600 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800'}">
+                <i data-lucide="pen-tool" class="h-3.5 w-3.5"></i><span>Linha livre</span>
+              </button>
+              <button type="button" onclick="setMapaTool('straight')" class="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition ${draft.activeTool === 'straight' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-600 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800'}">
+                <i data-lucide="minus" class="h-3.5 w-3.5"></i><span>Linha reta</span>
+              </button>
+              <button type="button" onclick="setMapaTool('point')" class="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition ${draft.activeTool === 'point' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-600 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800'}">
+                <i data-lucide="circle-dot" class="h-3.5 w-3.5"></i><span>Ponto</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${Object.values(MAPA_SIZES).map(s => `
+                <button type="button" onclick="setMapaSize('${s.id}')" class="h-8 rounded-lg px-2 text-[11px] font-medium transition ${draft.strokeSize === s.id ? 'bg-zinc-200 text-zinc-950 dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-800'}">${s.label}</button>
+              `).join('')}
+              <span class="mx-1 h-4 w-px bg-zinc-300 dark:bg-zinc-700"></span>
+              <button type="button" onclick="undoMapaItem()" class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                <i data-lucide="undo-2" class="h-3.5 w-3.5"></i><span>Desfazer</span>
+              </button>
+              <button type="button" onclick="clearMapaItems()" class="inline-flex h-8 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:bg-zinc-900 dark:text-red-400">
+                <i data-lucide="eraser" class="h-3.5 w-3.5"></i><span>Limpar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Palco do Rosto -->
+          <div class="mx-auto w-full max-w-[480px] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 shadow-inner dark:border-zinc-700 dark:bg-zinc-900">
+            <canvas id="mapaCanvas" width="900" height="1200" class="block aspect-[3/4] w-full cursor-crosshair touch-none select-none"></canvas>
+          </div>
+
+          <!-- Resumo rápido das 3 cores -->
+          <div class="flex flex-wrap items-center justify-center gap-4 text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full border border-zinc-400 bg-white"></span>Branco (Ref.): <strong id="mapaCountWhite">${counts.white}</strong></span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-blue-600"></span>Azul (Aplicar): <strong id="mapaCountBlue">${counts.blue}</strong></span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-red-600"></span>Vermelho (Consertar): <strong id="mapaCountRed">${counts.red}</strong></span>
+          </div>
         </div>
       </div>
 
-      <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
-        ${navButtons.map(([id, label, icon]) => `
-          <button type="button" onclick="setToxTab('${id}')" class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 font-medium transition ${tab === id ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'}">
-            <i data-lucide="${icon}" class="h-3.5 w-3.5"></i><span>${label}</span>
-          </button>
-        `).join('')}
+      <!-- Mapas Salvos -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-semibold">Mapas Salvos (${savedMaps.length})</h3>
+        <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/95 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/95">
+          ${savedMaps.length ? savedMaps.map(m => {
+            const cStats = getMapaColorCounts(m);
+            const genTxt = m.gender === 'homem' ? 'Homem' : 'Mulher';
+            const ageTxt = m.age ? (esc(m.age) + ' anos') : '';
+            return `
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+              <div class="flex min-w-0 items-center gap-3">
+                ${(m.previewDataUrl || m.photoDataUrl || m.customPhotoDataUrl) ? `<img src="${m.previewDataUrl || m.photoDataUrl || m.customPhotoDataUrl}" class="h-12 w-9 rounded-lg border border-zinc-200 bg-zinc-100 object-cover dark:border-zinc-700" />` : `<div class="flex h-12 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950"><i data-lucide="scan-face" class="h-4 w-4 text-zinc-500"></i></div>`}
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">${esc(m.patientName || 'Paciente')} · ${genTxt}${ageTxt ? ' · ' + ageTxt : ''}</p>
+                  <p class="text-[11px] text-zinc-500">${fmtDate(m.date)} · ${cStats.white} branco · ${cStats.blue} azul · ${cStats.red} vermelho</p>
+                </div>
+              </div>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openSavedToxMap('${m.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Abrir</button>
+                <button type="button" onclick="printToxMapById('${m.id}')" class="rounded-lg bg-zinc-900 px-2.5 py-1 font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">PDF</button>
+                <button type="button" onclick="deleteSavedMapa('${m.id}')" class="rounded-lg border border-red-200 px-2.5 py-1 text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400">Excluir</button>
+              </div>
+            </div>`;
+          }).join('') : emptyState('scan-face', 'Nenhum mapa salvo ainda', 'Marque linhas e pontos no modelo acima e clique em Salvar Mapa.')}
+        </div>
       </div>
-
-      ${bodyHtml}
     </div>
   `;
-}
-
-function bindToxSignatureCanvas(canvasId, field) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const draft = ensureToxDraft();
-  if (draft[field]) {
-    const im = new Image();
-    im.onload = () => ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
-    im.src = draft[field];
-  }
-  let drawing = false;
-  const getPos = (e) => {
-    const r = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return { x: ((clientX - r.left) / r.width) * canvas.width, y: ((clientY - r.top) / r.height) * canvas.height };
-  };
-  const start = (e) => {
-    e.preventDefault();
-    drawing = true;
-    const p = getPos(e);
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-  };
-  const move = (e) => {
-    if (!drawing) return;
-    e.preventDefault();
-    const p = getPos(e);
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#18181b';
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  };
-  const end = () => {
-    if (!drawing) return;
-    drawing = false;
-    draft[field] = canvas.toDataURL('image/png');
-  };
-  canvas.onpointerdown = start;
-  canvas.onpointermove = move;
-  canvas.onpointerup = end;
-  canvas.onpointerleave = end;
 }
 
 window.initToxinaPostRender = function initToxinaPostRender() {
-  const stage = document.getElementById('toxMapStage');
-  if (stage) {
-    stage.onclick = (e) => {
-      if (e.target.closest('button')) return;
-      const rect = stage.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
-      const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
-      const draft = ensureToxDraft();
-      draft.points = draft.points || [];
-      draft.points.push({
-        id: 'pt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
-        xPct,
-        yPct,
-        units: Number(draft.activeUnits) || 2,
-        color: draft.activeColor || '#ec4899',
+  const canvas = document.getElementById('mapaCanvas');
+  if (!canvas) return;
+  renderMapaCanvasNow();
+
+  let activeStroke = null;
+  let activePointerId = null;
+
+  const getNormPt = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+    return { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
+  };
+
+  canvas.onpointerdown = (e) => {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    const draft = ensureToxDraft();
+    const pt = getNormPt(e);
+
+    if (draft.activeTool === 'point') {
+      draft.items.push({
+        type: 'point',
+        color: draft.activeColor || 'blue',
+        size: draft.strokeSize || 'fine',
+        x: pt.x,
+        y: pt.y,
       });
-      renderApp();
+      renderMapaCanvasNow();
+      updateMapaLiveCounters();
+      return;
+    }
+
+    activePointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    activeStroke = {
+      type: 'line',
+      color: draft.activeColor || 'white',
+      size: draft.strokeSize || 'fine',
+      points: draft.activeTool === 'straight' ? [pt, pt] : [pt],
+      isStraight: draft.activeTool === 'straight',
     };
-  }
-  bindToxSignatureCanvas('toxSigPatient', 'sigPatient');
-  bindToxSignatureCanvas('toxSigProf', 'sigProf');
+    renderMapaCanvasNow(activeStroke);
+  };
+
+  canvas.onpointermove = (e) => {
+    if (!activeStroke || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    const pt = getNormPt(e);
+    if (activeStroke.isStraight) {
+      activeStroke.points[1] = pt;
+    } else {
+      const last = activeStroke.points[activeStroke.points.length - 1];
+      const dx = pt.x - last.x;
+      const dy = pt.y - last.y;
+      if ((dx * dx + dy * dy) >= 0.000008) {
+        activeStroke.points.push(pt);
+      }
+    }
+    renderMapaCanvasNow(activeStroke);
+  };
+
+  const finishStroke = (e) => {
+    if (!activeStroke || (e && e.pointerId !== activePointerId)) return;
+    try { if (activePointerId !== null) canvas.releasePointerCapture(activePointerId); } catch {}
+    const draft = ensureToxDraft();
+    const finished = activeStroke;
+    activeStroke = null;
+    activePointerId = null;
+    if (finished.points.length >= 1) {
+      delete finished.isStraight;
+      draft.items.push(finished);
+    }
+    renderMapaCanvasNow();
+    updateMapaLiveCounters();
+  };
+
+  canvas.onpointerup = finishStroke;
+  canvas.onpointercancel = finishStroke;
 };
 
 (async function boot() {

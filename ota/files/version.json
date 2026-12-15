@@ -1,17 +1,26 @@
 {
-  "centralVersion": "0.1.6",
-  "buildNumber": 21,
+  "centralVersion": "0.1.7",
+  "buildNumber": 22,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-15",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Novo módulo Assistente Toxina Botulínica dentro do Fênix Estética (v0.0.7 Beta): calculadora de diluição, mapa de pontos em foto real, cálculo de seringa, PDF com assinatura, frascos abertos, geladeira, Antes & Depois e Termo.",
-    "Atalho direto na barra lateral (Clínico & Injetáveis) + aba Toxina dentro da ficha de cada cliente + botão de ocultar/mostrar em Configurações."
+    "Módulo clínico no Fênix Estética (v0.0.8 Beta) reformulado para Mapa de Aplicação simples e direto, removendo o nome Toxina Botulínica e o selo NOVO.",
+    "2 modelos limpos de frente sem fundo (mulher e homem), escolha de gênero e idade, upload de foto de referência e marcação fina em 3 cores: branco (linhas de referência), azul (pontos de aplicação) e vermelho (onde consertar)."
   ],
   "centralVersions": [
+    {
+      "version": "0.1.7",
+      "date": "15/12/2026",
+      "title": "Atualização v0.1.7 Beta",
+      "notes": [
+        "Fênix Estética v0.0.8 Beta: módulo clínico reformulado e simplificado para Mapa de Aplicação na barra lateral e na ficha das clientes.",
+        "Novas imagens PNG de rosto frontal limpo e sem fundo (1 mulher e 1 homem) com troca rápida por foto de referência, seleção de gênero e idade, desenho fino de linhas/pontos em branco, azul e vermelho, desfazer, PNG e PDF."
+      ]
+    },
     {
       "version": "0.1.6",
       "date": "14/12/2026",
@@ -161,10 +170,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.7",
+      "latestVersion": "0.0.8",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-15",
       "versions": [
+        {
+          "version": "0.0.8",
+          "date": "15/12/2026",
+          "title": "Atualização v0.0.8 Beta",
+          "notes": [
+            "Módulo clínico reformulado para Mapa de Aplicação simples e direto (sem o nome Toxina Botulínica e sem o selo NOVO), com 2 modelos limpos de frente sem fundo (mulher e homem), seleção de gênero e idade, upload de foto de referência e marcação fina em branco (linhas de referência), azul (pontos de aplicação) e vermelho (onde consertar)."
+          ]
+        },
         {
           "version": "0.0.7",
           "date": "14/12/2026",
