@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.1.4",
-  "buildNumber": 19,
+  "centralVersion": "0.1.5",
+  "buildNumber": 20,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,17 +8,17 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Fênix Social Studio: leitura fiel de prints (inclusive 2–3 prints lado a lado sem alucinar), parser JSON blindado contra [object Object], timeout + retry automático e botão Testar I.A.",
-    "Nova barra de pesquisa de clientes diretamente em Passaportes (Clientes registradas e Todos os Passaportes) e dentro do Fênix Estética (busca sem acento por nome, telefone, CPF, e-mail ou pasta)."
+    "Corrigido erro de permissão (Missing or insufficient permissions) ao ativar código de Passaporte e salvar licença da cliente.",
+    "Passaportes, pesquisa de clientes, Fênix Social Studio (Cloudflare Workers AI) e Fênix Estética atualizados para v0.1.5 Beta."
   ],
   "centralVersions": [
     {
-      "version": "0.1.4",
+      "version": "0.1.5",
       "date": "14/12/2026",
-      "title": "Atualização v0.1.4 Beta",
+      "title": "Atualização v0.1.5 Beta",
       "notes": [
-        "Corrigida a chamada e leitura da I.A. no Fênix Social Studio: composição multi-print no canvas, parser JSON com reparo automático, normalização anti-[object Object], timeout + retry e banner de status com botão Testar I.A.",
-        "Adicionada pesquisa instantânea de clientes na aba Passaportes da Central (por nome, Gmail, plano, status ou código) e busca direta na tela de Clientes do Fênix Estética e Fênix Estética Novo."
+        "Corrigido erro 'Missing or insufficient permissions' na ativação de passaporte e criação/atualização da licença da cliente (e-mail case-insensitive, timestamp exato, fallback de createdAt legado e remoção da exigência rígida de email_verified nas regras).",
+        "Painel de Passaportes agora exibe erros de carregamento de licenças diretamente na tela e orienta sobre quando a cliente entra em Clientes registradas."
       ]
     },
     {

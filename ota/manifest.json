@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.1.4",
-  "buildNumber": 19,
+  "centralVersion": "0.1.5",
+  "buildNumber": 20,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-14",
-  "title": "Atualização v0.1.4 Beta",
+  "title": "Atualização v0.1.5 Beta",
   "notes": [
-    "Fênix Social Studio: leitura fiel de prints (inclusive 2–3 prints lado a lado sem alucinar), parser JSON blindado contra [object Object], timeout + retry automático e botão Testar I.A.",
-    "Nova barra de pesquisa de clientes diretamente em Passaportes (Clientes registradas e Todos os Passaportes) e dentro do Fênix Estética (busca sem acento por nome, telefone, CPF, e-mail ou pasta)."
+    "Corrigido erro de permissão (Missing or insufficient permissions) ao ativar código de Passaporte e salvar licença da cliente.",
+    "Passaportes, pesquisa de clientes, Fênix Social Studio (Cloudflare Workers AI) e Fênix Estética atualizados para v0.1.5 Beta."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -16,15 +16,15 @@
     },
     {
       "path": "version.json",
-      "size": 14428
+      "size": 14289
     },
     {
-      "path": "assets/index-CBLUJB-y.js",
-      "size": 1153644
+      "path": "assets/index-c6iqseDr.js",
+      "size": 1154625
     },
     {
-      "path": "assets/index-DSp2hLzp.css",
-      "size": 148345
+      "path": "assets/index-DZczmSif.css",
+      "size": 148751
     },
     {
       "path": "apps/fenix-chat/index.html",
