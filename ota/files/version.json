@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.1.7",
-  "buildNumber": 22,
+  "centralVersion": "0.1.8",
+  "buildNumber": 23,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-15",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,10 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Módulo clínico no Fênix Estética (v0.0.8 Beta) reformulado para Mapa de Aplicação simples e direto, removendo o nome Toxina Botulínica e o selo NOVO.",
-    "2 modelos limpos de frente sem fundo (mulher e homem), escolha de gênero e idade, upload de foto de referência e marcação fina em 3 cores: branco (linhas de referência), azul (pontos de aplicação) e vermelho (onde consertar)."
+    "Correção definitiva de permissões no Passaporte (eliminado erro Missing or insufficient permissions em ativação, clientes legadas e perfis) + regras publicadas ao vivo no Firebase.",
+    "Novo botão Excluir na lista Todos os Passaportes gerados (exclusivo do Admin) para apagar códigos diretamente."
   ],
   "centralVersions": [
+    {
+      "version": "0.1.8",
+      "date": "15/12/2026",
+      "title": "Atualização v0.1.8 Beta",
+      "notes": [
+        "Corrigidas e publicadas as regras do Firestore para Passaportes, Licenças e Perfis (`firestore.rules`), eliminando bloqueios de Missing or insufficient permissions em contas sem email_verified estrito e em documentos antigos/incompletos.",
+        "Adicionado botão Excluir na lista de passaportes em Passaportes & Planos (`deletePassport` + permissão `allow delete: if isAdmin()`), além de tratamento de erros em todas as ações rápidas de passaporte e licença."
+      ]
+    },
     {
       "version": "0.1.7",
       "date": "15/12/2026",
