@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Fênix Clients — Portal da Cliente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('fenix_theme');
+        if (saved === 'light') document.documentElement.classList.remove('dark');
+        else document.documentElement.classList.add('dark');
+      } catch {}
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    @theme {
+      --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white dark:bg-zinc-950 dark:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950">
+
+<!-- ================= SPLASH SCREEN (Estilo Central) ================= -->
+<div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-950 text-zinc-100 transition-opacity duration-300">
+  <div class="relative flex flex-col items-center">
+    <div class="relative flex h-24 w-32 items-center justify-center overflow-hidden">
+      <img src="../../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Clients" class="h-full w-full scale-125 object-contain mix-blend-screen" draggable="false" />
+    </div>
+    <p class="mt-3 text-sm font-semibold tracking-tight text-white">Fênix Clients</p>
+    <p class="mt-1 text-[11px] text-zinc-400">Seu espaço exclusivo na clínica</p>
+    <div class="mt-5 h-1 w-28 overflow-hidden rounded-full bg-zinc-800">
+      <div class="h-full w-1/2 animate-[pulse_1.2s_ease-in-out_infinite] rounded-full bg-white"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TOPBAR ================= -->
+<header class="no-print sticky top-0 z-50 flex h-14 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6 dark:border-zinc-800 dark:bg-zinc-900/95">
+  <div class="flex items-center gap-2.5">
+    <span class="relative inline-flex h-8 w-10 shrink-0 items-center justify-center overflow-hidden">
+      <img src="../../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Clients" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
+      <img src="../../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Clients" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+    </span>
+    <div>
+      <span class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Fênix Clients</span>
+      <span class="ml-1.5 hidden rounded-md border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 sm:inline dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300">Portal da Cliente</span>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <button id="btnThemeToggle" type="button" title="Alternar tema" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
+      <i data-lucide="sun-moon" class="h-3.5 w-3.5"></i>
+      <span class="hidden sm:inline">Tema</span>
+    </button>
+  </div>
+</header>
+
+<!-- ================= WATERMARK + MAIN ================= -->
+<div class="relative min-h-[calc(100vh-3.5rem)]">
+  <div aria-hidden="true" class="no-print pointer-events-none fixed inset-0 top-14 z-0 flex items-center justify-center overflow-hidden select-none">
+    <span class="relative inline-flex h-[240px] w-[360px] items-center justify-center overflow-hidden opacity-[0.06] sm:h-[320px] sm:w-[460px] dark:opacity-[0.07]">
+      <img src="../../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
+      <img src="../../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+    </span>
+  </div>
+
+  <main id="portalMain" class="relative z-10 mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8"></main>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div id="modalOverlay" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+  <div class="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      <h3 id="modalTitle" class="text-sm font-semibold">Detalhes</h3>
+      <button id="modalClose" type="button" class="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <i data-lucide="x" class="h-4 w-4"></i>
+      </button>
+    </div>
+    <div id="modalBody" class="mt-4 max-h-[76vh] overflow-y-auto"></div>
+  </div>
+</div>
+
+<script>
+const NUVEM_URL = 'https://fenix-api.geniterapeuta12.workers.dev';
+const NUVEM_KEY = 'fenix-publica-2026';
+const SB = (window.supabase && NUVEM_URL && NUVEM_KEY) ? window.supabase.createClient(NUVEM_URL, NUVEM_KEY) : null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const fmtBRL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtDate = d => d ? String(d).split('-').reverse().join('/') : '—';
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const refreshIcons = () => { try { if (window.lucide) lucide.createIcons(); } catch {} };
+
+const portal = {
+  cli: null,
+  pkg: [],
+  ses: [],
+  pay: [],
+  ag: [],
+  doc: [],
+  arq: [],
+  fin: [],
+  tab: 'res',
+  localClis: [],
+};
+
+function openModal(title, html) {
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = html;
+  $('modalOverlay').classList.remove('hidden');
+  $('modalOverlay').classList.add('flex');
+  refreshIcons();
+}
+function closeModal() {
+  $('modalOverlay').classList.add('hidden');
+  $('modalOverlay').classList.remove('flex');
+}
+$('modalClose').addEventListener('click', closeModal);
+$('modalOverlay').addEventListener('click', e => { if (e.target === $('modalOverlay')) closeModal(); });
+
+$('btnThemeToggle').addEventListener('click', () => {
+  const isDark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('fenix_theme', isDark ? 'dark' : 'light'); } catch {}
+});
+
+function getClientIdFromUrl() {
+  const hash = window.location.hash || '';
+  const m = hash.match(/cli=([^&]+)/i);
+  if (m) return decodeURIComponent(m[1]);
+  const params = new URLSearchParams(window.location.search);
+  return params.get('cli') || '';
+}
+
+function loadFromLocalCaches(cid) {
+  const foundClis = [];
+  let matched = null;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('fenix_novo_cache_')) continue;
+      const obj = JSON.parse(localStorage.getItem(k) || '{}');
+      const clis = Array.isArray(obj.cli) ? obj.cli : [];
+      clis.forEach(c => foundClis.push(c));
+      const c = clis.find(x => x.id === cid);
+      if (c) {
+        matched = {
+          cli: c,
+          pkg: (obj.pkg || []).filter(x => x.clientId === cid),
+          ses: (obj.ses || []).filter(x => x.clientId === cid),
+          pay: (obj.pay || []).filter(x => x.clientId === cid),
+          ag: (obj.ag || []).filter(x => x.clientId === cid),
+          doc: (obj.doc || []).filter(x => x.clientId === cid),
+          arq: (obj.arq || []).filter(x => x.clientId === cid || (x.link && x.link.clientId === cid)),
+          fin: (obj.fin || []).filter(x => x.link && x.link.clientId === cid),
+        };
+      }
+    }
+  } catch {}
+  portal.localClis = foundClis;
+  return matched;
+}
+
+async function loadFromCloud(cid) {
+  if (!SB || !cid) return null;
+  try {
+    const qCli = await SB.from('clientes').select('*').eq('id', cid);
+    if (qCli.error || !qCli.data || !qCli.data.length) return null;
+    const r = qCli.data[0];
+    const cli = {
+      id: r.id, nome: r.nome || '', tel: r.tel || '', email: r.email || '',
+      ctabs: r.ctabs || null, acesso: !(r.acesso === false || r.acesso === 0 || String(r.acesso) === 'false')
+    };
+    const [qPkg, qSes, qPay, qAg, qDoc, qArq, qFin] = await Promise.all([
+      SB.from('pacotes').select('*').eq('cliente_id', cid),
+      SB.from('sessoes').select('*').eq('cliente_id', cid),
+      SB.from('pagamentos').select('*').eq('cliente_id', cid),
+      SB.from('agenda').select('*').eq('cliente_id', cid),
+      SB.from('documentos').select('*').eq('cliente_id', cid),
+      SB.from('arquivos').select('*').eq('cliente_id', cid),
+      r.clinic_id ? SB.from('financeiro').select('*').eq('clinic_id', r.clinic_id) : Promise.resolve({ data: [] }),
+    ]);
+    const finCli = (qFin.data || []).filter(f => {
+      let lk = f.link; try { lk = typeof lk === 'string' ? JSON.parse(lk) : lk; } catch { lk = null; }
+      return lk && (lk.clientId === cid || lk.id === cid);
+    }).map(f => ({ id: f.id, tipo: f.tipo || 'in', desc: f.descr || f.desc || '', valor: Number(f.valor) || 0, pago: f.pago != null ? Number(f.pago) : null, status: f.status || null, data: f.data || '' }));
+    return {
+      cli,
+      pkg: (qPkg.data || []).map(x => ({ id: x.id, clientId: x.cliente_id, nome: x.nome || '', valor: Number(x.valor) || 0, sessoes: Number(x.sessoes) || 0 })),
+      ses: (qSes.data || []).map(x => ({ id: x.id, clientId: x.cliente_id, pacoteId: x.pacote_id || null, num: Number(x.num) || 1, feita: !!x.feita, data: x.data || '', obs: x.obs || '', valor: Number(x.valor) || 0 })),
+      pay: (qPay.data || []).map(x => ({ id: x.id, clientId: x.cliente_id, pacoteId: x.pacote_id || null, sessaoId: x.sessao_id || null, valor: Number(x.valor) || 0, data: x.data || '', metodo: x.metodo || '', obs: x.obs || '' })),
+      ag: (qAg.data || []).map(x => ({ id: x.id, clientId: x.cliente_id, proc: x.proc || '', data: x.data || '', hora: x.hora || '', obs: x.obs || '' })),
+      doc: (qDoc.data || []).map(x => ({ id: x.id, titulo: x.titulo || 'Documento', conteudo: x.texto || x.conteudo || '', data: x.criado_em || x.data || '' })),
+      arq: (qArq.data || []).map(x => ({ id: x.id, nome: x.nome || 'Arquivo', topico: x.topico || 'Geral', data: x.data || '', url: x.url || '', tamanho: x.tamanho || 0 })),
+      fin: finCli,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isImgFile(f) {
+  const u = String(f.url || ''), n = String(f.nome || '').toLowerCase();
+  return u.startsWith('data:image/') || /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(n);
+}
+function isPdfFile(f) {
+  const u = String(f.url || ''), n = String(f.nome || '').toLowerCase();
+  return u.startsWith('data:application/pdf') || /\.pdf(\?|$)/i.test(n);
+}
+
+window.openPortalArqPreview = (id) => {
+  const f = portal.arq.find(x => x.id === id);
+  if (!f) return;
+  const u = String(f.url || '');
+  let body = '';
+  if (!u) body = `<p class="text-xs text-zinc-500">Prévia indisponível.</p>`;
+  else if (isImgFile(f)) body = `<div class="flex justify-center rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-950"><img src="${esc(u)}" class="max-h-[60vh] rounded-lg object-contain" /></div>`;
+  else if (isPdfFile(f)) body = `<iframe src="${esc(u)}" class="h-[62vh] w-full rounded-xl border border-zinc-200 dark:border-zinc-800"></iframe>`;
+  else body = `<div class="rounded-xl border border-zinc-200 bg-zinc-50 p-5 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950">Formato não visualizável diretamente. Use o botão Baixar abaixo.</div>`;
+  openModal(esc(f.nome || 'Arquivo'), `
+    <div class="space-y-4">
+      ${body}
+      <div class="flex justify-end">
+        ${u ? `<a href="${esc(u)}" download="${esc(f.nome || 'arquivo')}" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950"><i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar</span></a>` : ''}
+      </div>
+    </div>
+  `);
+};
+
+window.openPortalDocView = (id) => {
+  const d = portal.doc.find(x => x.id === id);
+  if (!d) return;
+  openModal(esc(d.titulo || 'Documento'), `
+    <div class="space-y-4">
+      <div class="whitespace-pre-wrap rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs leading-relaxed dark:border-zinc-800 dark:bg-zinc-950">${esc(d.conteudo || '')}</div>
+      <div class="flex justify-end">
+        <button onclick="window.print()" class="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Imprimir / PDF</button>
+      </div>
+    </div>
+  `);
+};
+
+function renderPortal() {
+  const main = $('portalMain');
+  const c = portal.cli;
+
+  if (!c) {
+    main.innerHTML = `
+      <div class="mx-auto max-w-lg rounded-2xl border border-zinc-200 bg-white/95 p-6 text-center shadow-xs dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+          <i data-lucide="smartphone" class="h-5 w-5 text-zinc-500"></i>
+        </div>
+        <h1 class="mt-4 text-lg font-semibold">Portal Fênix Clients</h1>
+        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Abra este portal pelo link exclusivo enviado pela sua clínica.</p>
+        ${portal.localClis.length ? `
+          <div class="mt-5 space-y-2 text-left">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">Clientes disponíveis neste aparelho</p>
+            ${portal.localClis.map(lc => `
+              <a href="#cli=${esc(lc.id)}" onclick="setTimeout(boot,30)" class="flex items-center justify-between rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-medium hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60">
+                <span>${esc(lc.nome)}</span>
+                <i data-lucide="arrow-right" class="h-3.5 w-3.5 text-zinc-400"></i>
+              </a>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+    refreshIcons();
+    return;
+  }
+
+  if (c.acesso === false) {
+    main.innerHTML = `
+      <div class="mx-auto max-w-lg rounded-2xl border border-amber-200 bg-white/95 p-8 text-center dark:border-amber-900/60 dark:bg-zinc-900/95">
+        <i data-lucide="lock" class="mx-auto h-8 w-8 text-amber-500"></i>
+        <h2 class="mt-3 text-base font-semibold">Acesso temporariamente pausado</h2>
+        <p class="mt-1 text-xs text-zinc-500">Entre em contato com a clínica para reativar seu portal.</p>
+      </div>
+    `;
+    refreshIcons();
+    return;
+  }
+
+  const allowed = (c.ctabs && Array.isArray(c.ctabs.abas) && c.ctabs.abas.length)
+    ? c.ctabs.abas
+    : ['res', 'pac', 'ses', 'pag', 'doc'];
+  if (!allowed.includes(portal.tab)) portal.tab = allowed[0];
+
+  const avs = portal.ses.filter(s => !s.pacoteId);
+  const finIn = (portal.fin || []).filter(f => f.tipo === 'in');
+  const finVal = finIn.reduce((s, f) => s + (Number(f.valor) || 0), 0);
+  const finPago = finIn.reduce((s, f) => s + (f.pago != null ? Math.min(Number(f.pago), Number(f.valor) || 0) : ((!f.status || f.status === 'quitado') ? Number(f.valor) || 0 : 0)), 0);
+  const pkgVal = portal.pkg.reduce((s, p) => s + (Number(p.valor) || 0), 0);
+  const avVal = avs.reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const totalContratado = pkgVal + avVal + finVal;
+  const totalPago = portal.pay.reduce((s, x) => s + (Number(x.valor) || 0), 0) + finPago;
+  const saldo = Math.max(0, totalContratado - totalPago);
+  const hoje = todayISO();
+  const proxAg = portal.ag.filter(a => a.data >= hoje).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))[0] || null;
+  const welcomeMsg = (c.ctabs && c.ctabs.msg) ? c.ctabs.msg : '';
+
+  const tabMeta = {
+    res: ['home', 'Início'],
+    pac: ['package', 'Pacotes & Avulsas'],
+    ses: ['check-circle-2', 'Sessões'],
+    pag: ['wallet', 'Pagamentos'],
+    doc: ['folder-open', 'Documentos & Arquivos'],
+  };
+
+  let body = '';
+  if (portal.tab === 'res') {
+    body = `
+      <div class="space-y-5">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Contratado</p>
+            <p class="mt-2 text-2xl font-semibold">${fmtBRL(totalContratado)}</p>
+          </div>
+          <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Já pago</p>
+            <p class="mt-2 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">${fmtBRL(totalPago)}</p>
+          </div>
+          <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Em aberto</p>
+            <p class="mt-2 text-2xl font-semibold ${saldo > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">${fmtBRL(saldo)}</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
+          <h3 class="text-sm font-semibold">Próximo atendimento agendado</h3>
+          ${proxAg ? `
+            <div class="mt-3 flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+              <div><p class="text-sm font-medium">${esc(proxAg.proc || 'Atendimento')}</p><p class="text-zinc-500">${esc(proxAg.obs || '')}</p></div>
+              <span class="rounded-lg bg-zinc-900 px-3 py-1 font-mono text-white dark:bg-zinc-100 dark:text-zinc-950">${fmtDate(proxAg.data)} ${esc(proxAg.hora || '')}</span>
+            </div>
+          ` : '<p class="mt-2 text-xs text-zinc-500">Nenhum horário futuro marcado no momento.</p>'}
+        </div>
+      </div>
+    `;
+  } else if (portal.tab === 'pac') {
+    body = `
+      <div class="space-y-4">
+        <h3 class="text-sm font-semibold">Meus Pacotes (${portal.pkg.length})</h3>
+        ${portal.pkg.length ? portal.pkg.map(p => {
+          const ss = portal.ses.filter(s => s.pacoteId === p.id);
+          const feitas = ss.filter(s => s.feita).length;
+          const total = p.sessoes || ss.length || 1;
+          const pct = Math.min(100, Math.round(feitas / total * 100));
+          return `<div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><h4 class="text-sm font-semibold">${esc(p.nome)}</h4><p class="text-xs text-zinc-500">${feitas}/${total} sessões concluídas (${pct}%)</p></div>
+              <span class="font-mono text-sm font-semibold">${fmtBRL(p.valor)}</span>
+            </div>
+            <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div class="h-full rounded-full bg-emerald-500" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+        }).join('') : '<div class="rounded-2xl border border-zinc-200 bg-white/90 p-6 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/90">Nenhum pacote ativo.</div>'}
+
+        ${avs.length ? `
+          <h3 class="pt-2 text-sm font-semibold">Sessões avulsas (${avs.length})</h3>
+          <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+            ${avs.map(s => `<div class="flex items-center justify-between px-5 py-3 text-xs">
+              <div><p class="font-medium">${esc(s.obs || 'Sessão avulsa')}</p><p class="text-zinc-500">${fmtDate(s.data)}</p></div>
+              <span class="font-mono font-semibold">${fmtBRL(s.valor)}</span>
+            </div>`).join('')}
+          </div>
+        ` : ''}
+
+        ${finIn.length ? `
+          <h3 class="pt-2 text-sm font-semibold">Kits & Catálogo (${finIn.length})</h3>
+          <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+            ${finIn.map(f => {
+              const v = Number(f.valor) || 0;
+              const p = f.pago != null ? Math.min(Number(f.pago), v) : (f.status === 'quitado' ? v : 0);
+              const falta = Math.max(0, v - p);
+              return `<div class="flex items-center justify-between px-5 py-3 text-xs">
+                <div><p class="font-medium">${esc(f.desc || 'Item / Kit')}</p><p class="text-zinc-500">${fmtDate(f.data)} · pago ${fmtBRL(p)}</p></div>
+                <div class="text-right">
+                  <p class="font-mono font-semibold">${fmtBRL(v)}</p>
+                  <p class="text-[11px] ${falta > 0 ? 'text-amber-500' : 'text-emerald-500'}">${falta > 0 ? 'Falta ' + fmtBRL(falta) : 'Quitado'}</p>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (portal.tab === 'ses') {
+    const ss = portal.ses.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    body = `
+      <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+        ${ss.length ? ss.map(s => {
+          const pk = portal.pkg.find(p => p.id === s.pacoteId);
+          return `<div class="flex items-center justify-between px-5 py-3.5 text-xs">
+            <div>
+              <p class="font-medium">${pk ? esc(pk.nome) + ' · Sessão #' + s.num : esc(s.obs || 'Sessão avulsa')}</p>
+              <p class="text-zinc-500">${s.data ? fmtDate(s.data) : 'A agendar'}${s.obs && pk ? ' · ' + esc(s.obs) : ''}</p>
+            </div>
+            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-medium ${s.feita ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'}">${s.feita ? 'Realizada' : 'Pendente'}</span>
+          </div>`;
+        }).join('') : '<div class="p-6 text-center text-xs text-zinc-500">Nenhuma sessão registrada.</div>'}
+      </div>
+    `;
+  } else if (portal.tab === 'pag') {
+    const pays = portal.pay.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    body = `
+      <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+        ${pays.length ? pays.map(p => `<div class="flex items-center justify-between px-5 py-3.5 text-xs">
+          <div><p class="font-medium">${esc(p.metodo || 'Pagamento')}</p><p class="text-zinc-500">${fmtDate(p.data)}${p.obs ? ' · ' + esc(p.obs) : ''}</p></div>
+          <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">${fmtBRL(p.valor)}</span>
+        </div>`).join('') : '<div class="p-6 text-center text-xs text-zinc-500">Nenhum pagamento registrado ainda.</div>'}
+      </div>
+    `;
+  } else if (portal.tab === 'doc') {
+    body = `
+      <div class="space-y-5">
+        <div class="space-y-2">
+          <h3 class="text-sm font-semibold">Documentos (${portal.doc.length})</h3>
+          <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+            ${portal.doc.length ? portal.doc.map(d => `<div class="flex items-center justify-between px-5 py-3 text-xs">
+              <div><p class="font-medium">${esc(d.titulo || 'Documento')}</p><p class="text-zinc-500">${fmtDate(d.data || '')}</p></div>
+              <button onclick="openPortalDocView('${d.id}')" class="rounded-lg border border-zinc-200 px-3 py-1 font-medium hover:bg-zinc-100 dark:border-zinc-700">Visualizar</button>
+            </div>`).join('') : '<div class="p-5 text-center text-xs text-zinc-500">Nenhum documento disponível.</div>'}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-sm font-semibold">Arquivos & Fotos (${portal.arq.length})</h3>
+          <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
+            ${portal.arq.length ? portal.arq.map(f => `<div class="flex items-center justify-between gap-3 px-5 py-3 text-xs">
+              <div onclick="openPortalArqPreview('${f.id}')" class="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                ${isImgFile(f) && f.url ? `<img src="${esc(f.url)}" class="h-10 w-10 shrink-0 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />` : `<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950"><i data-lucide="file" class="h-4 w-4 text-zinc-500"></i></div>`}
+                <div class="min-w-0"><p class="truncate font-medium hover:underline">${esc(f.nome || 'Arquivo')}</p><p class="text-zinc-500">${esc(f.topico || 'Geral')}</p></div>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="openPortalArqPreview('${f.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1 font-medium hover:bg-zinc-100 dark:border-zinc-700">Prévia</button>
+                ${f.url ? `<a href="${esc(f.url)}" download="${esc(f.nome || 'arquivo')}" class="rounded-lg border border-zinc-200 px-2.5 py-1 font-medium hover:bg-zinc-100 dark:border-zinc-700">Baixar</a>` : ''}
+              </div>
+            </div>`).join('') : '<div class="p-5 text-center text-xs text-zinc-500">Nenhum arquivo anexado.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  main.innerHTML = `
+    <div class="space-y-6">
+      <div class="rounded-2xl border border-zinc-200 bg-white/95 p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Bem-vinda ao seu portal</p>
+            <h1 class="mt-0.5 text-xl font-semibold">${esc(c.nome)}</h1>
+          </div>
+          <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Acesso ativo</span>
+        </div>
+        ${welcomeMsg ? `<p class="mt-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">${esc(welcomeMsg)}</p>` : ''}
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto border-b border-zinc-200 pb-2 text-xs dark:border-zinc-800">
+        ${allowed.map(id => {
+          const [ico, lbl] = tabMeta[id] || ['circle', id];
+          return `<button onclick="portal.tab='${id}';renderPortal()" class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 font-medium transition ${portal.tab === id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'}">
+            <i data-lucide="${ico}" class="h-3.5 w-3.5"></i><span>${lbl}</span>
+          </button>`;
+        }).join('')}
+      </div>
+
+      <div>${body}</div>
+    </div>
+  `;
+  refreshIcons();
+}
+
+const FB_CONFIG = {
+  apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
+  authDomain: 'fenix-tech.firebaseapp.com',
+  projectId: 'fenix-tech',
+  storageBucket: 'fenix-tech.firebasestorage.app',
+  messagingSenderId: '18388019659',
+  appId: '1:18388019659:web:80bbeec114ff0dab696e4e',
+};
+
+async function loadFromFirebase(cid) {
+  if (!window.firebase || !cid) return null;
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    const snap = await firebase.firestore().collection('portalClients').doc(cid).get();
+    if (!snap.exists) return null;
+    const d = snap.data() || {};
+    return {
+      cli: {
+        id: d.clientId || cid,
+        nome: d.nome || 'Cliente',
+        acesso: d.acesso !== false,
+        ctabs: d.ctabs || null,
+      },
+      pkg: Array.isArray(d.pkg) ? d.pkg : [],
+      ses: Array.isArray(d.ses) ? d.ses : [],
+      pay: Array.isArray(d.pay) ? d.pay : [],
+      ag: Array.isArray(d.ag) ? d.ag : [],
+      doc: Array.isArray(d.doc) ? d.doc : [],
+      arq: Array.isArray(d.arq) ? d.arq : [],
+      fin: Array.isArray(d.fin) ? d.fin : [],
+    };
+  } catch (e) {
+    console.warn('Firebase portal load:', e?.message || e);
+    return null;
+  }
+}
+
+async function boot() {
+  refreshIcons();
+  const cid = window.FENIX_CLIENT_ID || getClientIdFromUrl();
+  const fb = cid ? await loadFromFirebase(cid) : null;
+  const local = !fb ? loadFromLocalCaches(cid) : null;
+  const cloud = !fb && !local && cid ? await loadFromCloud(cid) : null;
+  const data = fb || local || cloud;
+  if (data) {
+    portal.cli = data.cli;
+    portal.pkg = data.pkg;
+    portal.ses = data.ses;
+    portal.pay = data.pay;
+    portal.ag = data.ag;
+    portal.doc = data.doc;
+    portal.arq = data.arq;
+    portal.fin = data.fin;
+  } else {
+    portal.cli = null;
+  }
+  renderPortal();
+  setTimeout(() => {
+    const sp = $('splashScreen');
+    if (sp) { sp.style.opacity = '0'; setTimeout(() => sp.classList.add('hidden'), 300); }
+  }, 1100);
+}
+
+window.addEventListener('hashchange', boot);
+boot();
+</script>
+</body>
+</html>
