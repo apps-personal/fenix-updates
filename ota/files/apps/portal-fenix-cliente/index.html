@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Portal Fênix Cliente — Fênix Tech</title>
-  <link rel="icon" type="image/jpeg" href="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" />
+  <title>Portal Cliente — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -41,11 +41,11 @@
 <div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex flex-col items-center text-center">
     <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
-      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Portal Fênix Cliente" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
-      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Portal Fênix Cliente" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+      <img src="../../assets/noko/logo-noko-dark.png" alt="Portal Cliente" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/logo-noko-light.png" alt="Portal Cliente" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
-    <h1 class="mt-4 text-xl font-semibold tracking-tight">Portal Fênix Cliente</h1>
-    <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Sincronizado ao Fênix Estética</p>
+    <h1 class="mt-4 text-xl font-semibold tracking-tight">Portal Cliente</h1>
+    <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Sincronizado ao Estética</p>
     <div class="mt-7 h-1 w-44 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
       <div class="splash-bar h-full w-full rounded-full bg-zinc-900 dark:bg-zinc-100"></div>
     </div>
@@ -56,20 +56,20 @@
 <!-- ================= TOPBAR ================= -->
 <header class="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-zinc-200 bg-white/95 px-3 backdrop-blur-xs sm:px-5 dark:border-zinc-800 dark:bg-zinc-900/95">
   <div class="flex min-w-0 items-center gap-2.5">
-    <button id="btnBackCentral" type="button" title="Voltar para a Fênix Central"
+    <button id="btnBackCentral" type="button" title="Voltar para a Central"
       class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
       <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
       <span class="hidden sm:inline">Voltar para Central</span>
     </button>
 
     <span class="relative inline-flex h-8 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Portal Fênix Cliente" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
-      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Portal Fênix Cliente" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+      <img src="../../assets/noko/logo-noko-dark.png" alt="Portal Cliente" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/logo-noko-light.png" alt="Portal Cliente" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
     </span>
 
     <div class="min-w-0">
       <div class="flex items-center gap-1.5">
-        <span class="truncate text-sm font-semibold tracking-tight">Portal Fênix Cliente</span>
+        <span class="truncate text-sm font-semibold tracking-tight">Portal Cliente</span>
         <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">BETA v0.0.1</span>
       </div>
       <p id="clinicHeaderLabel" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">Verificando sessão...</p>
@@ -77,7 +77,7 @@
   </div>
 
   <div class="flex shrink-0 items-center gap-2">
-    <button id="btnRefreshClinic" type="button" title="Sincronizar clientes com Fênix Estética"
+    <button id="btnRefreshClinic" type="button" title="Sincronizar clientes com Estética"
       class="hidden inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
       <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
       <span class="hidden sm:inline">Sincronizar</span>
@@ -93,8 +93,8 @@
 <div class="relative min-h-[calc(100vh-3.5rem)]">
   <div aria-hidden="true" class="pointer-events-none fixed inset-0 top-14 z-0 flex items-center justify-center overflow-hidden select-none">
     <span class="relative inline-flex h-[240px] w-[360px] items-center justify-center overflow-hidden opacity-[0.06] sm:h-[320px] sm:w-[460px] dark:opacity-[0.07]">
-      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
-      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+      <img src="../../assets/noko/logo-noko-dark.png" alt="" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/logo-noko-light.png" alt="" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
   </div>
 
@@ -311,7 +311,7 @@ async function syncClientToCloudAndFirebase(client) {
       nome: String(client.nome || 'Cliente').slice(0, 160),
       acesso: client.acesso !== false,
       ctabs: client.ctabs || null,
-      clinicName: String(state.clinicName || 'Fênix Estética').slice(0, 120),
+      clinicName: String(state.clinicName || 'Estética').slice(0, 120),
       pkg: stats.pkgs.map((p) => ({ id: p.id, nome: p.nome, valor: p.valor, sessoes: p.sessoes })),
       ses: stats.ses.map((s) => ({ id: s.id, pacoteId: s.pacoteId || null, num: s.num, feita: !!s.feita, data: s.data || '', obs: s.obs || '', valor: s.valor || 0 })),
       pay: stats.pays.map((p) => ({ id: p.id, pacoteId: p.pacoteId || null, sessaoId: p.sessaoId || null, valor: p.valor, data: p.data || '', metodo: p.metodo || '', obs: p.obs || '' })),
@@ -512,7 +512,7 @@ function buildDefaultShareMessage(c, format, portalUrl) {
   return [
     `Olá, ${firstName}! Tudo bem? 😊`,
     ``,
-    `Aqui é da *${clinic}*. Preparamos o seu ${appLabel} do *Portal Fênix Cliente* exclusivo para você!`,
+    `Aqui é da *${clinic}*. Preparamos o seu ${appLabel} do *Portal Cliente* exclusivo para você!`,
     ``,
     `Nesse portal você consegue acompanhar a qualquer hora:`,
     `• O que está em aberto e seus pagamentos`,
@@ -552,7 +552,7 @@ async function runPreparationAnimation() {
     const configPayload = {
       clientId: String(c.id),
       clientName: String(c.nome || 'Cliente'),
-      clinicName: String(state.clinicName || 'Fênix Estética'),
+      clinicName: String(state.clinicName || 'Estética'),
       portalUrl: w.portalUrl,
     };
 
@@ -690,7 +690,7 @@ function renderWizard() {
             <i data-lucide="shield-alert" class="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"></i>
             <div class="space-y-1.5 leading-relaxed text-amber-950 dark:text-amber-100">
               <p class="text-sm font-semibold">Controle total de acesso</p>
-              <p>Você pode <strong>bloquear ou tirar o acesso</strong> de <strong>${esc(c.nome)}</strong> a qualquer momento clicando em <strong>Bloquear acesso</strong> aqui no Portal Fênix Cliente.</p>
+              <p>Você pode <strong>bloquear ou tirar o acesso</strong> de <strong>${esc(c.nome)}</strong> a qualquer momento clicando em <strong>Bloquear acesso</strong> aqui no Portal Cliente.</p>
               <p class="opacity-85">Assim que você bloquear, mesmo se a cliente abrir o aplicativo já instalado, ele mostrará imediatamente a tela de acesso bloqueado.</p>
             </div>
           </div>
@@ -815,18 +815,18 @@ function renderNotLoggedIn() {
       <div class="flex h-12 w-12 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-400">
         <i data-lucide="lock" class="h-6 w-6"></i>
       </div>
-      <h2 class="mt-4 text-lg font-semibold tracking-tight">Você não está logado no Fênix Estética</h2>
+      <h2 class="mt-4 text-lg font-semibold tracking-tight">Você não está logado no Estética</h2>
       <p class="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-        O <strong>Portal Fênix Cliente</strong> sincroniza todas as clientes, sessões, próximas consultas e valores diretamente com a clínica conectada no <strong>Fênix Estética</strong>.
+        O <strong>Portal Cliente</strong> sincroniza todas as clientes, sessões, próximas consultas e valores diretamente com a clínica conectada no <strong>Estética</strong>.
       </p>
       <div class="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
-        Entre na sua clínica ou crie uma clínica no <strong>Fênix Estética</strong> para liberar o gerenciamento e envio dos apps para as clientes.
+        Entre na sua clínica ou crie uma clínica no <strong>Estética</strong> para liberar o gerenciamento e envio dos apps para as clientes.
       </div>
       <div class="mt-5 space-y-2.5">
         <button id="btnGoEsteticaLogin" type="button"
           class="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
           <i data-lucide="log-in" class="h-4 w-4"></i>
-          <span>Logar / Criar clínica no Fênix Estética</span>
+          <span>Logar / Criar clínica no Estética</span>
         </button>
         <button id="btnRetryAuth" type="button"
           class="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
@@ -932,7 +932,7 @@ function renderDashboard() {
               </div>
             </div>
           `;
-        }).join('') : `<div class="p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhuma cliente encontrada na clínica <strong>${esc(state.clinicName)}</strong>. Cadastre clientes no Fênix Estética para aparecerem aqui.</div>`}
+        }).join('') : `<div class="p-8 text-center text-xs text-zinc-500 dark:text-zinc-400">Nenhuma cliente encontrada na clínica <strong>${esc(state.clinicName)}</strong>. Cadastre clientes no Estética para aparecerem aqui.</div>`}
       </div>
     </div>
   `;

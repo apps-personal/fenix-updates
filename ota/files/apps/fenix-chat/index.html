@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fênix Chat — Central UI</title>
-  <link rel="icon" type="image/jpeg" href="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" />
+  <title>Chat — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -49,14 +49,14 @@
 <body class="bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
 
 <!-- ================= SPLASH SCREEN ================= -->
-<div id="splashScreen" role="status" aria-live="polite" aria-label="Carregando Fênix Chat"
+<div id="splashScreen" role="status" aria-live="polite" aria-label="Carregando Chat"
   class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex flex-col items-center text-center">
     <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
-      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Chat" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
-      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Chat" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+      <img src="../../assets/noko/logo-noko-dark.png" alt="Chat" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/logo-noko-light.png" alt="Chat" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
-    <h1 class="mt-4 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-100">Fênix Chat</h1>
+    <h1 class="mt-4 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-100">Chat</h1>
     <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Mensagens & Conexões</p>
     <div class="mt-7 h-1 w-44 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
       <div class="splash-bar h-full w-full rounded-full bg-zinc-900 dark:bg-zinc-100"></div>
@@ -71,12 +71,12 @@
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span class="relative inline-flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-          <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Chat" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
-          <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Chat" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+          <img src="../../assets/noko/logo-noko-dark.png" alt="Chat" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
+          <img src="../../assets/noko/logo-noko-light.png" alt="Chat" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
         </span>
         <div>
-          <h1 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Fênix Chat</h1>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400">Vinculado à Fênix Central</p>
+          <h1 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Chat</h1>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Vinculado à Noko Central</p>
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
@@ -86,9 +86,9 @@
 
     <div class="mt-6 space-y-4">
       <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
-        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Conecte-se pela Fênix Central</h2>
+        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Conecte-se pela Noko Central</h2>
         <p class="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-          O Fênix Chat utiliza automaticamente o Gmail conectado na <strong>Central de Apps</strong>. Volte para a Central e faça login com seu Gmail para iniciar suas conversas.
+          O Chat utiliza automaticamente o Gmail conectado na <strong>Central de Apps</strong>. Volte para a Central e faça login com seu Gmail para iniciar suas conversas.
         </p>
         <p id="detectedHint" class="mt-2 hidden rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"></p>
       </div>
@@ -105,20 +105,20 @@
 <div id="appScreen" class="hidden h-screen flex-col overflow-hidden bg-zinc-50 dark:bg-zinc-950">
   <header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3 sm:px-4 dark:border-zinc-800 dark:bg-zinc-900">
     <div class="flex min-w-0 items-center gap-2.5">
-      <button id="btnBackCentral" type="button" title="Voltar para a Fênix Central"
+      <button id="btnBackCentral" type="button" title="Voltar para a Central"
         class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
         <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
         <span class="hidden sm:inline">Voltar para Central</span>
       </button>
 
       <span class="relative inline-flex h-8 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-        <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Chat" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
-        <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Chat" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+        <img src="../../assets/noko/logo-noko-dark.png" alt="Chat" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
+        <img src="../../assets/noko/logo-noko-light.png" alt="Chat" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
       </span>
 
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
-          <h1 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Fênix Chat</h1>
+          <h1 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Chat</h1>
           <span class="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">v0.0.6</span>
         </div>
         <p id="userEmailLabel" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">—</p>
@@ -341,7 +341,7 @@
     <div class="flex items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
       <div class="flex items-center gap-2">
         <i data-lucide="settings" class="h-4 w-4 text-zinc-500 dark:text-zinc-400"></i>
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Configurações do Fênix Chat</h3>
+        <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Configurações do Chat</h3>
       </div>
       <button id="btnCloseSettings" type="button" class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
         <i data-lucide="x" class="h-4 w-4"></i>
@@ -381,7 +381,7 @@
         <input id="settingsEmailReadonly" type="text" readonly
           class="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-100 px-3 py-2 text-xs text-zinc-600 outline-none dark:border-zinc-800 dark:bg-zinc-950/70 dark:text-zinc-400" />
         <p class="mt-1 text-[10px] text-zinc-500 dark:text-zinc-400">
-          Conectado automaticamente pela Fênix Central (não é possível trocar ou sair da conta por aqui).
+          Conectado automaticamente pela Noko Central (não é possível trocar ou sair da conta por aqui).
         </p>
       </div>
 
@@ -525,7 +525,7 @@
 
       <div>
         <label for="groupNameInput" class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-300">Nome do grupo</label>
-        <input id="groupNameInput" type="text" required maxlength="80" placeholder="Ex.: Equipe Fênix Estética"
+        <input id="groupNameInput" type="text" required maxlength="80" placeholder="Ex.: Equipe Estética"
           class="mt-1 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600" />
       </div>
 

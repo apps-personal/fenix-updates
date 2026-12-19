@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Fênix Social Studio — Fênix Tech</title>
-  <link rel="icon" type="image/jpeg" href="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" />
+  <title>Biblioteca Estética — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -38,10 +38,10 @@
 <div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex flex-col items-center text-center">
     <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
-      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Social Studio" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
-      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Social Studio" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+      <img src="../../assets/noko/logo-noko-dark.png" alt="Biblioteca Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/logo-noko-light.png" alt="Biblioteca Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
-    <h1 class="mt-4 text-xl font-semibold tracking-tight">Fênix Social Studio</h1>
+    <h1 class="mt-4 text-xl font-semibold tracking-tight">Biblioteca Estética</h1>
     <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Posts · Formatos · Consultor I.A. · Mini-Aulas</p>
     <div class="mt-7 h-1 w-44 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
       <div class="splash-bar h-full w-full rounded-full bg-amber-500 dark:bg-amber-400"></div>
@@ -54,20 +54,20 @@
 <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
   <div class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
     <div class="flex min-w-0 items-center gap-2.5">
-      <button id="btnBackCentral" type="button" title="Voltar para a Fênix Central"
+      <button id="btnBackCentral" type="button" title="Voltar para a Central"
         class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
         <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
         <span class="hidden sm:inline">Voltar para Central</span>
       </button>
 
       <span class="relative inline-flex h-8 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-        <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Social Studio" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
-        <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Social Studio" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+        <img src="../../assets/noko/logo-noko-dark.png" alt="Biblioteca Estética" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
+        <img src="../../assets/noko/logo-noko-light.png" alt="Biblioteca Estética" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
       </span>
 
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
-          <span class="truncate text-sm font-semibold tracking-tight">Fênix Social Studio</span>
+          <span class="truncate text-sm font-semibold tracking-tight">Biblioteca Estética</span>
           <span class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300">BETA v0.0.1</span>
         </div>
         <p id="headerSubtitle" class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">Carregando perfil...</p>
@@ -654,7 +654,7 @@
         <button id="btnAiGenerateCards" type="button" class="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50">
           <i data-lucide="sparkles" class="h-4 w-4"></i><span>Gerar Cards com I.A. (1 crédito)</span>
         </button>
-        <span class="text-[11px] text-zinc-500">Logo usada automaticamente se configurada no Fênix Estética ou em Perfil & Logo.</span>
+        <span class="text-[11px] text-zinc-500">Logo usada automaticamente se configurada no Estética ou em Perfil & Logo.</span>
       </div>
 
       <div id="aiCardsStatus" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
@@ -783,7 +783,7 @@
           <span>Enviar Logo / Foto de Perfil</span>
           <input id="brandLogoInput" type="file" accept="image/*" class="hidden" />
         </label>
-        <button id="btnUseEsteticaLogo" type="button" class="hidden rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">Usar logo do Fênix Estética</button>
+        <button id="btnUseEsteticaLogo" type="button" class="hidden rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">Usar logo do Estética</button>
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
@@ -848,7 +848,7 @@
   const DEFAULT_TUTORIALS = [
     {
       id: 'mod-boas-vindas',
-      title: 'Módulo 1 — Começando no Fênix Social Studio',
+      title: 'Módulo 1 — Começando no Biblioteca Estética',
       description: 'Entenda como organizar cada post com múltiplos formatos, sua Grade 3×3 e o Consultor I.A.',
       order: 1,
       lessons: [
@@ -1299,7 +1299,7 @@
       { id: 'hp2', name: 'Estética & Pele', tags: '#esteticaintegrativa #saudedapele #colageno #limpezadepele' },
     ],
     brand: {
-      name: 'Clínica Fênix Estética',
+      name: 'Sua Clínica',
       handle: '@fenixestetica',
       bio: 'Estética avançada e saúde integrativa\nResultados reais com segurança\nAgende pelo link abaixo',
       logoDataUrl: '',
@@ -1360,7 +1360,7 @@
     if (window.lucide) window.lucide.createIcons();
   }
 
-  // Try pre-filling clinic name & shared logo from Fênix Estética session
+  // Try pre-filling clinic name & shared logo from Estética session
   function detectClinicIdentity() {
     try {
       const savedBrandName = localStorage.getItem(CLINIC_BRAND_KEY);
@@ -3573,7 +3573,7 @@ Responda SOMENTE em JSON válido:
         state.brand.logoDataUrl = shared;
         state.brand.logoSource = 'estetica';
         document.getElementById('brandLogoPreview').innerHTML = `<img src="${shared}" class="h-full w-full object-cover" />`;
-        showToast('Logo do Fênix Estética aplicada!');
+        showToast('Logo do Estética aplicada!');
       }
     } catch {}
   });
@@ -3641,7 +3641,7 @@ Responda SOMENTE em JSON válido:
     if (Array.isArray(savedCamps)) state.campaigns = savedCamps;
     const savedBrand = await idbGet('brand', null);
     if (savedBrand) state.brand = { ...state.brand, ...savedBrand };
-    // Always inherit clinic logo from Fênix Estética unless user explicitly uploaded a custom override here
+    // Always inherit clinic logo from Estética unless user explicitly uploaded a custom override here
     detectClinicIdentity();
 
     const savedPacks = await idbGet('hashPacks', null);

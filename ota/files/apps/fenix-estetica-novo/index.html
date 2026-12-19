@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fênix Estética — Central UI</title>
-  <link rel="icon" type="image/jpeg" href="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" />
+  <title>Estética — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -70,15 +70,15 @@
 </head>
 <body class="bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
 
-<!-- ================= SPLASH SCREEN (Estilo Fênix Central) ================= -->
-<div id="splashScreen" role="status" aria-live="polite" aria-label="Carregando Fênix Estética"
+<!-- ================= SPLASH SCREEN (Estilo Noko Central) ================= -->
+<div id="splashScreen" role="status" aria-live="polite" aria-label="Carregando Estética"
   class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex flex-col items-center text-center">
     <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
-      <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Estética" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
-      <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Estética" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+      <img src="../../assets/noko/logo-noko-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/logo-noko-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
-    <h1 class="mt-4 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-100">Fênix Estética</h1>
+    <h1 class="mt-4 text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-100">Estética</h1>
     <p class="mt-1 text-xs font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">Gestão para Clínicas</p>
     <div class="mt-7 h-1 w-44 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
       <div class="splash-bar h-full w-full rounded-full bg-zinc-900 dark:bg-zinc-100"></div>
@@ -87,17 +87,17 @@
   </div>
 </div>
 
-<!-- ================= LOGIN SCREEN (Estilo Fênix Central) ================= -->
+<!-- ================= LOGIN SCREEN (Estilo Noko Central) ================= -->
 <div id="loginScreen" class="relative hidden min-h-screen flex-col items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
   <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span class="relative inline-flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-          <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Estética" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
-          <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Estética" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+          <img src="../../assets/noko/logo-noko-dark.png" alt="Estética" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
+          <img src="../../assets/noko/logo-noko-light.png" alt="Estética" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
         </span>
         <div>
-          <h1 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Fênix Estética</h1>
+          <h1 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Estética</h1>
           <p class="text-xs text-zinc-500 dark:text-zinc-400">Acesso às Clínicas</p>
         </div>
       </div>
@@ -164,7 +164,7 @@
   </div>
 </div>
 
-<!-- ================= APP SHELL (Estilo Fênix Central) ================= -->
+<!-- ================= APP SHELL (Estilo Noko Central) ================= -->
 <div id="appScreen" class="hidden min-h-screen flex-col">
   <header class="no-print sticky top-0 z-50 grid h-14 grid-cols-3 items-center border-b border-zinc-200 bg-white/95 px-3.5 backdrop-blur-xs sm:px-5 dark:border-zinc-800 dark:bg-zinc-900/95">
     <div class="flex items-center gap-2">
@@ -180,10 +180,10 @@
 
     <button id="btnTopHome" type="button" class="mx-auto flex items-center gap-2 rounded-lg px-2 py-1 transition hover:opacity-85">
       <span class="relative inline-flex h-8 w-10 shrink-0 items-center justify-center overflow-hidden">
-        <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Fênix Estética" class="block h-full w-full scale-125 object-contain mix-blend-multiply dark:hidden" draggable="false" />
-        <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="Fênix Estética" class="hidden h-full w-full scale-125 object-contain mix-blend-screen dark:block" draggable="false" />
+        <img src="../../assets/noko/logo-noko-dark.png" alt="Estética" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
+        <img src="../../assets/noko/logo-noko-light.png" alt="Estética" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
       </span>
-      <span class="text-sm font-semibold tracking-tight text-zinc-900 sm:text-[15px] dark:text-zinc-100">Fênix Estética</span>
+      <span class="text-sm font-semibold tracking-tight text-zinc-900 sm:text-[15px] dark:text-zinc-100">Estética</span>
     </button>
 
     <div class="flex items-center justify-end gap-2">
@@ -249,7 +249,7 @@
               <i data-lucide="folder-open" class="h-4 w-4 shrink-0"></i><span class="nav-label">Arquivos</span>
             </button>
             <button data-nav="clients" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
-              <i data-lucide="smartphone" class="h-4 w-4 shrink-0"></i><span class="nav-label">Fênix Clients</span>
+              <i data-lucide="smartphone" class="h-4 w-4 shrink-0"></i><span class="nav-label">Portal Cliente</span>
             </button>
             <button data-nav="config" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="settings" class="h-4 w-4 shrink-0"></i><span class="nav-label">Configurações</span>
@@ -277,8 +277,8 @@
     <div class="relative flex min-w-0 flex-1 flex-col">
       <div aria-hidden="true" class="no-print pointer-events-none sticky top-14 z-0 -mb-[calc(100vh-3.5rem)] flex h-[calc(100vh-3.5rem)] w-full items-center justify-center overflow-hidden select-none">
         <span class="relative inline-flex h-[260px] w-[380px] items-center justify-center overflow-hidden opacity-[0.07] sm:h-[340px] sm:w-[500px] dark:opacity-[0.08]">
-          <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="" class="block h-full w-full object-contain mix-blend-multiply dark:hidden" draggable="false" />
-          <img src="../../assets/aistudio/logo_escuro_7c67c8a7.jpeg" alt="" class="hidden h-full w-full object-contain mix-blend-screen dark:block" draggable="false" />
+          <img src="../../assets/noko/logo-noko-dark.png" alt="" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+          <img src="../../assets/noko/logo-noko-light.png" alt="" class="hidden h-full w-full object-contain dark:block" draggable="false" />
         </span>
       </div>
 
@@ -1735,7 +1735,7 @@ window.atualizarPreviewOferta = () => {
   box.innerHTML = `
     <div class="rounded-2xl border p-7 shadow-sm ${bg}">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] font-semibold tracking-widest uppercase ${o.tema === 'light' ? 'text-amber-600' : 'text-amber-400'}">${esc(currentKey || 'Fênix Estética')}</span>
+        <span class="text-[11px] font-semibold tracking-widest uppercase ${o.tema === 'light' ? 'text-amber-600' : 'text-amber-400'}">${esc(currentKey || 'Estética')}</span>
         ${o.pct > 0 ? `<span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-500">-${o.pct}% OFF</span>` : ''}
       </div>
       <p class="mt-4 text-xs font-medium uppercase tracking-wider opacity-70">${esc(o.titulo)}</p>
@@ -1852,7 +1852,7 @@ window.gerarOfertasAuto = (modo) => {
 window.copiarTextoOferta = async () => {
   const o = getOfertaDados();
   const txt = [
-    `*${o.titulo}* — ${currentKey || 'Fênix Estética'}`,
+    `*${o.titulo}* — ${currentKey || 'Estética'}`,
     `Procedimento: ${o.proc}`,
     o.de > 0 ? `De ${fmtBRL(o.de)} por *${fmtBRL(o.por)}*${o.pct > 0 ? ` (${o.pct}% OFF)` : ''}` : `Por *${fmtBRL(o.por)}*`,
     o.validade ? `Válido até: ${fmtDate(o.validade)}` : '',
@@ -2123,7 +2123,7 @@ window.gerarAtestadoPreview = () => {
   const fim = $('atFim').value || '15:00';
   const proc = ($('atProc').value || '').trim();
   const prof = ($('atProf').value || '').trim() || (currentKey || 'Responsável Técnico');
-  const clinica = currentKey || 'Fênix Estética';
+  const clinica = currentKey || 'Estética';
 
   $('atestadoOut').innerHTML = `
     <div class="space-y-3">
@@ -2136,7 +2136,7 @@ window.gerarAtestadoPreview = () => {
       <div id="atestadoPrintArea" class="mx-auto max-w-2xl rounded-2xl border border-zinc-200 bg-white p-10 text-zinc-900 shadow-sm">
         <div class="flex items-center justify-between border-b border-zinc-200 pb-6">
           <div class="flex items-center gap-3">
-            <img src="../../assets/aistudio/logo_claro_cc39763d.jpeg" alt="Logo" class="h-12 w-16 object-contain mix-blend-multiply" />
+            <img src="../../assets/noko/logo-noko-dark.png" alt="Logo" class="h-12 w-16 object-contain" />
             <div>
               <h3 class="text-base font-bold tracking-tight text-zinc-900">${esc(clinica)}</h3>
               <p class="text-xs text-zinc-500">Documento oficial de comparecimento</p>
@@ -2163,7 +2163,7 @@ window.gerarAtestadoPreview = () => {
         </div>
 
         <p class="mt-12 border-t border-zinc-100 pt-4 text-center text-[10px] text-zinc-400">
-          Emitido em ${new Date().toLocaleString('pt-BR')} · Fênix Estética
+          Emitido em ${new Date().toLocaleString('pt-BR')} · Estética
         </p>
       </div>
     </div>
@@ -2438,7 +2438,7 @@ function renderDocumentos() {
                 <div class="rounded-2xl border border-zinc-200 bg-white p-8 text-xs text-zinc-900 shadow-xs dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
                   <div class="mb-6 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
                     <div>
-                      <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Fênix Estética · ${esc(active.tipo || 'Documento')}</p>
+                      <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Estética · ${esc(active.tipo || 'Documento')}</p>
                       <h1 class="mt-1 text-lg font-bold">${esc(active.titulo || 'Documento')}</h1>
                     </div>
                     <span class="font-mono text-[11px] text-zinc-500">${fmtDate(active.data || todayISO())}</span>
@@ -2701,7 +2701,7 @@ function renderClientsPortal() {
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-semibold">Fênix Clients (${list.length})</h2>
+          <h2 class="text-xl font-semibold">Portal Cliente (${list.length})</h2>
           <p class="text-xs text-zinc-500 dark:text-zinc-400">Baixe o app da cliente (.html pronto para abrir no celular/PC), envie pelo WhatsApp ou gerencie o acesso.</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs">
@@ -2739,11 +2739,11 @@ function renderClientsPortal() {
 function renderTermosFaqPage() {
   const faqs = [
     ['Quais conteúdos são proibidos na plataforma?', 'É estritamente proibido enviar, armazenar ou compartilhar fotos de nudez, conteúdo sexual explícito, íntimo indevido ou material ilícito. Os anexos devem ser apenas documentos clínicos, termos, comprovantes e fotos estritamente técnicas sem exposição íntima indevida.'],
-    ['Como funciona a privacidade dos meus dados e das minhas clientes?', 'Todos os registros ficam protegidos na conta da sua clínica (ou salvos localmente quando em modo offline). Somente a clínica autenticada tem acesso à gestão completa, e cada cliente acessa apenas o seu próprio resumo no Fênix Clients.'],
+    ['Como funciona a privacidade dos meus dados e das minhas clientes?', 'Todos os registros ficam protegidos na conta da sua clínica (ou salvos localmente quando em modo offline). Somente a clínica autenticada tem acesso à gestão completa, e cada cliente acessa apenas o seu próprio resumo no Portal Cliente.'],
     ['Posso usar sem internet ou fazer backup?', 'Sim. O sistema salva automaticamente no aparelho em modo local e permite exportar/importar todo o banco em formato JSON a qualquer momento nas Configurações.'],
     ['Como organizo Documentos e Planilhas em pastas?', 'Nas abas Documentos e Planilhas dentro de Central de Documentos, clique em Nova pasta para agrupar contratos, termos ou planilhas por assunto ou mês.'],
     ['Como transformo sessões avulsas em um pacote?', 'Dentro da ficha da cliente, na aba Avulsas, clique em Virar pacote na sessão desejada para convertê-la automaticamente em um pacote com sessões e pagamentos preservados.'],
-    ['Como funciona o portal Fênix Clients?', 'Na aba Fênix Clients no menu lateral, clique em Personalizar para escolher quais abas a cliente pode ver e depois clique em Copiar link ou Abrir portal para compartilhar com ela.'],
+    ['Como funciona o portal Portal Cliente?', 'Na aba Portal Cliente no menu lateral, clique em Personalizar para escolher quais abas a cliente pode ver e depois clique em Copiar link ou Abrir portal para compartilhar com ela.'],
   ];
 
   return `
@@ -2763,7 +2763,7 @@ function renderTermosFaqPage() {
           <i data-lucide="shield-alert" class="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400"></i>
           <div class="space-y-1.5 text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
             <h3 class="text-sm font-semibold text-red-700 dark:text-red-300">Termos de Uso & Proibição de Nudez</h3>
-            <p><strong>Não é permitido</strong> enviar, armazenar ou compartilhar <strong>fotos de nudez</strong>, conteúdo sexual explícito, íntimo indevido, violento ou ilegal em qualquer área do aplicativo (Arquivos, Documentos, Posts ou Fênix Clients).</p>
+            <p><strong>Não é permitido</strong> enviar, armazenar ou compartilhar <strong>fotos de nudez</strong>, conteúdo sexual explícito, íntimo indevido, violento ou ilegal em qualquer área do aplicativo (Arquivos, Documentos, Posts ou Portal Cliente).</p>
             <p>O uso é exclusivo para gestão profissional de clínicas de estética, saúde e bem-estar. O descumprimento destas diretrizes sujeita a conta à suspensão imediata e remoção do conteúdo.</p>
           </div>
         </div>
@@ -2775,7 +2775,7 @@ function renderTermosFaqPage() {
           <div class="space-y-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
             <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Privacidade do Usuário & Proteção de Dados</h3>
             <p><strong>Dados sob seu controle:</strong> Informações cadastradas (clientes, atendimentos, financeiro, fichas e arquivos) pertencem exclusivamente à clínica responsável.</p>
-            <p><strong>Armazenamento e Nuvem:</strong> No modo local os dados ficam salvos apenas no seu dispositivo; ao conectar sua conta da clínica, a sincronização ocorre com a Nuvem Fênix. Você pode exportar seu backup completo em JSON ou excluir registros a qualquer momento.</p>
+            <p><strong>Armazenamento e Nuvem:</strong> No modo local os dados ficam salvos apenas no seu dispositivo; ao conectar sua conta da clínica, a sincronização ocorre com a Nuvem Noko. Você pode exportar seu backup completo em JSON ou excluir registros a qualquer momento.</p>
             <p><strong>Consentimento:</strong> Ao anexar fotos de acompanhamento estético (respeitando a proibição absoluta de nudez) ou fichas de anamnese, a clínica declara possuir autorização expressa da respectiva cliente conforme a LGPD.</p>
           </div>
         </div>
@@ -2865,7 +2865,7 @@ function renderConfig() {
           <div class="mt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             <p>Registros: <strong>${getCli().length}</strong> clientes · <strong>${getPkg().length}</strong> pacotes · <strong>${getAg().length}</strong> agendamentos</p>
             <p>Armazenamento de anexos: <strong>${mbStr}</strong> (${getArq().length} arquivos)</p>
-            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.1 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
+            <p class="pt-1 text-[11px] text-zinc-500">Estética v0.0.1 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Noko.</p>
           </div>
         </div>
       </div>
@@ -4290,7 +4290,7 @@ async function syncPortalClientsToFirebase(onlyCid = null) {
         nome: String(c.nome || 'Cliente').slice(0, 160),
         acesso: c.acesso !== false,
         ctabs: c.ctabs || null,
-        clinicName: String(currentKey || 'Fênix Estética').slice(0, 120),
+        clinicName: String(currentKey || 'Estética').slice(0, 120),
         pkg: cliPkgs(c.id).map(p => ({ id: p.id, nome: p.nome, valor: p.valor, sessoes: p.sessoes })),
         ses: getSes().filter(s => s.clientId === c.id).map(s => ({ id: s.id, pacoteId: s.pacoteId || null, num: s.num, feita: !!s.feita, data: s.data || '', obs: s.obs || '', valor: s.valor || 0 })),
         pay: cliPays(c.id).map(p => ({ id: p.id, pacoteId: p.pacoteId || null, sessaoId: p.sessaoId || null, valor: p.valor, data: p.data || '', metodo: p.metodo || '', obs: p.obs || '' })),
@@ -4327,7 +4327,7 @@ window.zapCliPortal = (cid) => {
   if (!tel) return alert('Esta cliente não tem telefone cadastrado.');
   const num = tel.startsWith('55') ? tel : '55' + tel;
   const link = new URL('./clients/index.html#cli=' + cid, window.location.href).href;
-  const msg = `Olá ${c.nome}! Aqui está o acesso do seu portal Fênix Clients para acompanhar suas sessões, pacotes e pagamentos: ${link}`;
+  const msg = `Olá ${c.nome}! Aqui está o acesso do seu portal Portal Cliente para acompanhar suas sessões, pacotes e pagamentos: ${link}`;
   window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
 };
 
@@ -4428,7 +4428,7 @@ window.deleteUsu = (id) => {
 window.openTermosModal = () => {
   openModal('Central de Ajuda & Termos', `
     <div class="space-y-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-      <p><strong>Backup e Segurança:</strong> Use Exportar JSON periodicamente para manter uma cópia extra no computador. Ao conectar sua conta da clínica, todos os registros sincronizam automaticamente na Nuvem Fênix.</p>
+      <p><strong>Backup e Segurança:</strong> Use Exportar JSON periodicamente para manter uma cópia extra no computador. Ao conectar sua conta da clínica, todos os registros sincronizam automaticamente na Nuvem Noko.</p>
       <p><strong>Fichas e Documentos:</strong> Os arquivos enviados nas fichas ficam vinculados diretamente a cada cliente e pacote. O Atestado de Comparecimento e Relatórios usam o modo de impressão limpa para geração de PDF.</p>
     </div>
   `);
