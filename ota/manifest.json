@@ -1,30 +1,36 @@
 {
-  "centralVersion": "0.1.9",
-  "buildNumber": 24,
+  "centralVersion": "0.2.0",
+  "buildNumber": 25,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-16",
-  "title": "Atualização v0.1.9 Beta",
+  "updatedAt": "2026-12-19",
+  "title": "Atualização v0.2.0 Beta — Noko Tech",
   "notes": [
-    "Fênix Estética v0.0.9 Beta: Mapa de Aplicação com lista inicial de mapas, modelos faciais reativos à idade (18–80 anos), numeração por cor (Azul + mL, Vermelho + anotação) em bloco branco lateral, remoção de Ofertas, unificação Pacotes & Avulsas + pagamento geral, filtros em Arquivos, logo configurável e PDFs A4 sem cortes.",
-    "Fênix Social Studio v0.0.2 Beta: aba Grade 3×3 & Calendário removida, Biblioteca de Saúde Integrativa (busca + 15 posts editáveis em PNG HD), Gerador de Cards I.A. e logo integrada automaticamente ao Fênix Estética."
+    "Nova identidade Noko Tech: logo NOKO e mascote transparentes em 4 cores, ícone do app (cabeça do coelho), nomes limpos sem prefixo, pasta em preto e branco e 3 paletas de tema (Preto & Branco, Vermelho e Verde — claro e escuro).",
+    "Estética v0.1.0: Relatórios separados por cliente (blocos abertos na tela e no PDF A4) e Mapa de Aplicação com procedimento e cor editável por ponto (paleta salva).",
+    "Biblioteca Estética v0.0.3: exclusão definitiva de posts corrigida, 21 posts prontos e nova aba Organizar Perfil com paletas editáveis e logo sincronizada ao Estética.",
+    "Novos apps separados: Biblioteca (áudios, imagens, vídeos e posts para edição, substituindo o Vídeo Player) e Gestão (universal para qualquer trabalho: clientes, serviços feitos com fotos e preço, arquivos e financeiro)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
     {
       "path": "index.html",
-      "size": 2025
+      "size": 2408
+    },
+    {
+      "path": "favicon.png",
+      "size": 3416
     },
     {
       "path": "version.json",
-      "size": 18634
+      "size": 19872
     },
     {
-      "path": "assets/index-CtLpcMuB.js",
-      "size": 1159545
+      "path": "assets/index-CcdQNlbE.css",
+      "size": 156061
     },
     {
-      "path": "assets/index-Sd4YIA0B.css",
-      "size": 151800
+      "path": "assets/index-QxSvqiMs.js",
+      "size": 1164134
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -32,7 +38,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 339863
+      "size": 339791
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -59,12 +65,68 @@
       "size": 895634
     },
     {
-      "path": "apps/fenix-video-player/index.html",
-      "size": 69026
+      "path": "apps/noko-biblioteca/index.html",
+      "size": 13235
+    },
+    {
+      "path": "apps/noko-gestao/index.html",
+      "size": 28509
     },
     {
       "path": "apps/fenix-social/index.html",
-      "size": 177598
+      "size": 196732
+    },
+    {
+      "path": "assets/noko/app-icon-1024.png",
+      "size": 44070
+    },
+    {
+      "path": "assets/noko/icon-noko-dark.png",
+      "size": 15562
+    },
+    {
+      "path": "assets/noko/icon-noko-green.png",
+      "size": 19839
+    },
+    {
+      "path": "assets/noko/icon-noko-light.png",
+      "size": 16954
+    },
+    {
+      "path": "assets/noko/icon-noko-red.png",
+      "size": 19352
+    },
+    {
+      "path": "assets/noko/logo-noko-dark.png",
+      "size": 62803
+    },
+    {
+      "path": "assets/noko/logo-noko-green.png",
+      "size": 63932
+    },
+    {
+      "path": "assets/noko/logo-noko-light.png",
+      "size": 60941
+    },
+    {
+      "path": "assets/noko/logo-noko-red.png",
+      "size": 62794
+    },
+    {
+      "path": "assets/noko/mascot-dark.png",
+      "size": 10180
+    },
+    {
+      "path": "assets/noko/mascot-green.png",
+      "size": 10300
+    },
+    {
+      "path": "assets/noko/mascot-light.png",
+      "size": 9974
+    },
+    {
+      "path": "assets/noko/mascot-red.png",
+      "size": 10173
     },
     {
       "path": "assets/mapa-aplicacao/modelo-mulher.png",

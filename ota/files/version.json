@@ -1,17 +1,32 @@
 {
-  "centralVersion": "0.1.9",
-  "buildNumber": 24,
+  "centralVersion": "0.2.0",
+  "buildNumber": 25,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-19",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Fênix Estética v0.0.9 Beta: Mapa de Aplicação com lista inicial de mapas, modelos faciais reativos à idade (18–80 anos), numeração por cor (Azul + mL, Vermelho + anotação) em bloco branco lateral, remoção de Ofertas, unificação Pacotes & Avulsas + pagamento geral, filtros em Arquivos, logo configurável e PDFs A4 sem cortes.",
-    "Fênix Social Studio v0.0.2 Beta: aba Grade 3×3 & Calendário removida, Biblioteca de Saúde Integrativa (busca + 15 posts editáveis em PNG HD), Gerador de Cards I.A. e logo integrada automaticamente ao Fênix Estética."
+    "Nova identidade Noko Tech: logo NOKO e mascote transparentes em 4 cores, ícone do app (cabeça do coelho), nomes limpos sem prefixo, pasta em preto e branco e 3 paletas de tema (Preto & Branco, Vermelho e Verde — claro e escuro).",
+    "Estética v0.1.0: Relatórios separados por cliente (blocos abertos na tela e no PDF A4) e Mapa de Aplicação com procedimento e cor editável por ponto (paleta salva).",
+    "Biblioteca Estética v0.0.3: exclusão definitiva de posts corrigida, 21 posts prontos e nova aba Organizar Perfil com paletas editáveis e logo sincronizada ao Estética.",
+    "Novos apps separados: Biblioteca (áudios, imagens, vídeos e posts para edição, substituindo o Vídeo Player) e Gestão (universal para qualquer trabalho: clientes, serviços feitos com fotos e preço, arquivos e financeiro)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.0",
+      "date": "19/12/2026",
+      "title": "Atualização v0.2.0 Beta — Noko Tech",
+      "notes": [
+        "Nova marca Noko Tech com logos transparentes (preto, branco, vermelho e verde), mascote de corpo inteiro, favicon e ícone oficial do app.",
+        "Nomes limpos sem o prefixo da marca (Estética, Portal Cliente, Biblioteca Estética, Chat, Biblioteca e Gestão) e pasta de pacotes em preto e branco.",
+        "Seletor de temas em Configurações: Preto & Branco, Vermelho e Verde nos modos Claro e Escuro.",
+        "Estética v0.1.0: Relatórios por cliente com blocos abertos + bloco Balcão, e Mapa de Aplicação com procedimento e cor customizável por ponto (paleta salva).",
+        "Biblioteca Estética v0.0.3: correção de exclusão de posts, 21 posts prontos e aba Organizar Perfil com sincronização bidirecional de logo.",
+        "Novos apps separados: Biblioteca e Gestão (substituindo o Vídeo Player)."
+      ]
+    },
     {
       "version": "0.1.9",
       "date": "16/12/2026",

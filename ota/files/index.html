@@ -1,17 +1,18 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR" class="dark" data-palette="bw">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fênix Tech — Central de Apps</title>
+    <title>Noko Tech — Central de Apps</title>
+    <link rel="icon" type="image/png" href="./favicon.png" />
     <meta
       name="description"
-      content="Central de aplicativos da Fênix Tech com login Google, painel inicial, catálogo de apps e personalização de tema."
+      content="Central de aplicativos da Noko Tech com login Google, painel inicial, catálogo de apps e personalização de tema."
     />
-    <meta property="og:title" content="Fênix Tech — Central de Apps" />
+    <meta property="og:title" content="Noko Tech — Central de Apps" />
     <meta
       property="og:description"
-      content="Central de aplicativos da Fênix Tech com login Google, painel inicial, catálogo de apps e personalização de tema."
+      content="Central de aplicativos da Noko Tech com login Google, painel inicial, catálogo de apps e personalização de tema."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -30,13 +31,18 @@
             theme === 'dark' ||
             (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.classList.toggle('dark', isDark);
+
+          var savedPal = localStorage.getItem('central_palette');
+          var pal = savedPal === 'red' || savedPal === 'green' || savedPal === 'bw' ? savedPal : 'bw';
+          document.documentElement.setAttribute('data-palette', pal);
         } catch (e) {
           document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-palette', 'bw');
         }
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-CtLpcMuB.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Sd4YIA0B.css">
+    <script type="module" crossorigin src="/assets/index-QxSvqiMs.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CcdQNlbE.css">
   </head>
   <body class="bg-zinc-50 text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white dark:bg-zinc-950 dark:text-zinc-100 dark:selection:bg-zinc-100 dark:selection:text-zinc-950">
     <div id="root"></div>

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('central_theme') || localStorage.getItem('fenix_theme') || 'dark';
+        var isDark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', isDark);
+      } catch {}
+    })();
+  </script>
+</head>
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+  <header class="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
+    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+      <div class="flex items-center gap-2.5">
+        <button id="btnBack" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+          <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Central</span>
+        </button>
+        <img src="../../assets/noko/icon-noko-dark.png" alt="Noko" class="h-7 w-7 object-contain dark:hidden" />
+        <img src="../../assets/noko/icon-noko-light.png" alt="Noko" class="hidden h-7 w-7 object-contain dark:block" />
+        <div>
+          <h1 class="text-sm font-semibold leading-tight">Gestão</h1>
+          <p class="text-[10px] text-zinc-500">Clientes, serviços com fotos, arquivos e financeiro</p>
+        </div>
+      </div>
+      <button id="btnTheme" type="button" class="rounded-lg border border-zinc-200 bg-zinc-50 p-2 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+        <i data-lucide="sun" class="h-4 w-4 dark:hidden"></i>
+        <i data-lucide="moon" class="hidden h-4 w-4 dark:block"></i>
+      </button>
+    </div>
+    <nav class="border-t border-zinc-200/80 bg-zinc-50/80 dark:border-zinc-800 dark:bg-zinc-950/70">
+      <div class="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-1.5">
+        <button data-nav="resumo" type="button" class="g-nav inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"><i data-lucide="layout-dashboard" class="h-3.5 w-3.5"></i><span>Resumo</span></button>
+        <button data-nav="clientes" type="button" class="g-nav inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"><i data-lucide="users" class="h-3.5 w-3.5"></i><span>Clientes</span></button>
+        <button data-nav="servicos" type="button" class="g-nav inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"><i data-lucide="briefcase" class="h-3.5 w-3.5"></i><span>Serviços feitos</span></button>
+        <button data-nav="financeiro" type="button" class="g-nav inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"><i data-lucide="wallet" class="h-3.5 w-3.5"></i><span>Financeiro</span></button>
+        <button data-nav="arquivos" type="button" class="g-nav inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"><i data-lucide="paperclip" class="h-3.5 w-3.5"></i><span>Arquivos</span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="appMain" class="mx-auto max-w-6xl px-4 py-6"></main>
+
+  <div id="modalWrap" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <h3 id="modalTitle" class="text-sm font-semibold"></h3>
+        <button type="button" onclick="closeModal()" class="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div id="modalBody" class="mt-4"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORE_KEY = 'noko_gestao_db_v1';
+    let db = { clientes: [], servicos: [], financeiro: [], arquivos: [] };
+    let nav = 'resumo';
+    let selectedClientId = null;
+
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function today() { return new Date().toISOString().slice(0, 10); }
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function brl(v) { return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function fmtD(d) { if (!d) return ''; const [y, m, da] = String(d).split('-'); return da ? `${da}/${m}/${y}` : d; }
+    function cliName(id) { const c = db.clientes.find(x => x.id === id); return c ? c.nome : 'Sem cliente'; }
+
+    function loadDb() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (raw) {
+          db.clientes = Array.isArray(raw.clientes) ? raw.clientes : [];
+          db.servicos = Array.isArray(raw.servicos) ? raw.servicos : [];
+          db.financeiro = Array.isArray(raw.financeiro) ? raw.financeiro : [];
+          db.arquivos = Array.isArray(raw.arquivos) ? raw.arquivos : [];
+        }
+      } catch {}
+    }
+    function saveDb() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+      catch { alert('Espaço local cheio. Remova fotos/arquivos antigos para continuar salvando.'); }
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      const w = document.getElementById('modalWrap');
+      w.classList.remove('hidden'); w.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    }
+    window.closeModal = () => {
+      const w = document.getElementById('modalWrap');
+      w.classList.add('hidden'); w.classList.remove('flex');
+    };
+
+    function calcFin() {
+      const entradas = db.financeiro.filter(f => f.tipo === 'in').reduce((s, f) => s + (Number(f.valor) || 0), 0);
+      const saidas = db.financeiro.filter(f => f.tipo === 'out').reduce((s, f) => s + (Number(f.valor) || 0), 0);
+      const srvPago = db.servicos.filter(s => s.pago).reduce((s, x) => s + (Number(x.preco) || 0), 0);
+      const srvAberto = db.servicos.filter(s => !s.pago).reduce((s, x) => s + (Number(x.preco) || 0), 0);
+      return { entradas, saidas, saldo: entradas - saidas, srvPago, srvAberto };
+    }
+
+    function render() {
+      document.querySelectorAll('.g-nav').forEach(btn => {
+        const act = btn.dataset.nav === nav;
+        btn.className = 'g-nav inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ' + (
+          act ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:bg-zinc-800'
+        );
+      });
+      const main = document.getElementById('appMain');
+      if (nav === 'resumo') main.innerHTML = viewResumo();
+      else if (nav === 'clientes') main.innerHTML = viewClientes();
+      else if (nav === 'servicos') main.innerHTML = viewServicos();
+      else if (nav === 'financeiro') main.innerHTML = viewFinanceiro();
+      else if (nav === 'arquivos') main.innerHTML = viewArquivos();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function statCard(lbl, val, cls = '') {
+      return `<div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <p class="text-[11px] font-medium tracking-wide text-zinc-500 uppercase">${lbl}</p>
+        <p class="mt-1.5 text-2xl font-semibold ${cls}">${val}</p>
+      </div>`;
+    }
+
+    function viewResumo() {
+      const f = calcFin();
+      return `<div class="space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 class="text-xl font-semibold">Visão Geral</h2><p class="text-xs text-zinc-500">Resumo universal para qualquer tipo de trabalho.</p></div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openNewCliente()" class="rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">+ Cliente</button>
+            <button onclick="openNewServico()" class="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-900">+ Serviço feito</button>
+          </div>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-4">
+          ${statCard('Clientes', db.clientes.length)}
+          ${statCard('Serviços feitos', db.servicos.length)}
+          ${statCard('Saldo Financeiro', brl(f.saldo), f.saldo >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}
+          ${statCard('A receber (serviços)', brl(f.srvAberto), 'text-amber-600 dark:text-amber-400')}
+        </div>
+        <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <h3 class="text-sm font-semibold">Últimos serviços feitos</h3>
+          <div class="mt-3 divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
+            ${db.servicos.slice(0, 6).map(s => `<div class="flex items-center justify-between py-2.5">
+              <div><p class="font-medium">${esc(s.titulo)}</p><p class="text-zinc-500">${esc(cliName(s.clientId))} · ${fmtD(s.data)}</p></div>
+              <div class="text-right"><strong class="font-mono">${brl(s.preco)}</strong><p class="text-[10px] ${s.pago ? 'text-emerald-600' : 'text-amber-600'}">${s.pago ? 'Pago' : 'Em aberto'}</p></div>
+            </div>`).join('') || '<p class="py-5 text-center text-zinc-500">Nenhum serviço registrado ainda.</p>'}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function viewClientes() {
+      if (selectedClientId) {
+        const c = db.clientes.find(x => x.id === selectedClientId);
+        if (!c) { selectedClientId = null; return viewClientes(); }
+        const srvs = db.servicos.filter(s => s.clientId === c.id);
+        const arqs = db.arquivos.filter(a => a.clientId === c.id);
+        return `<div class="space-y-5">
+          <button onclick="selectedClientId=null;render()" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium dark:border-zinc-700 dark:bg-zinc-900"><i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Voltar</span></button>
+          <div class="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+            <div>
+              <h2 class="text-xl font-semibold">${esc(c.nome)}</h2>
+              <p class="mt-0.5 text-xs text-zinc-500">${esc(c.tel || 'Sem telefone')}${c.email ? ' · ' + esc(c.email) : ''}</p>
+              ${c.info ? `<p class="mt-2 whitespace-pre-wrap rounded-xl bg-zinc-50 p-3 text-xs text-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">${esc(c.info)}</p>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openNewServico('${c.id}')" class="rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">+ Serviço</button>
+              <button onclick="openNewArq('${c.id}')" class="rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-medium dark:border-zinc-700">+ Arquivo</button>
+              <button onclick="deleteCliente('${c.id}')" class="rounded-xl border border-red-200 px-3 py-1.5 text-xs text-red-600 dark:border-red-900/60">Excluir</button>
+            </div>
+          </div>
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <h3 class="text-sm font-semibold">Serviços feitos (${srvs.length})</h3>
+              <div class="mt-3 space-y-2.5">${srvs.map(s => renderServicoCard(s)).join('') || '<p class="py-4 text-xs text-zinc-500">Nenhum serviço para esta cliente.</p>'}</div>
+            </div>
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <h3 class="text-sm font-semibold">Arquivos (${arqs.length})</h3>
+              <div class="mt-3 divide-y divide-zinc-200 text-xs dark:divide-zinc-800">${arqs.map(a => `<div class="flex items-center justify-between py-2"><span class="truncate">${esc(a.nome)}</span><div class="flex gap-1.5"><a href="${a.url}" download="${esc(a.nome)}" class="rounded border border-zinc-200 px-2 py-0.5 dark:border-zinc-700">Baixar</a><button onclick="deleteArq('${a.id}')" class="text-red-500">Excluir</button></div></div>`).join('') || '<p class="py-4 text-xs text-zinc-500">Nenhum arquivo anexado.</p>'}</div>
+            </div>
+          </div>
+        </div>`;
+      }
+      return `<div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <div><h2 class="text-xl font-semibold">Clientes (${db.clientes.length})</h2><p class="text-xs text-zinc-500">Clique em uma cliente para ver informações, serviços e arquivos.</p></div>
+          <button onclick="openNewCliente()" class="rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">+ Nova cliente</button>
+        </div>
+        <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          ${db.clientes.map(c => `<button type="button" onclick="selectedClientId='${c.id}';render()" class="flex w-full items-center justify-between px-5 py-3.5 text-left text-xs hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+            <div><p class="text-sm font-semibold">${esc(c.nome)}</p><p class="text-zinc-500">${esc(c.tel || 'Sem telefone')}${c.info ? ' · ' + esc(c.info.slice(0, 60)) : ''}</p></div>
+            <i data-lucide="chevron-right" class="h-4 w-4 text-zinc-400"></i>
+          </button>`).join('') || '<p class="py-10 text-center text-xs text-zinc-500">Nenhuma cliente cadastrada.</p>'}
+        </div>
+      </div>`;
+    }
+
+    function renderServicoCard(s) {
+      const fotos = Array.isArray(s.fotos) ? s.fotos : [];
+      return `<div class="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-xs dark:border-zinc-800 dark:bg-zinc-950">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-sm font-semibold">${esc(s.titulo)}</p>
+            <p class="text-[11px] text-zinc-500">${esc(cliName(s.clientId))} · ${fmtD(s.data)}</p>
+          </div>
+          <div class="text-right">
+            <p class="font-mono text-sm font-bold">${brl(s.preco)}</p>
+            <button onclick="toggleSrvPago('${s.id}')" class="mt-0.5 rounded px-1.5 py-0.5 text-[10px] font-semibold ${s.pago ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'}">${s.pago ? 'Pago' : 'Marcar pago'}</button>
+          </div>
+        </div>
+        ${s.obs ? `<p class="text-zinc-600 dark:text-zinc-400">${esc(s.obs)}</p>` : ''}
+        ${fotos.length ? `<div class="flex flex-wrap gap-2 pt-1">${fotos.map(url => `<img src="${url}" class="h-16 w-16 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />`).join('')}</div>` : ''}
+        <div class="flex justify-end"><button onclick="deleteServico('${s.id}')" class="text-[11px] text-red-500 hover:underline">Excluir serviço</button></div>
+      </div>`;
+    }
+
+    function viewServicos() {
+      return `<div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <div><h2 class="text-xl font-semibold">Serviços feitos (${db.servicos.length})</h2><p class="text-xs text-zinc-500">Registre cada trabalho realizado com cliente, preço e fotos anexadas.</p></div>
+          <button onclick="openNewServico()" class="rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">+ Novo serviço</button>
+        </div>
+        <div class="grid gap-3 md:grid-cols-2">${db.servicos.map(s => renderServicoCard(s)).join('') || '<p class="col-span-full rounded-2xl border border-dashed border-zinc-300 py-10 text-center text-xs text-zinc-500 dark:border-zinc-700">Nenhum serviço registrado.</p>'}</div>
+      </div>`;
+    }
+
+    function viewFinanceiro() {
+      const f = calcFin();
+      return `<div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <div><h2 class="text-xl font-semibold">Financeiro</h2><p class="text-xs text-zinc-500">Controle de entradas, saídas e saldo em caixa.</p></div>
+          <button onclick="openNewFin()" class="rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">+ Lançamento</button>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+          ${statCard('Entradas', brl(f.entradas), 'text-emerald-600 dark:text-emerald-400')}
+          ${statCard('Saídas', brl(f.saidas), 'text-red-600 dark:text-red-400')}
+          ${statCard('Saldo', brl(f.saldo))}
+        </div>
+        <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          ${db.financeiro.map(x => `<div class="flex items-center justify-between px-5 py-3">
+            <div><p class="font-medium">${esc(x.desc)}</p><p class="text-zinc-500">${fmtD(x.data)}${x.clientId ? ' · ' + esc(cliName(x.clientId)) : ''}</p></div>
+            <div class="flex items-center gap-3">
+              <strong class="font-mono ${x.tipo === 'in' ? 'text-emerald-600' : 'text-red-600'}">${x.tipo === 'in' ? '+' : '-'} ${brl(x.valor)}</strong>
+              <button onclick="deleteFin('${x.id}')" class="text-red-500"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+            </div>
+          </div>`).join('') || '<p class="py-10 text-center text-zinc-500">Nenhum lançamento financeiro.</p>'}
+        </div>
+      </div>`;
+    }
+
+    function viewArquivos() {
+      return `<div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <div><h2 class="text-xl font-semibold">Arquivos (${db.arquivos.length})</h2><p class="text-xs text-zinc-500">Todos os anexos salvos.</p></div>
+          <button onclick="openNewArq()" class="rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">+ Enviar arquivo</button>
+        </div>
+        <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white text-xs dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          ${db.arquivos.map(a => `<div class="flex items-center justify-between px-5 py-3">
+            <div><p class="font-medium">${esc(a.nome)}</p><p class="text-zinc-500">${esc(cliName(a.clientId))} · ${fmtD(a.data)}</p></div>
+            <div class="flex gap-2"><a href="${a.url}" download="${esc(a.nome)}" class="rounded-lg border border-zinc-200 px-2.5 py-1 dark:border-zinc-700">Baixar</a><button onclick="deleteArq('${a.id}')" class="text-red-500">Excluir</button></div>
+          </div>`).join('') || '<p class="py-10 text-center text-zinc-500">Nenhum arquivo enviado.</p>'}
+        </div>
+      </div>`;
+    }
+
+    window.openNewCliente = () => {
+      openModal('Nova cliente', `<form id="fCli" class="space-y-3">
+        <input id="cNome" required placeholder="Nome *" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="cTel" placeholder="Telefone / WhatsApp" class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          <input id="cEmail" placeholder="E-mail (opcional)" class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+        <textarea id="cInfo" rows="3" placeholder="Informações / observações da cliente..." class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+        <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar cliente</button>
+      </form>`);
+      document.getElementById('fCli').onsubmit = e => {
+        e.preventDefault();
+        db.clientes.unshift({ id: uid(), nome: cNome.value.trim(), tel: cTel.value.trim(), email: cEmail.value.trim(), info: cInfo.value.trim() });
+        saveDb(); closeModal(); render();
+      };
+    };
+
+    window.openNewServico = (preCid = '') => {
+      const opts = db.clientes.map(c => `<option value="${c.id}" ${preCid === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
+      openModal('Registrar serviço feito', `<form id="fSrv" class="space-y-3">
+        <input id="sTit" required placeholder="Qual serviço foi feito? *" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <select id="sCli" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"><option value="">Sem cliente vinculada</option>${opts}</select>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="sPreco" type="number" step="0.01" required placeholder="Preço (R$) *" class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          <input id="sData" type="date" value="${today()}" class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs"><input id="sPago" type="checkbox" checked /> Já foi pago (lançar automaticamente no financeiro)</label>
+        <textarea id="sObs" rows="2" placeholder="Observações (opcional)" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-zinc-500">Anexar fotos do serviço (opcional)</label>
+          <input id="sFotos" type="file" accept="image/*" multiple class="block w-full text-xs" />
+        </div>
+        <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar serviço</button>
+      </form>`);
+      document.getElementById('fSrv').onsubmit = async e => {
+        e.preventDefault();
+        const files = Array.from(document.getElementById('sFotos').files || []);
+        const fotos = [];
+        for (const f of files.slice(0, 6)) {
+          const url = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); });
+          fotos.push(url);
+        }
+        const rec = { id: uid(), titulo: sTit.value.trim(), clientId: sCli.value || null, preco: Number(sPreco.value) || 0, data: sData.value || today(), pago: sPago.checked, obs: sObs.value.trim(), fotos };
+        db.servicos.unshift(rec);
+        if (rec.pago && rec.preco > 0) {
+          db.financeiro.unshift({ id: uid(), tipo: 'in', desc: `Serviço: ${rec.titulo}`, valor: rec.preco, data: rec.data, clientId: rec.clientId });
+        }
+        saveDb(); closeModal(); render();
+      };
+    };
+
+    window.toggleSrvPago = (id) => {
+      const s = db.servicos.find(x => x.id === id);
+      if (!s) return;
+      s.pago = !s.pago;
+      saveDb(); render();
+    };
+    window.deleteServico = (id) => { if (!confirm('Excluir este serviço?')) return; db.servicos = db.servicos.filter(x => x.id !== id); saveDb(); render(); };
+    window.deleteCliente = (id) => { if (!confirm('Excluir esta cliente?')) return; db.clientes = db.clientes.filter(x => x.id !== id); selectedClientId = null; saveDb(); render(); };
+    window.deleteFin = (id) => { if (!confirm('Excluir este lançamento?')) return; db.financeiro = db.financeiro.filter(x => x.id !== id); saveDb(); render(); };
+    window.deleteArq = (id) => { if (!confirm('Excluir este arquivo?')) return; db.arquivos = db.arquivos.filter(x => x.id !== id); saveDb(); render(); };
+
+    window.openNewFin = () => {
+      const opts = db.clientes.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+      openModal('Novo lançamento financeiro', `<form id="fFin" class="space-y-3">
+        <select id="fiTipo" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"><option value="in">Entrada</option><option value="out">Saída</option></select>
+        <input id="fiDesc" required placeholder="Descrição *" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="fiVal" type="number" step="0.01" required placeholder="Valor (R$) *" class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          <input id="fiData" type="date" value="${today()}" class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+        </div>
+        <select id="fiCli" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"><option value="">Sem cliente</option>${opts}</select>
+        <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar lançamento</button>
+      </form>`);
+      document.getElementById('fFin').onsubmit = e => {
+        e.preventDefault();
+        db.financeiro.unshift({ id: uid(), tipo: fiTipo.value, desc: fiDesc.value.trim(), valor: Number(fiVal.value) || 0, data: fiData.value || today(), clientId: fiCli.value || null });
+        saveDb(); closeModal(); render();
+      };
+    };
+
+    window.openNewArq = (preCid = '') => {
+      const opts = db.clientes.map(c => `<option value="${c.id}" ${preCid === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
+      openModal('Enviar arquivo', `<form id="fArq" class="space-y-3">
+        <input id="aFile" type="file" required class="block w-full text-xs" />
+        <select id="aCli" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"><option value="">Sem cliente</option>${opts}</select>
+        <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar arquivo</button>
+      </form>`);
+      document.getElementById('fArq').onsubmit = e => {
+        e.preventDefault();
+        const f = aFile.files && aFile.files[0];
+        if (!f) return;
+        const fr = new FileReader();
+        fr.onload = () => {
+          db.arquivos.unshift({ id: uid(), clientId: aCli.value || null, nome: f.name, data: today(), url: fr.result });
+          saveDb(); closeModal(); render();
+        };
+        fr.readAsDataURL(f);
+      };
+    };
+
+    document.querySelectorAll('.g-nav').forEach(btn => btn.addEventListener('click', () => { nav = btn.dataset.nav; selectedClientId = null; render(); }));
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const dark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('central_theme', dark ? 'dark' : 'light'); } catch {}
+    });
+    document.getElementById('btnBack').addEventListener('click', () => {
+      if (window.fenixAndroid?.closeAppWindow) window.fenixAndroid.closeAppWindow();
+      else if (window.opener) window.close();
+      else window.location.href = '../../index.html';
+    });
+
+    loadDb();
+    render();
+  </script>
+</body>
+</html>

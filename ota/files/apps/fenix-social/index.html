@@ -100,8 +100,11 @@
       <button data-tab="posts" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
         <i data-lucide="book-open" class="h-3.5 w-3.5"></i><span>Biblioteca</span>
       </button>
+      <button data-tab="profile" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
+        <i data-lucide="user-cog" class="h-3.5 w-3.5"></i><span>Organizar Perfil</span>
+      </button>
       <button data-tab="ai" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
-        <i data-lucide="sparkles" class="h-3.5 w-3.5"></i><span>Consultor I.A.</span>
+        <i data-lucide="sparkles" class="h-3.5 w-3.5"></i><span>Cards I.A.</span>
       </button>
       <button data-tab="campaigns" type="button" class="tab-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition">
         <i data-lucide="megaphone" class="h-3.5 w-3.5"></i><span>Campanhas</span>
@@ -400,7 +403,101 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 2: CONSULTOR I.A. ==================== -->
+  <!-- ==================== TAB: ORGANIZAR PERFIL ==================== -->
+  <section id="tab-profile" class="tab-panel hidden space-y-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 lg:col-span-7 dark:border-zinc-800 dark:bg-zinc-900">
+        <div>
+          <h2 class="text-base font-semibold">Organizar Perfil</h2>
+          <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+            Configure tudo da sua marca em um só lugar. Ao trocar a logo aqui, ela também atualiza no app <strong>Estética</strong> automaticamente.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
+          <div id="orgLogoPreview" class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-300 bg-white text-sm font-bold dark:border-zinc-700 dark:bg-zinc-900">NK</div>
+          <div class="space-y-1.5">
+            <p class="text-xs font-semibold">Logo do Perfil (integrada ao Estética)</p>
+            <div class="flex flex-wrap gap-2">
+              <label class="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <span>Trocar Logo</span>
+                <input id="orgLogoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="btnOrgSyncEsteticaLogo" type="button" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">Puxar logo do Estética</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Nome do perfil / clínica *</label>
+            <input id="orgNameInput" type="text" placeholder="Ex.: Clínica Bella Pele" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">@Usuário do Instagram *</label>
+            <input id="orgHandleInput" type="text" placeholder="@suaclinica" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Celular / WhatsApp</label>
+            <input id="orgPhoneInput" type="text" placeholder="(11) 99999-9999" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-500">Serviço principal</label>
+            <input id="orgServiceInput" type="text" placeholder="Ex.: Estética Facial e Saúde Integrativa" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-medium text-zinc-500">Site (opcional)</label>
+            <input id="orgWebsiteInput" type="url" placeholder="https://suaclinica.com.br" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-medium text-zinc-500">Bio do Instagram</label>
+            <textarea id="orgBioInput" rows="3" placeholder="Escreva sua bio organizada..." class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-semibold">Paleta de Cores do Perfil (editável)</label>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-org-preset="#18181B,#F4F4F5,#71717A,#D4D4D8" class="org-preset rounded-md border border-zinc-200 px-2 py-0.5 text-[10px] hover:bg-zinc-100 dark:border-zinc-700">Preto & Branco</button>
+              <button type="button" data-org-preset="#1C2B24,#6EE7B7,#D1FAE5,#064E3B" class="org-preset rounded-md border border-zinc-200 px-2 py-0.5 text-[10px] hover:bg-zinc-100 dark:border-zinc-700">Verde Sálvia</button>
+              <button type="button" data-org-preset="#FAF5EF,#B45309,#57534E,#EFE4D6" class="org-preset rounded-md border border-zinc-200 px-2 py-0.5 text-[10px] hover:bg-zinc-100 dark:border-zinc-700">Areia & Terracota</button>
+              <button type="button" data-org-preset="#18181B,#DC2626,#F4F4F5,#7F1D1D" class="org-preset rounded-md border border-zinc-200 px-2 py-0.5 text-[10px] hover:bg-zinc-100 dark:border-zinc-700">Vermelho Editorial</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <label class="flex flex-col items-center gap-1 rounded-lg border border-zinc-200 p-2 text-[10px] dark:border-zinc-700">
+              <input id="orgCol0" type="color" value="#18181B" class="h-8 w-full cursor-pointer rounded border-0 bg-transparent" />
+              <span>Principal</span>
+            </label>
+            <label class="flex flex-col items-center gap-1 rounded-lg border border-zinc-200 p-2 text-[10px] dark:border-zinc-700">
+              <input id="orgCol1" type="color" value="#F4F4F5" class="h-8 w-full cursor-pointer rounded border-0 bg-transparent" />
+              <span>Destaque</span>
+            </label>
+            <label class="flex flex-col items-center gap-1 rounded-lg border border-zinc-200 p-2 text-[10px] dark:border-zinc-700">
+              <input id="orgCol2" type="color" value="#71717A" class="h-8 w-full cursor-pointer rounded border-0 bg-transparent" />
+              <span>Apoio</span>
+            </label>
+            <label class="flex flex-col items-center gap-1 rounded-lg border border-zinc-200 p-2 text-[10px] dark:border-zinc-700">
+              <input id="orgCol3" type="color" value="#D4D4D8" class="h-8 w-full cursor-pointer rounded border-0 bg-transparent" />
+              <span>Fundo</span>
+            </label>
+          </div>
+        </div>
+
+        <button id="btnSaveOrganizarPerfil" type="button" class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+          <i data-lucide="save" class="h-4 w-4"></i><span>Salvar Perfil e Sincronizar Logo</span>
+        </button>
+      </div>
+
+      <div class="rounded-2xl border border-zinc-200 bg-white p-5 lg:col-span-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <h3 class="text-xs font-semibold tracking-wider text-zinc-500 uppercase">Prévia do Perfil</h3>
+        <div id="orgLivePreview" class="mt-4 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: CARDS I.A. ==================== -->
   <section id="tab-ai" class="tab-panel hidden space-y-6">
     <div class="rounded-2xl border border-amber-300/80 bg-white p-5 dark:border-amber-800/60 dark:bg-zinc-900">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1075,6 +1172,96 @@
       hashtags: '#saudeintegrativa #medicinapreventiva #qualidadedevida #longevidade #bemestar',
       firstComment: 'Qual desses 4 pilares você quer fortalecer primeiro neste mês?',
     },
+    {
+      id: 'lib_int_16',
+      title: 'Carrossel: Limpeza de pele passo a passo',
+      category: 'Estética Integrativa',
+      cardData: {
+        kicker: 'CARROSSEL · ESTÉTICA',
+        headline: 'O que acontece numa limpeza de pele profunda?',
+        body: '1. Higienização e avaliação · 2. Emoliência térmica suave · 3. Extração técnica sem lesão · 4. Máscara calmante e fotoproteção.',
+        cta: 'Deslize e agende a sua',
+        themeId: 'minimal-light',
+      },
+      caption: 'Uma limpeza bem feita não deixa marcas profundas nem resseca sua barreira cutânea.\n\nSalve este guia para lembrar da frequência ideal para o seu tipo de pele.',
+      hashtags: '#limpezadepele #esteticafacial #skincare #autocuidado #estetica',
+      firstComment: 'Quando foi a sua última limpeza de pele profissional?',
+    },
+    {
+      id: 'lib_int_17',
+      title: 'Protetor solar em dias nublados: mito ou verdade?',
+      category: 'Estética Integrativa',
+      cardData: {
+        kicker: 'MITO OU VERDADE',
+        headline: 'Dia nublado precisa de protetor solar?',
+        body: 'VERDADE! Até 80% da radiação UVA atravessa as nuvens e acelera manchas, melasma e perda de colágeno mesmo dentro de casa perto de janelas.',
+        cta: 'Reaplique a cada 3 horas',
+        themeId: 'sand-terracotta',
+      },
+      caption: 'O protetor solar é o passo número 1 contra manchas e envelhecimento precoce.\n\nEscolha uma textura leve que você tenha prazer em usar todos os dias.',
+      hashtags: '#protetorsolar #melasma #saudedapele #estetica #cuidadosdiarios',
+      firstComment: 'Você já passou protetor solar hoje?',
+    },
+    {
+      id: 'lib_int_18',
+      title: 'Cuidados nas primeiras 24h pós-procedimento',
+      category: 'Estética Integrativa',
+      cardData: {
+        kicker: 'PÓS-PROCEDIMENTO',
+        headline: '3 cuidados essenciais depois de cuidar do rosto',
+        body: 'Evite sol direto e calor excessivo · Não esfregue ou use ácidos sem orientação · Priorize hidratação leve e água ao longo do dia.',
+        cta: 'Dúvidas? Chame no WhatsApp',
+        themeId: 'clinical-slate',
+      },
+      caption: 'Metade do resultado de qualquer protocolo acontece no cuidado em casa nas primeiras 24 a 72 horas.\n\nGuarde este lembrete para seguir à risca após a sua sessão.',
+      hashtags: '#posprocedimento #esteticaconsciente #saudedapele #esteticafacial #cuidados',
+      firstComment: 'Salve este post para consultar sempre que fizer procedimento!',
+    },
+    {
+      id: 'lib_int_19',
+      title: 'Checklist matinal para mais energia',
+      category: 'Sono & Estresse',
+      cardData: {
+        kicker: 'ROTINA DA MANHÃ',
+        headline: '4 hábitos de 5 minutos ao acordar',
+        body: '1. Beber 1 copo de água · 2. Tomar 5 min de luz natural · 3. Alongar pescoço e ombros · 4. Respirar fundo antes de abrir redes sociais.',
+        cta: 'Comece amanhã mesmo',
+        themeId: 'sage-clinic',
+      },
+      caption: 'Não é preciso acordar às 5h da manhã para ter uma rotina saudável.\n\nPequenas escolhas logo nos primeiros minutos do dia regulam seu ritmo circadiano.',
+      hashtags: '#rotinasaudavel #energia #bemestar #saudeintegrativa #habitos',
+      firstComment: 'Qual desses 4 hábitos você já faz todo dia?',
+    },
+    {
+      id: 'lib_int_20',
+      title: 'Sinais de tensão na mandíbula (ATM e bruxismo)',
+      category: 'Acupuntura & Dor',
+      cardData: {
+        kicker: 'DOR & TENSÃO',
+        headline: 'Acorda com dor na face ou na têmpora?',
+        body: 'Apertar os dentes durante o sono sobrecarrega a articulação temporomandibular e provoca enxaqueca matinal. Liberação muscular e acupuntura ajudam.',
+        cta: 'Agende avaliação personalizada',
+        themeId: 'gold-onyx',
+      },
+      caption: 'O bruxismo noturno está muito ligado a estresse acumulado e postura cervical.\n\nTratar a musculatura mastigatória devolve leveza ao rosto e melhora a qualidade do sono.',
+      hashtags: '#bruxismo #atm #acupuntura #aliviodador #saudeintegrativa',
+      firstComment: 'Você costuma perceber os dentes encostados durante o dia?',
+    },
+    {
+      id: 'lib_int_21',
+      title: 'Carrossel: Como escolher seu chá calmante',
+      category: 'Fitoterapia & Bem-Estar',
+      cardData: {
+        kicker: 'CARROSSEL · CHÁS',
+        headline: '3 infusões para desacelerar no fim do dia',
+        body: 'Camomila: leve e digestiva · Melissa: calma mental e foco sereno · Mulungu: relaxamento noturno profundo (com orientação adequada).',
+        cta: 'Salve para consultar à noite',
+        themeId: 'sage-clinic',
+      },
+      caption: 'Substituir a última tela do dia por uma xícara morna cria um ritual poderoso avisando ao corpo que é hora de descansar.\n\nLembre-se: sempre prepare por infusão abafada, sem ferver folhas delicadas.',
+      hashtags: '#chas #fitoterapia #sono #autocuidado #saudeintegrativa',
+      firstComment: 'Qual desses é o seu favorito?',
+    },
   ];
 
   // ---------- App State ----------
@@ -1105,6 +1292,7 @@
     activeFmt: '4:5',
     activeCarouselIndex: 0,
     filterCategory: 'all',
+    deletedSeedIds: [],
     campaigns: [],
     hashPacks: [
       { id: 'hp1', name: 'Saúde Integrativa', tags: '#saudeintegrativa #bemestar #autocuidado #qualidadedevida' },
@@ -1288,6 +1476,7 @@
 
   async function saveLocalStudio() {
     await idbSet('posts', state.posts);
+    await idbSet('deletedSeedIds', state.deletedSeedIds);
     await idbSet('campaigns', state.campaigns);
     await idbSet('brand', state.brand);
     await idbSet('hashPacks', state.hashPacks);
@@ -2593,10 +2782,66 @@
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
     document.getElementById(`tab-${tabId}`)?.classList.remove('hidden');
 
-    if (tabId === 'ai') renderAiOutputs();
+    if (tabId === 'profile') renderOrganizarPerfil();
+    else if (tabId === 'ai') renderAiOutputs();
     else if (tabId === 'campaigns') renderCampaigns();
     else if (tabId === 'tutorials') renderTutorials();
     refreshIcons();
+  }
+
+  function renderOrganizarPerfil() {
+    const b = state.brand;
+    const prev = document.getElementById('orgLogoPreview');
+    if (prev) {
+      prev.innerHTML = b.logoDataUrl
+        ? `<img src="${b.logoDataUrl}" class="h-full w-full object-cover" />`
+        : escapeHtml((b.name || 'NK').slice(0, 2).toUpperCase());
+    }
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setV('orgNameInput', b.name);
+    setV('orgHandleInput', b.handle);
+    setV('orgPhoneInput', b.phone);
+    setV('orgServiceInput', b.service);
+    setV('orgWebsiteInput', b.website);
+    setV('orgBioInput', b.bio);
+    const pal = Array.isArray(b.palette) && b.palette.length >= 4 ? b.palette : ['#18181B', '#F4F4F5', '#71717A', '#D4D4D8'];
+    for (let i = 0; i < 4; i++) {
+      const el = document.getElementById(`orgCol${i}`);
+      if (el && /^#[0-9a-f]{6}$/i.test(pal[i] || '')) el.value = pal[i];
+    }
+    updateOrgLivePreview();
+  }
+
+  function updateOrgLivePreview() {
+    const box = document.getElementById('orgLivePreview');
+    if (!box) return;
+    const name = document.getElementById('orgNameInput')?.value.trim() || state.brand.name || 'Sua Clínica';
+    const handle = document.getElementById('orgHandleInput')?.value.trim() || state.brand.handle || '@suaclinica';
+    const phone = document.getElementById('orgPhoneInput')?.value.trim() || state.brand.phone || '';
+    const service = document.getElementById('orgServiceInput')?.value.trim() || state.brand.service || '';
+    const website = document.getElementById('orgWebsiteInput')?.value.trim() || state.brand.website || '';
+    const bio = document.getElementById('orgBioInput')?.value || state.brand.bio || '';
+    const cols = [0, 1, 2, 3].map((i) => document.getElementById(`orgCol${i}`)?.value || '#18181B');
+    box.innerHTML = `
+      <div class="flex items-center gap-3">
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-white text-xs font-bold" style="border-color:${escapeHtml(cols[1])}">
+          ${state.brand.logoDataUrl ? `<img src="${state.brand.logoDataUrl}" class="h-full w-full object-cover" />` : escapeHtml(name.slice(0, 2).toUpperCase())}
+        </div>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-bold">${escapeHtml(name)}</p>
+          <p class="truncate text-xs text-zinc-500">${escapeHtml(handle)}</p>
+          ${service ? `<p class="truncate text-[11px] font-medium text-zinc-600 dark:text-zinc-300">${escapeHtml(service)}</p>` : ''}
+        </div>
+      </div>
+      ${bio ? `<p class="whitespace-pre-line text-xs text-zinc-700 dark:text-zinc-300">${escapeHtml(bio)}</p>` : ''}
+      <div class="space-y-0.5 text-[11px] text-zinc-500">
+        ${phone ? `<p>WhatsApp: ${escapeHtml(phone)}</p>` : ''}
+        ${website ? `<p class="truncate">Site: ${escapeHtml(website)}</p>` : ''}
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        ${cols.map((c) => `<span class="h-6 flex-1 rounded-md border border-zinc-200 dark:border-zinc-700" style="background:${escapeHtml(c)}" title="${escapeHtml(c)}"></span>`).join('')}
+      </div>
+    `;
   }
 
   // ---------- Event Wiring ----------
@@ -2821,11 +3066,15 @@
   document.getElementById('btnDeletePost')?.addEventListener('click', async () => {
     const post = getSelectedPost();
     if (!post || !window.confirm(`Excluir o post "${post.title}"?`)) return;
+    if (String(post.id).startsWith('lib_int_') && !state.deletedSeedIds.includes(post.id)) {
+      state.deletedSeedIds.push(post.id);
+    }
     state.posts = state.posts.filter((p) => p.id !== post.id);
     state.selectedPostId = state.posts[0]?.id || null;
     await saveLocalStudio();
     renderPostsList();
     renderPostEditor();
+    showToast('Post excluído definitivamente.');
   });
 
   document.getElementById('btnCopyCaptionAll')?.addEventListener('click', async () => {
@@ -3231,6 +3480,63 @@ Responda SOMENTE em JSON válido:
     }
   });
 
+  // Organizar Perfil events
+  ['orgNameInput', 'orgHandleInput', 'orgPhoneInput', 'orgServiceInput', 'orgWebsiteInput', 'orgBioInput', 'orgCol0', 'orgCol1', 'orgCol2', 'orgCol3'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', updateOrgLivePreview);
+  });
+  document.querySelectorAll('.org-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cols = String(btn.dataset.orgPreset || '').split(',');
+      cols.forEach((c, i) => {
+        const el = document.getElementById(`orgCol${i}`);
+        if (el && c) el.value = c.trim();
+      });
+      updateOrgLivePreview();
+    });
+  });
+  document.getElementById('orgLogoInput')?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const dataUrl = await fileToDataUrl(f);
+    state.brand.logoDataUrl = dataUrl;
+    state.brand.logoSource = 'estetica';
+    try { localStorage.setItem(CLINIC_LOGO_KEY, dataUrl); } catch {}
+    renderOrganizarPerfil();
+    renderPostEditor();
+    showToast('Logo atualizada aqui e no app Estética!');
+  });
+  document.getElementById('btnOrgSyncEsteticaLogo')?.addEventListener('click', () => {
+    try {
+      const shared = localStorage.getItem(CLINIC_LOGO_KEY);
+      if (shared) {
+        state.brand.logoDataUrl = shared;
+        state.brand.logoSource = 'estetica';
+        renderOrganizarPerfil();
+        renderPostEditor();
+        showToast('Logo sincronizada do app Estética!');
+      } else {
+        showToast('Nenhuma logo configurada ainda no app Estética.');
+      }
+    } catch {}
+  });
+  document.getElementById('btnSaveOrganizarPerfil')?.addEventListener('click', async () => {
+    state.brand.name = document.getElementById('orgNameInput')?.value.trim() || state.brand.name;
+    state.brand.handle = document.getElementById('orgHandleInput')?.value.trim() || state.brand.handle;
+    state.brand.phone = document.getElementById('orgPhoneInput')?.value.trim() || '';
+    state.brand.service = document.getElementById('orgServiceInput')?.value.trim() || '';
+    state.brand.website = document.getElementById('orgWebsiteInput')?.value.trim() || '';
+    state.brand.bio = document.getElementById('orgBioInput')?.value || '';
+    state.brand.palette = [0, 1, 2, 3].map((i) => document.getElementById(`orgCol${i}`)?.value || '#18181B');
+    try {
+      localStorage.setItem(CLINIC_BRAND_KEY, state.brand.name);
+      if (state.brand.logoDataUrl) localStorage.setItem(CLINIC_LOGO_KEY, state.brand.logoDataUrl);
+    } catch {}
+    await saveLocalStudio();
+    updateHeaderCredits();
+    renderPostEditor();
+    showToast('Perfil e logo salvos e sincronizados com o Estética!');
+  });
+
   // Brand Modal
   document.getElementById('btnBrandSettings')?.addEventListener('click', () => {
     document.getElementById('brandNameInput').value = state.brand.name || '';
@@ -3340,14 +3646,17 @@ Responda SOMENTE em JSON válido:
 
     const savedPacks = await idbGet('hashPacks', null);
     if (Array.isArray(savedPacks)) state.hashPacks = savedPacks;
+    const savedDeleted = await idbGet('deletedSeedIds', []);
+    if (Array.isArray(savedDeleted)) state.deletedSeedIds = savedDeleted;
     const savedCompleted = await idbGet('completedLessons', null);
     if (Array.isArray(savedCompleted)) state.completedLessons = savedCompleted;
 
-    // Non-destructive seed of the 15 Integrative Health library posts
+    // Non-destructive seed of library posts (respecting deleted IDs so deleted posts never return!)
     const existingIds = new Set(state.posts.map((p) => p.id));
+    const deletedSet = new Set(state.deletedSeedIds);
     let seededAny = false;
     INTEGRATIVE_LIBRARY_SEED.forEach((item) => {
-      if (!existingIds.has(item.id)) {
+      if (!existingIds.has(item.id) && !deletedSet.has(item.id)) {
         state.posts.push(makeNewPost({ ...item, status: 'pronto', network: 'Instagram' }));
         seededAny = true;
       }

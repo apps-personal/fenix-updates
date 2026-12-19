@@ -2026,13 +2026,127 @@ function buildPdfHeaderHtml(title, subtitle = '') {
   `;
 }
 
+function buildRelatorioPorClienteBlocks(k, sec, isPdf = false) {
+  const cliIds = new Set(k.cli.map(c => c.id));
+  const blocks = k.cli.map(c => {
+    const t = k.cliTotsMap[c.id] || cliTotals(c.id);
+    const pks = k.pks.filter(x => x.clientId === c.id);
+    const avs = k.avs.filter(x => x.clientId === c.id);
+    const pays = k.pays.filter(x => x.clientId === c.id);
+    const ags = k.ags.filter(x => x.clientId === c.id);
+    const cats = k.catVendas.filter(f => finCliLink(f, c.id));
+    const hasAny = pks.length || avs.length || pays.length || ags.length || cats.length;
+    if (!hasAny && k.cli.length > 1) return '';
+
+    const wrapCls = isPdf
+      ? 'pdf-avoid-break rounded-xl border border-zinc-300 bg-white p-4 space-y-3'
+      : 'rounded-2xl border border-zinc-200 bg-white/95 p-5 space-y-4 dark:border-zinc-800 dark:bg-zinc-900/95';
+    const subHdCls = isPdf
+      ? 'text-[10px] font-bold tracking-wide text-zinc-600 uppercase border-b border-zinc-200 pb-1'
+      : 'text-[11px] font-semibold tracking-wide text-zinc-500 uppercase border-b border-zinc-200 pb-1 dark:border-zinc-800';
+    const tblCls = isPdf ? 'w-full border-collapse text-left text-[11px]' : 'w-full text-left text-xs';
+
+    return `
+      <div class="${wrapCls}">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b ${isPdf ? 'border-zinc-300 pb-2' : 'border-zinc-200 pb-3 dark:border-zinc-800'}">
+          <div>
+            <h3 class="${isPdf ? 'text-sm font-bold text-zinc-900' : 'text-base font-semibold'}">${esc(c.nome || 'Cliente')}</h3>
+            ${c.tel ? `<p class="text-[11px] text-zinc-500">${esc(c.tel)}</p>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px]">
+            <span class="rounded-lg border ${isPdf ? 'border-zinc-300 bg-zinc-50 px-2 py-0.5' : 'border-zinc-200 bg-zinc-50 px-2.5 py-1 dark:border-zinc-700 dark:bg-zinc-950'}">Contratado: <strong class="font-mono">${fmtBRL(t.total)}</strong></span>
+            <span class="rounded-lg border ${isPdf ? 'border-emerald-300 bg-emerald-50 px-2 py-0.5 text-emerald-800' : 'border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300'}">Pago: <strong class="font-mono">${fmtBRL(t.paid)}</strong></span>
+            <span class="rounded-lg border ${isPdf ? 'border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-800' : 'border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300'}">Em aberto: <strong class="font-mono">${fmtBRL(t.saldo)}</strong></span>
+          </div>
+        </div>
+
+        ${sec.pacotes && pks.length ? `
+          <div class="space-y-1.5">
+            <h4 class="${subHdCls}">Pacotes (${pks.length})</h4>
+            <table class="${tblCls}">
+              <thead><tr class="text-zinc-500"><th class="py-1 pr-2">Pacote</th><th class="pr-2">Sessões</th><th class="pr-2 text-right">Valor</th><th class="text-right">Pago</th></tr></thead>
+              <tbody class="divide-y ${isPdf ? 'divide-zinc-200' : 'divide-zinc-100 dark:divide-zinc-800'}">
+                ${pks.map(p => {
+                  const ss = pkgSes(p.id);
+                  const pg = pkgPays(p.id).reduce((s, x) => s + (Number(x.valor) || 0), 0) + catVendasPkg(p.id);
+                  return `<tr><td class="py-1 pr-2">${esc(p.nome)}</td><td class="pr-2">${ss.filter(x => x.feita).length}/${p.sessoes || ss.length}</td><td class="pr-2 text-right font-mono">${fmtBRL(p.valor)}</td><td class="text-right font-mono">${fmtBRL(pg)}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${sec.avulsas && avs.length ? `
+          <div class="space-y-1.5">
+            <h4 class="${subHdCls}">Sessões avulsas (${avs.length})</h4>
+            <table class="${tblCls}">
+              <thead><tr class="text-zinc-500"><th class="py-1 pr-2">Data</th><th class="pr-2">Procedimento</th><th class="pr-2 text-right">Valor</th><th class="text-right">Saldo</th></tr></thead>
+              <tbody class="divide-y ${isPdf ? 'divide-zinc-200' : 'divide-zinc-100 dark:divide-zinc-800'}">
+                ${avs.map(av => {
+                  const at = avTotals(av);
+                  return `<tr><td class="py-1 pr-2">${fmtDate(av.data)}</td><td class="pr-2">${esc(av.obs || 'Sessão avulsa')}</td><td class="pr-2 text-right font-mono">${fmtBRL(at.total)}</td><td class="text-right font-mono">${fmtBRL(at.saldo)}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${sec.pagamentos && pays.length ? `
+          <div class="space-y-1.5">
+            <h4 class="${subHdCls}">Pagamentos (${pays.length})</h4>
+            <div class="divide-y ${isPdf ? 'divide-zinc-200 text-[11px]' : 'divide-zinc-100 text-xs dark:divide-zinc-800'}">
+              ${pays.map(p => `<div class="flex justify-between py-1"><span>${fmtDate(p.data)} · ${esc(p.metodo || 'Pagamento')}${p.obs ? ' — ' + esc(p.obs) : ''}</span><strong class="font-mono">${fmtBRL(p.valor)}</strong></div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${sec.catalogo && cats.length ? `
+          <div class="space-y-1.5">
+            <h4 class="${subHdCls}">Vendas do Catálogo (${cats.length})</h4>
+            <div class="divide-y ${isPdf ? 'divide-zinc-200 text-[11px]' : 'divide-zinc-100 text-xs dark:divide-zinc-800'}">
+              ${cats.map(f => `<div class="flex justify-between py-1"><span>${fmtDate(f.data)} · ${esc(f.desc || 'Item')}</span><strong class="font-mono">${fmtBRL(f.valor)}</strong></div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${sec.agenda && ags.length ? `
+          <div class="space-y-1.5">
+            <h4 class="${subHdCls}">Agenda (${ags.length})</h4>
+            <div class="divide-y ${isPdf ? 'divide-zinc-200 text-[11px]' : 'divide-zinc-100 text-xs dark:divide-zinc-800'}">
+              ${ags.map(a => `<div class="flex justify-between py-1"><span>${esc(a.proc || 'Atendimento')}</span><span class="font-mono">${fmtDate(a.data)} ${esc(a.hora || '')}</span></div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).filter(Boolean).join('');
+
+  // Balcão / vendas do catálogo sem cliente vinculada
+  const balcaoCats = !k.cid && sec.catalogo
+    ? k.catVendas.filter(f => !(f.link && f.link.clientId && cliIds.has(f.link.clientId)))
+    : [];
+  const balcaoHtml = balcaoCats.length ? `
+    <div class="${isPdf ? 'pdf-avoid-break rounded-xl border border-zinc-300 bg-white p-4 space-y-2' : 'rounded-2xl border border-zinc-200 bg-white/95 p-5 space-y-3 dark:border-zinc-800 dark:bg-zinc-900/95'}">
+      <div class="flex items-center justify-between border-b ${isPdf ? 'border-zinc-300 pb-2' : 'border-zinc-200 pb-2.5 dark:border-zinc-800'}">
+        <h3 class="${isPdf ? 'text-sm font-bold text-zinc-900' : 'text-base font-semibold'}">Balcão / Vendas sem cliente (${balcaoCats.length})</h3>
+        <strong class="font-mono text-xs">${fmtBRL(balcaoCats.reduce((s, f) => s + (Number(f.valor) || 0), 0))}</strong>
+      </div>
+      <div class="divide-y ${isPdf ? 'divide-zinc-200 text-[11px]' : 'divide-zinc-100 text-xs dark:divide-zinc-800'}">
+        ${balcaoCats.map(f => `<div class="flex justify-between py-1.5"><span>${fmtDate(f.data)} · ${esc(f.desc || 'Item do catálogo')}</span><strong class="font-mono">${fmtBRL(f.valor)}</strong></div>`).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  return blocks + balcaoHtml;
+}
+
 window.printRelatorioPdf = () => {
   const cid = state.relScope === 'cliente' && state.relClientId ? state.relClientId : null;
   const k = relCore(cid);
   const sec = state.relScope === 'pers' ? state.relSections : { totais: true, pacotes: true, avulsas: true, pagamentos: true, agenda: true, catalogo: true };
-  const escopoLabel = cid ? `Cliente: ${k.cliNome(cid)}` : 'Toda a clínica';
+  const escopoLabel = cid ? `Cliente: ${k.cliNome(cid)}` : 'Toda a clínica — separado por cliente';
   const html = `
-    <div class="mx-auto max-w-[186mm] space-y-5 bg-white text-zinc-900">
+    <div class="mx-auto max-w-[186mm] space-y-4 bg-white text-zinc-900">
       ${buildPdfHeaderHtml('Relatório da Clínica', escopoLabel)}
       ${sec.totais ? `
         <div class="pdf-avoid-break grid grid-cols-4 gap-3">
@@ -2042,68 +2156,7 @@ window.printRelatorioPdf = () => {
           <div class="rounded-xl border border-zinc-200 p-3"><p class="text-[10px] text-zinc-500 uppercase">Clientes / Avulsas</p><p class="mt-1 text-base font-bold">${k.cli.length} / ${k.avs.length}</p></div>
         </div>
       ` : ''}
-      ${sec.pacotes ? `
-        <div class="space-y-2">
-          <h3 class="text-xs font-bold tracking-wide text-zinc-700 uppercase">Pacotes (${k.pks.length})</h3>
-          <table class="w-full border-collapse text-left text-[11px]">
-            <thead><tr class="border-b border-zinc-300 text-zinc-600"><th class="py-1.5 pr-2">Cliente</th><th class="pr-2">Pacote</th><th class="pr-2">Sessões</th><th class="pr-2 text-right">Valor</th><th class="text-right">Pago</th></tr></thead>
-            <tbody class="divide-y divide-zinc-200">
-              ${k.pks.length ? k.pks.map(p => {
-                const ss = pkgSes(p.id);
-                const pg = pkgPays(p.id).reduce((s, x) => s + (Number(x.valor) || 0), 0) + catVendasPkg(p.id);
-                return `<tr><td class="py-1.5 pr-2">${esc(k.cliNome(p.clientId))}</td><td class="pr-2">${esc(p.nome)}</td><td class="pr-2">${ss.filter(x => x.feita).length}/${p.sessoes || ss.length}</td><td class="pr-2 text-right font-mono">${fmtBRL(p.valor)}</td><td class="text-right font-mono">${fmtBRL(pg)}</td></tr>`;
-              }).join('') : '<tr><td colspan="5" class="py-3 text-center text-zinc-500">Nenhum pacote neste escopo.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      ` : ''}
-      ${sec.avulsas ? `
-        <div class="space-y-2">
-          <h3 class="text-xs font-bold tracking-wide text-zinc-700 uppercase">Sessões avulsas (${k.avs.length})</h3>
-          <table class="w-full border-collapse text-left text-[11px]">
-            <thead><tr class="border-b border-zinc-300 text-zinc-600"><th class="py-1.5 pr-2">Data</th><th class="pr-2">Cliente</th><th class="pr-2">Procedimento</th><th class="pr-2 text-right">Valor</th><th class="pr-2 text-right">Pago</th><th class="text-right">Falta</th></tr></thead>
-            <tbody class="divide-y divide-zinc-200">
-              ${k.avs.length ? k.avs.map(av => {
-                const at = avTotals(av);
-                return `<tr><td class="py-1.5 pr-2">${fmtDate(av.data)}</td><td class="pr-2">${esc(k.cliNome(av.clientId))}</td><td class="pr-2">${esc(av.obs || 'Sessão avulsa')}</td><td class="pr-2 text-right font-mono">${fmtBRL(at.total)}</td><td class="pr-2 text-right font-mono">${fmtBRL(at.paid)}</td><td class="text-right font-mono">${fmtBRL(at.saldo)}</td></tr>`;
-              }).join('') : '<tr><td colspan="6" class="py-3 text-center text-zinc-500">Nenhuma sessão avulsa registrada.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      ` : ''}
-      ${sec.pagamentos ? `
-        <div class="space-y-2">
-          <h3 class="text-xs font-bold tracking-wide text-zinc-700 uppercase">Pagamentos (${k.pays.length})</h3>
-          <table class="w-full border-collapse text-left text-[11px]">
-            <thead><tr class="border-b border-zinc-300 text-zinc-600"><th class="py-1.5 pr-2">Data</th><th class="pr-2">Cliente</th><th class="pr-2">Método</th><th class="text-right">Valor</th></tr></thead>
-            <tbody class="divide-y divide-zinc-200">
-              ${k.pays.length ? k.pays.map(p => `<tr><td class="py-1.5 pr-2">${fmtDate(p.data)}</td><td class="pr-2">${esc(k.cliNome(p.clientId))}</td><td class="pr-2">${esc(p.metodo || 'Pagamento')}</td><td class="text-right font-mono">${fmtBRL(p.valor)}</td></tr>`).join('') : '<tr><td colspan="4" class="py-3 text-center text-zinc-500">Nenhum pagamento registrado.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      ` : ''}
-      ${sec.agenda ? `
-        <div class="space-y-2">
-          <h3 class="text-xs font-bold tracking-wide text-zinc-700 uppercase">Agenda (${k.ags.length})</h3>
-          <table class="w-full border-collapse text-left text-[11px]">
-            <thead><tr class="border-b border-zinc-300 text-zinc-600"><th class="py-1.5 pr-2">Data / Hora</th><th class="pr-2">Cliente</th><th>Procedimento</th></tr></thead>
-            <tbody class="divide-y divide-zinc-200">
-              ${k.ags.length ? k.ags.map(a => `<tr><td class="py-1.5 pr-2 font-mono">${fmtDate(a.data)} ${esc(a.hora || '')}</td><td class="pr-2">${esc(a.cliente || 'Cliente')}</td><td>${esc(a.proc || '')}</td></tr>`).join('') : '<tr><td colspan="3" class="py-3 text-center text-zinc-500">Nenhum agendamento.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      ` : ''}
-      ${sec.catalogo ? `
-        <div class="space-y-2">
-          <h3 class="text-xs font-bold tracking-wide text-zinc-700 uppercase">Vendas do Catálogo (${k.catVendas.length})</h3>
-          <table class="w-full border-collapse text-left text-[11px]">
-            <thead><tr class="border-b border-zinc-300 text-zinc-600"><th class="py-1.5 pr-2">Data</th><th class="pr-2">Descrição</th><th class="text-right">Valor</th></tr></thead>
-            <tbody class="divide-y divide-zinc-200">
-              ${k.catVendas.length ? k.catVendas.map(f => `<tr><td class="py-1.5 pr-2">${fmtDate(f.data)}</td><td class="pr-2">${esc(f.desc || 'Item')}</td><td class="text-right font-mono">${fmtBRL(f.valor)}</td></tr>`).join('') : '<tr><td colspan="3" class="py-3 text-center text-zinc-500">Nenhuma venda do catálogo.</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      ` : ''}
+      ${buildRelatorioPorClienteBlocks(k, sec, true) || '<p class="py-6 text-center text-xs text-zinc-500">Nenhum movimento neste escopo.</p>'}
     </div>
   `;
   printCleanDocumentHtml(html, 'print-report');
@@ -2227,71 +2280,9 @@ function renderRelatorios() {
         </div>
       ` : ''}
 
-      ${sec.pacotes ? `
-        <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
-          <h3 class="text-sm font-semibold">Pacotes (${k.pks.length})</h3>
-          <div class="mt-3 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
-                <tr><th class="py-2">Cliente</th><th>Pacote</th><th>Sessões</th><th class="text-right">Valor</th><th class="text-right">Pago</th></tr>
-              </thead>
-              <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
-                ${k.pks.length ? k.pks.map(p => {
-                  const ss = pkgSes(p.id);
-                  const pg = pkgPays(p.id).reduce((s, x) => s + (Number(x.valor) || 0), 0) + catVendasPkg(p.id);
-                  return `<tr><td class="py-2">${esc(k.cliNome(p.clientId))}</td><td>${esc(p.nome)}</td><td>${ss.filter(x => x.feita).length}/${p.sessoes || ss.length}</td><td class="text-right font-mono">${fmtBRL(p.valor)}</td><td class="text-right font-mono text-emerald-500">${fmtBRL(pg)}</td></tr>`;
-                }).join('') : '<tr><td colspan="5" class="py-5 text-center text-zinc-500">Nenhum pacote neste escopo.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ` : ''}
-
-      ${sec.avulsas ? `
-        <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
-          <h3 class="text-sm font-semibold">Sessões avulsas (${k.avs.length})</h3>
-          <div class="mt-3 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
-                <tr><th class="py-2">Data</th><th>Cliente</th><th>Procedimento</th><th class="text-right">Valor</th><th class="text-right">Pago</th><th class="text-right">Falta</th></tr>
-              </thead>
-              <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
-                ${k.avs.length ? k.avs.map(av => {
-                  const at = avTotals(av);
-                  return `<tr><td class="py-2">${fmtDate(av.data)}</td><td>${esc(k.cliNome(av.clientId))}</td><td>${esc(av.obs || 'Sessão avulsa')}</td><td class="text-right font-mono">${fmtBRL(at.total)}</td><td class="text-right font-mono text-emerald-500">${fmtBRL(at.paid)}</td><td class="text-right font-mono text-amber-500">${fmtBRL(at.saldo)}</td></tr>`;
-                }).join('') : '<tr><td colspan="6" class="py-5 text-center text-zinc-500">Nenhuma sessão avulsa registrada.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ` : ''}
-
-      ${sec.pagamentos ? `
-        <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
-          <h3 class="text-sm font-semibold">Pagamentos (${k.pays.length})</h3>
-          <div class="mt-3 divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
-            ${k.pays.length ? k.pays.slice(0, 40).map(p => `<div class="flex justify-between py-2"><span>${esc(k.cliNome(p.clientId))} · ${esc(p.metodo || 'Pagamento')} (${fmtDate(p.data)})</span><strong class="font-mono text-emerald-500">${fmtBRL(p.valor)}</strong></div>`).join('') : '<p class="py-4 text-center text-zinc-500">Nenhum pagamento registrado.</p>'}
-          </div>
-        </div>
-      ` : ''}
-
-      ${sec.agenda ? `
-        <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
-          <h3 class="text-sm font-semibold">Agenda (${k.ags.length})</h3>
-          <div class="mt-3 divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
-            ${k.ags.length ? k.ags.slice(0, 40).map(a => `<div class="flex justify-between py-2"><span>${esc(a.cliente || 'Cliente')} · ${esc(a.proc || '')}</span><span class="font-mono">${fmtDate(a.data)} ${esc(a.hora || '')}</span></div>`).join('') : '<p class="py-4 text-center text-zinc-500">Nenhum agendamento.</p>'}
-          </div>
-        </div>
-      ` : ''}
-
-      ${sec.catalogo ? `
-        <div class="rounded-2xl border border-zinc-200 bg-white/90 p-5 dark:border-zinc-800 dark:bg-zinc-900/90">
-          <h3 class="text-sm font-semibold">Vendas do Catálogo (${k.catVendas.length})</h3>
-          <div class="mt-3 divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
-            ${k.catVendas.length ? k.catVendas.slice(0, 40).map(f => `<div class="flex justify-between py-2"><span>${esc(f.desc || 'Item')} (${fmtDate(f.data)})</span><strong class="font-mono">${fmtBRL(f.valor)}</strong></div>`).join('') : '<p class="py-4 text-center text-zinc-500">Nenhuma venda do catálogo.</p>'}
-          </div>
-        </div>
-      ` : ''}
+      <div class="space-y-4">
+        ${buildRelatorioPorClienteBlocks(k, sec, false) || emptyState('file-text', 'Sem dados neste escopo', 'Cadastre pacotes, avulsas, pagamentos ou vendas para visualizar aqui.')}
+      </div>
     </div>
   `;
 }
@@ -2905,7 +2896,7 @@ function renderConfig() {
           <div class="mt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
             <p>Registros: <strong>${getCli().length}</strong> clientes · <strong>${getPkg().length}</strong> pacotes · <strong>${getAg().length}</strong> agendamentos</p>
             <p>Armazenamento de anexos: <strong>${mbStr}</strong> (${getArq().length} arquivos)</p>
-            <p class="pt-1 text-[11px] text-zinc-500">Fênix Estética v0.0.9 Beta — Dados salvos localmente e sincronizáveis com a Nuvem Fênix.</p>
+            <p class="pt-1 text-[11px] text-zinc-500">Estética v0.1.0 Beta · Noko Tech — Dados salvos localmente e sincronizáveis com a nuvem.</p>
           </div>
         </div>
       </div>
@@ -4769,44 +4760,87 @@ window.clearMapaItems = function clearMapaItems() {
   updateMapaLiveCounters();
 };
 
+const MAPA_PALETTE_KEY = 'fenix_mapa_palette_v1';
+function getMapaSavedPalette() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MAPA_PALETTE_KEY) || 'null');
+    if (Array.isArray(raw) && raw.length) return raw;
+  } catch {}
+  return ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'];
+}
+function saveMapaPaletteColor(hex) {
+  const clean = String(hex || '').trim().toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(clean)) return;
+  const list = getMapaSavedPalette();
+  if (!list.includes(clean)) {
+    list.unshift(clean);
+    try { localStorage.setItem(MAPA_PALETTE_KEY, JSON.stringify(list.slice(0, 10))); } catch {}
+  }
+}
+window.setMapaPointColor = function setMapaPointColor(itemIdx, hex) {
+  const draft = ensureToxDraft();
+  const item = draft.items && draft.items[itemIdx];
+  if (!item) return;
+  item.colorHex = hex;
+  saveMapaPaletteColor(hex);
+  renderMapaCanvasNow();
+  renderMapaAnnotationsPanel();
+};
+
 function renderMapaAnnotationsPanel() {
   const panel = $('mapaAnnotationsPanel');
   if (!panel) return;
   const draft = ensureToxDraft();
   const { bluePoints, redPoints } = getNumberedPointsMeta(draft.items);
+  const savedPal = getMapaSavedPalette();
   const totalMl = bluePoints.reduce((s, p) => {
     const num = Number(String(p.item.ml || '').replace(',', '.'));
     return s + (Number.isFinite(num) && num > 0 ? num : 0);
   }, 0);
 
+  const renderPtCard = (p, fallbackHex, isBlue) => {
+    const ptHex = p.item.colorHex || fallbackHex;
+    return `
+      <div class="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5">
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white" style="background:${esc(ptHex)}">${p.num}</span>
+          <input type="text" value="${esc(p.item.proc || '')}" oninput="updateMapaPointField(${p.idx}, 'proc', this.value)"
+            placeholder="Procedimento (ex.: Toxina, Preenc.)"
+            class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs text-zinc-900 focus:border-zinc-500 focus:outline-none" />
+          <input type="color" value="${esc(ptHex)}" onchange="setMapaPointColor(${p.idx}, this.value)" title="Alterar cor do ponto"
+            class="h-7 w-7 shrink-0 cursor-pointer rounded border border-zinc-300 bg-white p-0.5" />
+          <button type="button" onclick="removeMapaPointByIndex(${p.idx})" title="Remover ponto"
+            class="rounded-md p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+        </div>
+        <div class="flex items-center gap-2 pl-8">
+          ${isBlue
+            ? `<input type="text" value="${esc(p.item.ml || '')}" oninput="updateMapaPointField(${p.idx}, 'ml', this.value)" placeholder="mL (opcional)" class="h-7 w-28 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] text-zinc-900" />`
+            : ''}
+          <input type="text" value="${esc(p.item.note || '')}" oninput="updateMapaPointField(${p.idx}, 'note', this.value)" placeholder="Anotação..." class="h-7 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] text-zinc-900" />
+        </div>
+        <div class="flex flex-wrap items-center gap-1 pl-8">
+          ${savedPal.slice(0, 8).map(hx => `<button type="button" onclick="setMapaPointColor(${p.idx}, '${hx}')" title="Usar cor ${hx}" class="h-4 w-4 rounded-full border ${ptHex.toLowerCase() === hx.toLowerCase() ? 'border-zinc-900 scale-110' : 'border-white'}" style="background:${hx}"></button>`).join('')}
+        </div>
+      </div>
+    `;
+  };
+
   panel.innerHTML = `
     <div class="space-y-4">
       <div class="flex items-center justify-between border-b border-zinc-200 pb-2.5">
         <div>
-          <h3 class="text-xs font-bold tracking-wide text-zinc-900 uppercase">Bloco de Pontos & Anotações</h3>
-          <p class="text-[11px] text-zinc-500">Salvo junto à imagem no PNG e no PDF</p>
+          <h3 class="text-xs font-bold tracking-wide text-zinc-900 uppercase">Bloco de Pontos, Procedimentos & Cores</h3>
+          <p class="text-[11px] text-zinc-500">Salvo junto à imagem no PNG e no PDF (paleta de cores salva)</p>
         </div>
         <span id="mapaBlueTotalMl" class="font-mono text-[11px] font-semibold text-blue-600">${totalMl > 0 ? `Total: ${totalMl.toFixed(2).replace(/\.?0+$/, '')} mL` : ''}</span>
       </div>
 
       <!-- Pontos Azuis -->
       <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 uppercase">
-            <span class="h-2.5 w-2.5 rounded-full bg-blue-600"></span> Aplicação (${bluePoints.length})
-          </span>
-        </div>
-        ${bluePoints.length ? bluePoints.map(p => `
-          <div class="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/50 p-2">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">${p.num}</span>
-            <span class="shrink-0 text-[11px] font-medium text-zinc-700">Ponto ${p.num}</span>
-            <input type="text" value="${esc(p.item.ml || '')}" oninput="updateMapaPointField(${p.idx}, 'ml', this.value)"
-              placeholder="mL (opcional)"
-              class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs text-zinc-900 focus:border-blue-500 focus:outline-none" />
-            <button type="button" onclick="removeMapaPointByIndex(${p.idx})" title="Remover ponto"
-              class="rounded-md p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
-          </div>
-        `).join('') : '<p class="rounded-lg border border-dashed border-zinc-200 px-3 py-2 text-[11px] text-zinc-400">Clique no rosto com a cor Azul para adicionar pontos numerados (1, 2, 3...).</p>'}
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 uppercase">
+          <span class="h-2.5 w-2.5 rounded-full bg-blue-600"></span> Aplicação (${bluePoints.length})
+        </span>
+        ${bluePoints.length ? bluePoints.map(p => renderPtCard(p, '#2563eb', true)).join('') : '<p class="rounded-lg border border-dashed border-zinc-200 px-3 py-2 text-[11px] text-zinc-400">Clique no rosto com a cor Azul para adicionar pontos numerados (1, 2, 3...).</p>'}
       </div>
 
       <!-- Pontos Vermelhos -->
@@ -4814,16 +4848,7 @@ function renderMapaAnnotationsPanel() {
         <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-700 uppercase">
           <span class="h-2.5 w-2.5 rounded-full bg-red-600"></span> Onde Consertar (${redPoints.length})
         </span>
-        ${redPoints.length ? redPoints.map(p => `
-          <div class="flex items-center gap-2 rounded-xl border border-red-100 bg-red-50/50 p-2">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-[11px] font-bold text-white">${p.num}</span>
-            <input type="text" value="${esc(p.item.note || '')}" oninput="updateMapaPointField(${p.idx}, 'note', this.value)"
-              placeholder="Anotação do ponto ${p.num}..."
-              class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs text-zinc-900 focus:border-red-500 focus:outline-none" />
-            <button type="button" onclick="removeMapaPointByIndex(${p.idx})" title="Remover ponto"
-              class="rounded-md p-1 text-zinc-400 hover:bg-red-100 hover:text-red-600"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
-          </div>
-        `).join('') : '<p class="rounded-lg border border-dashed border-zinc-200 px-3 py-2 text-[11px] text-zinc-400">Clique no rosto com a cor Vermelha para numerar correções e escrever anotações.</p>'}
+        ${redPoints.length ? redPoints.map(p => renderPtCard(p, '#dc2626', false)).join('') : '<p class="rounded-lg border border-dashed border-zinc-200 px-3 py-2 text-[11px] text-zinc-400">Clique no rosto com a cor Vermelha para numerar correções e escrever anotações.</p>'}
       </div>
     </div>
   `;
@@ -4868,7 +4893,7 @@ function drawMapaItems(ctx, items, w, h, scaleFactor) {
       const py = item.y * h;
       const r = Math.max(9.5, sDef.pointRadius * sf);
 
-      ctx.fillStyle = cDef.hex;
+      ctx.fillStyle = item.colorHex || cDef.hex;
       ctx.beginPath();
       ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fill();
@@ -5038,7 +5063,8 @@ function buildMapaCompositeDataUrl(draft, cb) {
     } else {
       for (const p of bluePoints) {
         if (ry > 760) break;
-        ctx.fillStyle = '#2563eb';
+        const ptHex = p.item.colorHex || '#2563eb';
+        ctx.fillStyle = ptHex;
         ctx.beginPath();
         ctx.arc(rx + 14, ry - 5, 13, 0, Math.PI * 2);
         ctx.fill();
@@ -5049,12 +5075,19 @@ function buildMapaCompositeDataUrl(draft, cb) {
         ctx.textAlign = 'left';
 
         const mlVal = String(p.item.ml || '').trim();
+        const procVal = String(p.item.proc || '').trim();
+        const noteVal = String(p.item.note || '').trim();
+        const parts = [
+          procVal || `Ponto ${p.num}`,
+          mlVal ? `${mlVal}${/ml/i.test(mlVal) ? '' : ' mL'}` : '',
+          noteVal,
+        ].filter(Boolean).join(' — ');
         ctx.fillStyle = '#18181b';
-        ctx.font = '600 18px Inter, system-ui, sans-serif';
-        ctx.fillText(`Ponto ${p.num}${mlVal ? `  —  ${mlVal}${/ml/i.test(mlVal) ? '' : ' mL'}` : ''}`, rx + 38, ry);
-        ry += 34;
+        ctx.font = '600 17px Inter, system-ui, sans-serif';
+        ry = wrapCanvasText(ctx, parts, rx + 38, ry, rw - 38, 22, 760);
+        ry += 8;
       }
-      ry += 12;
+      ry += 10;
     }
 
     // Red Points Section
@@ -5071,7 +5104,8 @@ function buildMapaCompositeDataUrl(draft, cb) {
     } else {
       for (const p of redPoints) {
         if (ry > 1060) break;
-        ctx.fillStyle = '#dc2626';
+        const ptHex = p.item.colorHex || '#dc2626';
+        ctx.fillStyle = ptHex;
         ctx.beginPath();
         ctx.arc(rx + 14, ry - 5, 13, 0, Math.PI * 2);
         ctx.fill();
@@ -5081,7 +5115,9 @@ function buildMapaCompositeDataUrl(draft, cb) {
         ctx.fillText(String(p.num), rx + 14, ry);
         ctx.textAlign = 'left';
 
-        const txt = String(p.item.note || '').trim() || `Ajuste #${p.num}`;
+        const procVal = String(p.item.proc || '').trim();
+        const noteVal = String(p.item.note || '').trim();
+        const txt = [procVal, noteVal].filter(Boolean).join(' — ') || `Ajuste #${p.num}`;
         ctx.fillStyle = '#27272a';
         ctx.font = '500 17px Inter, system-ui, sans-serif';
         ry = wrapCanvasText(ctx, txt, rx + 38, ry, rw - 38, 23, 1080);
