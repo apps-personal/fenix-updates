@@ -1,14 +1,13 @@
 {
-  "centralVersion": "0.2.0",
-  "buildNumber": 25,
+  "centralVersion": "0.2.1",
+  "buildNumber": 26,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-19",
-  "title": "Atualização v0.2.0 Beta — Noko Tech",
+  "title": "Atualização v0.2.1 Beta",
   "notes": [
-    "Nova identidade Noko Tech: logo NOKO e mascote transparentes em 4 cores, ícone do app (cabeça do coelho), nomes limpos sem prefixo, pasta em preto e branco e 3 paletas de tema (Preto & Branco, Vermelho e Verde — claro e escuro).",
-    "Estética v0.1.0: Relatórios separados por cliente (blocos abertos na tela e no PDF A4) e Mapa de Aplicação com procedimento e cor editável por ponto (paleta salva).",
-    "Biblioteca Estética v0.0.3: exclusão definitiva de posts corrigida, 21 posts prontos e nova aba Organizar Perfil com paletas editáveis e logo sincronizada ao Estética.",
-    "Novos apps separados: Biblioteca (áudios, imagens, vídeos e posts para edição, substituindo o Vídeo Player) e Gestão (universal para qualquer trabalho: clientes, serviços feitos com fotos e preço, arquivos e financeiro)."
+    "Atualização v0.2.1 Beta (build 26): corrige a detecção de atualização automática dentro do app para builds v0.2.0 ou anteriores.",
+    "Passaportes: quem usar/ativar um passaporte agora sempre aparece na lista de Clientes registradas (removida exclusão silenciosa do orderBy no Firestore).",
+    "Passaportes & Clientes: adicionada exclusão direta de clientes registradas (`deleteLicense`) e garantida a exclusão de passaportes."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -22,11 +21,11 @@
     },
     {
       "path": "version.json",
-      "size": 19872
+      "size": 20112
     },
     {
-      "path": "assets/index-BhOGuLfG.js",
-      "size": 1164134
+      "path": "assets/index-B9WR4aQo.js",
+      "size": 1165362
     },
     {
       "path": "assets/index-BNHX86aO.css",
