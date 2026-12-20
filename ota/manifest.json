@@ -1,13 +1,12 @@
 {
-  "centralVersion": "0.2.7",
-  "buildNumber": 32,
+  "centralVersion": "0.2.8",
+  "buildNumber": 33,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
-  "title": "Atualização v0.2.7 Beta — Sync Anamnese & Noko Designer v0.0.2",
+  "title": "Atualização v0.2.8 Beta — Designer v0.0.3 & Novo Ícone",
   "notes": [
-    "Estética v0.1.6: respostas online da Anamnese atualizam automaticamente (e botão Atualizar) + filtro por ficha + correção definitiva de itens apagados que voltavam.",
-    "Noko Designer v0.0.2: salvamento automático + lista no início, apagar arquivos enviados, paleta de cores personalizada, Vídeo Vertical (9:16), Vídeo Horizontal (16:9), Editar imagem, 5 filtros e 5 novas fontes.",
-    "Histórico de versões dos apps nos 3 pontinhos da Central 100% atualizado e sincronizado."
+    "Designer v0.0.3: renomeado para Designer com novo ícone personalizado (claro e escuro).",
+    "Designer v0.0.3: corrigida a proporção de todos os formatos (sem esticar 1:1, 9:16 ou 16:9), envio prévio obrigatório para Editar imagem / Vídeos, e exportação PNG fiel ao que aparece na tela."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -21,15 +20,15 @@
     },
     {
       "path": "version.json",
-      "size": 26111
+      "size": 26540
     },
     {
-      "path": "assets/index-BNY8TjBi.css",
-      "size": 160935
+      "path": "assets/index-B-Gj-EX5.js",
+      "size": 1159377
     },
     {
-      "path": "assets/index-hdH0xZ_e.js",
-      "size": 1158741
+      "path": "assets/index-DL0rnK-E.css",
+      "size": 160888
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -77,7 +76,7 @@
     },
     {
       "path": "apps/noko-designer/index.html",
-      "size": 32456
+      "size": 37586
     },
     {
       "path": "apps/noko-biblioteca/index.html",
@@ -102,6 +101,14 @@
     {
       "path": "assets/noko/icon-chat-light.png",
       "size": 18096
+    },
+    {
+      "path": "assets/noko/icon-designer-dark.png",
+      "size": 23453
+    },
+    {
+      "path": "assets/noko/icon-designer-light.png",
+      "size": 25695
     },
     {
       "path": "assets/noko/icon-estetica-dark.png",
