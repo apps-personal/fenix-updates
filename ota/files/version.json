@@ -9,7 +9,7 @@
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
     "Noko Bot v0.0.2: visual fiel com mascote Noko, remoção do nome Felix, criação de novas conversas e renomeação com ícone de lápis.",
-    "Estética v0.1.8: Anamnese online corrigida (sincronização real via Firebase entre abas/dispositivos sem erro 401) e detecção facial real (468 pontos) no Contorno e Anatomia do Mapa de Aplicação."
+    "Estética v0.1.8: Anamnese online corrigida (sincronização real na nuvem entre abas/dispositivos sem erro 401, com suporte a edição) e detecção facial real (468 pontos) no Contorno e Anatomia do Mapa de Aplicação."
   ],
   "centralVersions": [
     {
@@ -18,7 +18,7 @@
       "title": "Atualização v0.2.10 Beta — Noko Bot, Contorno Real & Anamnese Online",
       "notes": [
         "Noko Bot v0.0.2: layout limpo igual ao mascote Noko com estrelinha, removido Felix e aviso de mouse, criação de conversas inline e lápis para renomear.",
-        "Estética v0.1.8: corrigido envio/recebimento de Anamnese por link no navegador via Firebase Firestore entre abas e aparelhos diferentes.",
+        "Estética v0.1.8: corrigido envio/recebimento de Anamnese por link no navegador entre abas e aparelhos diferentes (envio + edição sem duplicação).",
         "Estética v0.1.8: Mapa de Aplicação com detecção facial real (468 pontos) marcando exatamente rosto, olhos, sobrancelhas, nariz, boca e pescoço."
       ]
     },

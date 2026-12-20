@@ -8,22 +8,15 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }</style>
 </head>
 <body class="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 antialiased">
   <main id="root" class="mx-auto max-w-2xl"></main>
   <script>
-    const FB_CONFIG = {
-      apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
-      authDomain: 'fenix-tech.firebaseapp.com',
-      projectId: 'fenix-tech',
-      storageBucket: 'fenix-tech.firebasestorage.app',
-      messagingSenderId: '18388019659',
-      appId: '1:18388019659:web:80bbeec114ff0dab696e4e',
-    };
+    const NUVEM_URL = 'https://fenix-api.geniterapeuta12.workers.dev';
+    const NUVEM_KEY = 'fenix-publica-2026';
+    const RELAY_EMAIL = 'noko_anam_relay_2026@fenix.local';
+    const RELAY_PASS = 'NokoRelay2026!Secure';
 
     const params = new URLSearchParams(window.location.search);
     const clinicId = params.get('c') || '';
@@ -33,12 +26,11 @@
     const rawTok = params.get('tok') || '';
     const safeTok = (rawTok || `${clinicId}_${formId}_${clientId || 'anon'}`)
       .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .slice(0, 90);
-    const safeClinicKey = (clinicId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 70);
-    const docId = 'anam_' + safeTok;
-    const inboxDocId = 'anam_idx_' + safeClinicKey;
+      .slice(0, 80);
+    const rowId = 'anam_' + safeTok;
     const storeKey = 'noko_anam_sub_' + safeTok;
 
+    let relayAuth = null; // { token, uid }
     let formDef = null;
     let existingResp = null;
     let editMode = false;
@@ -47,11 +39,9 @@
     let lastSyncError = '';
     let currentAnswers = {};
     let sigPads = {};
-    let fbDb = null;
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
     function todayISO() { return new Date().toISOString().slice(0, 10); }
-    function uid() { return 'resp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
 
     function decodeHashPayload() {
       try {
@@ -66,97 +56,95 @@
       }
     }
 
-    async function ensureFbDb() {
-      if (!window.firebase) return null;
-      if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
-      if (!firebase.auth().currentUser) {
-        await firebase.auth().signInAnonymously();
+    async function ensureRelayAuth() {
+      if (relayAuth && relayAuth.token && relayAuth.uid) return relayAuth;
+      const res = await fetch(`${NUVEM_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: NUVEM_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: RELAY_EMAIL, password: RELAY_PASS }),
+      });
+      if (!res.ok) throw new Error('Falha ao autenticar envio (' + res.status + ')');
+      const data = await res.json();
+      if (!data.access_token || !data.user || !data.user.id) {
+        throw new Error('Sessão de envio inválida.');
       }
-      fbDb = firebase.firestore();
-      return fbDb;
-    }
-
-    // Compress signature dataURL so Firestore document stays well under 1MB
-    function compactRespostas(resps) {
-      return (resps || []).map(r => ({
-        pergunta: String(r.pergunta || '').slice(0, 300),
-        resposta: String(r.resposta || '').slice(0, 180000),
-      }));
+      relayAuth = { token: data.access_token, uid: data.user.id };
+      return relayAuth;
     }
 
     async function cloudSaveResp(rec) {
-      const db = await ensureFbDb();
-      if (!db) throw new Error('Serviço de sincronização indisponível.');
-
-      const payload = {
-        clientId: String(clientId || rec.clientId || safeTok).slice(0, 100),
-        nome: String(clientName || rec.pessoa || 'Cliente').slice(0, 160),
-        acesso: true,
-        clinicId: String(clinicId || '').slice(0, 120),
-        formId: String(formId || '').slice(0, 120),
-        titulo: String(formDef && formDef.titulo ? formDef.titulo : 'Anamnese').slice(0, 160),
-        respId: String(rec.id).slice(0, 100),
-        data: String(rec.data || todayISO()).slice(0, 32),
-        respostasJson: JSON.stringify(compactRespostas(rec.respostas)),
-        updatedAt: Date.now(),
+      const auth = await ensureRelayAuth();
+      const headers = {
+        apikey: NUVEM_KEY,
+        Authorization: 'Bearer ' + auth.token,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
       };
-      // Save exact response document (<= 10 keys, satisfies portalClients rules)
-      await db.collection('portalClients').doc(docId).set(payload, { merge: true });
-
-      // Register this token inside the clinic's inbox doc so ANY clinic device discovers it
-      if (clinicId) {
-        try {
-          const idxRef = db.collection('portalClients').doc(inboxDocId);
-          const snap = await idxRef.get();
-          let list = [];
-          if (snap.exists) {
-            const d = snap.data() || {};
-            try { list = JSON.parse(d.tokensJson || '[]'); } catch { list = []; }
-            if (!Array.isArray(list)) list = [];
-          }
-          const filtered = list.filter(x => x && x.tok !== safeTok);
-          filtered.unshift({
-            tok: safeTok,
-            respId: rec.id,
+      const body = {
+        id: rowId,
+        clinic_id: auth.uid,
+        formulario_id: `${clinicId}::${formId}`,
+        pessoa: clientName || rec.pessoa || 'Cliente',
+        respostas: [
+          {
+            __meta: true,
+            targetClinicId: clinicId || '',
             formId: formId || '',
-            clientId: clientId || '',
-            nome: payload.nome,
-            updatedAt: payload.updatedAt,
-          });
-          await idxRef.set({
-            clientId: safeClinicKey,
-            nome: 'Anamnese Inbox',
-            acesso: true,
-            clinicId: String(clinicId).slice(0, 120),
-            tokensJson: JSON.stringify(filtered.slice(0, 120)),
-            updatedAt: payload.updatedAt,
-          }, { merge: true });
-        } catch (idxErr) {
-          console.warn('Inbox index update warn:', idxErr?.message || idxErr);
-        }
+            clientId: clientId || null,
+            titulo: (formDef && formDef.titulo) || 'Anamnese',
+            tok: safeTok,
+          },
+          ...(rec.respostas || []),
+        ],
+        criado_em: rec.data || todayISO(),
+        ts: Date.now(),
+      };
+
+      // Try PATCH first (updates existing answer when editing)
+      let res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(rowId)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const arr = await res.json().catch(() => []);
+        if (Array.isArray(arr) && arr.length > 0) return true;
+      }
+
+      // First submit -> POST
+      res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`Erro ao enviar (${res.status}): ${txt.slice(0, 120)}`);
       }
       return true;
     }
 
     async function cloudLoadExisting() {
       try {
-        if (!window.firebase) return null;
-        if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
-        const db = firebase.firestore();
-        const snap = await db.collection('portalClients').doc(docId).get();
-        if (!snap.exists) return null;
-        const d = snap.data() || {};
-        const arr = JSON.parse(d.respostasJson || '[]');
-        if (!Array.isArray(arr)) return null;
+        const auth = await ensureRelayAuth();
+        const res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(rowId)}`, {
+          headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + auth.token },
+        });
+        if (!res.ok) return null;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !rows.length) return null;
+        const row = rows[0];
+        const arr = Array.isArray(row.respostas) ? row.respostas : (typeof row.respostas === 'string' ? JSON.parse(row.respostas || '[]') : []);
+        const meta = arr.find(x => x && x.__meta === true) || {};
         return {
-          id: d.respId || uid(),
-          formId: d.formId || formId,
-          clientId: d.clientId || clientId || null,
-          pessoa: d.nome || clientName || 'Cliente',
-          titulo: d.titulo || (formDef && formDef.titulo) || 'Anamnese',
-          data: d.data || todayISO(),
-          respostas: arr,
-          updatedAt: d.updatedAt || Date.now(),
+          id: row.id,
+          formId: meta.formId || formId,
+          clientId: meta.clientId || clientId || null,
+          pessoa: row.pessoa || clientName || 'Cliente',
+          titulo: meta.titulo || (formDef && formDef.titulo) || 'Anamnese',
+          data: row.criado_em || todayISO(),
+          respostas: arr.filter(x => !(x && x.__meta === true)),
+          updatedAt: Number(row.ts) || Date.now(),
         };
       } catch {
         return null;
@@ -350,7 +338,7 @@
       const qs = (formDef.perguntas || []).map(normQ);
       const respostas = qs.map((q, i) => ({ pergunta: q.texto, resposta: String(currentAnswers[i] || '') }));
       const rec = {
-        id: existingResp ? existingResp.id : uid(),
+        id: rowId,
         formId,
         clientId: clientId || null,
         pessoa: clientName || 'Cliente',

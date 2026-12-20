@@ -808,74 +808,77 @@ async function syncAll() {
   }
 }
 
+let _anamRelayAuth = null;
+async function ensureAnamRelayAuth() {
+  if (_anamRelayAuth && _anamRelayAuth.token && _anamRelayAuth.uid) return _anamRelayAuth;
+  const res = await fetch(`${NUVEM_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: NUVEM_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'noko_anam_relay_2026@fenix.local', password: 'NokoRelay2026!Secure' }),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  if (!data || !data.access_token || !data.user || !data.user.id) return null;
+  _anamRelayAuth = { token: data.access_token, uid: data.user.id };
+  return _anamRelayAuth;
+}
+
 window.refreshOnlineResps = async function refreshOnlineResps(silent = false) {
   if (!CLINIC_ID) return;
   let changed = false;
   let addedCount = 0;
 
-  // 1) Pull responses submitted via public browser links (Firebase Firestore portalClients)
+  // 1) Pull responses submitted via public browser links from the dedicated Relay queue on fenix-api
   try {
-    const db = await ensureFbPortalDb();
-    if (db) {
-      const safeClinicKey = String(CLINIC_ID || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 70);
-      const tokenSet = new Set();
-
-      // Local tokens generated on this device
-      try {
-        const localLinks = JSON.parse(localStorage.getItem('fenix_anam_links_v1') || '[]');
-        if (Array.isArray(localLinks)) localLinks.forEach(x => { if (x && x.tok) tokenSet.add(String(x.tok)); });
-      } catch {}
-
-      // Cloud inbox doc updated by clients from ANY browser/device
-      try {
-        const idxSnap = await db.collection('portalClients').doc('anam_idx_' + safeClinicKey).get();
-        if (idxSnap.exists) {
-          const d = idxSnap.data() || {};
-          const list = JSON.parse(d.tokensJson || '[]');
-          if (Array.isArray(list)) list.forEach(x => { if (x && x.tok) tokenSet.add(String(x.tok)); });
-        }
-      } catch {}
-
-      const deletedSet = getDeletedIds('resp');
-      for (const tok of tokenSet) {
-        const safeTok = String(tok).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 90);
-        try {
-          const snap = await db.collection('portalClients').doc('anam_' + safeTok).get();
-          if (!snap.exists) continue;
-          const d = snap.data() || {};
-          if (d.clinicId && d.clinicId !== CLINIC_ID) continue;
-          const rid = String(d.respId || ('resp_' + safeTok));
-          if (deletedSet.has(rid)) continue;
-          const resps = JSON.parse(d.respostasJson || '[]');
-          if (!Array.isArray(resps)) continue;
-          const rec = {
-            id: rid,
-            formId: d.formId || '',
-            clientId: d.clientId && d.clientId !== safeTok ? d.clientId : null,
-            pessoa: d.nome || 'Cliente',
-            titulo: d.titulo || 'Anamnese',
-            data: d.data || todayISO(),
-            respostas: resps,
-            ts: Number(d.updatedAt) || Date.now(),
-          };
-          const existingIdx = DB.resp.findIndex(x => x.id === rid);
-          if (existingIdx < 0) {
-            DB.resp.unshift(rec);
-            changed = true;
-            addedCount++;
-          } else if (Number(rec.ts) > Number(DB.resp[existingIdx].ts || 0)) {
-            DB.resp[existingIdx] = rec;
-            changed = true;
+    const relay = await ensureAnamRelayAuth();
+    if (relay) {
+      const res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?clinic_id=eq.${encodeURIComponent(relay.uid)}`, {
+        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + relay.token },
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        const deletedSet = getDeletedIds('resp');
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            let arr = [];
+            try { arr = Array.isArray(row.respostas) ? row.respostas : JSON.parse(row.respostas || '[]'); } catch { arr = []; }
+            const meta = arr.find(x => x && x.__meta === true) || {};
+            const fStr = String(row.formulario_id || '');
+            const belongsToClinic = (meta.targetClinicId && meta.targetClinicId === CLINIC_ID)
+              || fStr.startsWith(CLINIC_ID + '::');
+            if (!belongsToClinic) continue;
+            const rid = String(row.id || '');
+            if (!rid || deletedSet.has(rid)) continue;
+            const cleanFormId = meta.formId || (fStr.includes('::') ? fStr.split('::')[1] : fStr);
+            const rec = {
+              id: rid,
+              formId: cleanFormId || '',
+              clientId: meta.clientId || null,
+              pessoa: row.pessoa || 'Cliente',
+              titulo: meta.titulo || 'Anamnese',
+              data: row.criado_em || todayISO(),
+              respostas: arr.filter(x => !(x && x.__meta === true)),
+              ts: Number(row.ts) || Date.now(),
+            };
+            const existingIdx = DB.resp.findIndex(x => x.id === rid);
+            if (existingIdx < 0) {
+              DB.resp.unshift(rec);
+              changed = true;
+              addedCount++;
+            } else if (Number(rec.ts) > Number(DB.resp[existingIdx].ts || 0)) {
+              DB.resp[existingIdx] = rec;
+              changed = true;
+            }
           }
-        } catch {}
-      }
-      if (changed) {
-        saveLocalCache();
-        if (REMOTE && CLINIC_ID) { dirty.add('resp'); clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, 500); }
+        }
+        if (changed) {
+          saveLocalCache();
+          if (REMOTE && CLINIC_ID) { dirty.add('resp'); clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, 500); }
+        }
       }
     }
   } catch (err) {
-    console.warn('Firebase anamnese poll:', err?.message || err);
+    console.warn('Anamnese relay poll:', err?.message || err);
   }
 
   // 2) Also check Supabase/Cloudflare D1 when authenticated
@@ -1111,6 +1114,7 @@ async function loadRemote(uid) {
   saveLocalCache();
   setCloudBadge('ok', 'Nuvem sincronizada');
   syncPortalClientsToFirebase().catch(() => {});
+  setTimeout(() => { try { window.refreshOnlineResps(true); } catch {} }, 600);
 }
 
 window.addEventListener('online', () => {
@@ -5181,6 +5185,15 @@ window.deleteResp = (rid) => {
   markDeletedId('resp', rid);
   DB.resp = DB.resp.filter(x => x.id !== rid);
   forceRemoteDelete('resp', rid);
+  if (String(rid || '').startsWith('anam_')) {
+    ensureAnamRelayAuth().then(relay => {
+      if (!relay) return;
+      fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(rid)}`, {
+        method: 'DELETE',
+        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + relay.token },
+      }).catch(() => {});
+    }).catch(() => {});
+  }
   persist('resp'); renderApp();
 };
 
