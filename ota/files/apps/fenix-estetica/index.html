@@ -116,7 +116,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.1.5
+        BETA v0.1.6
       </span>
     </div>
 
@@ -213,7 +213,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.1.5
+        BETA v0.1.6
       </span>
     </div>
   </header>
@@ -468,6 +468,7 @@ const state = {
   formMode: 'list',
   formAnswerId: null,
   formAnswerClientId: null,
+  respFilterFormId: '',
 };
 
 const CLINIC_LOGO_KEY = 'fenix_clinic_logo_v1';
@@ -681,6 +682,40 @@ function finRows() {
 }
 
 let syncing = false;
+let syncQueued = false;
+
+function getDeletedIdsKey() { return 'fenix_deleted_ids_' + (CLINIC_ID || currentKey || 'local'); }
+function loadDeletedIds() {
+  try {
+    const o = JSON.parse(localStorage.getItem(getDeletedIdsKey()) || '{}');
+    return (o && typeof o === 'object') ? o : {};
+  } catch { return {}; }
+}
+function saveDeletedIds(o) {
+  try { localStorage.setItem(getDeletedIdsKey(), JSON.stringify(o)); } catch {}
+}
+function markDeletedId(tableName, id) {
+  if (!tableName || !id) return;
+  const o = loadDeletedIds();
+  const arr = Array.isArray(o[tableName]) ? o[tableName] : [];
+  if (!arr.includes(id)) {
+    arr.push(id);
+    o[tableName] = arr.slice(-500);
+    saveDeletedIds(o);
+  }
+}
+function filterOutDeleted(tableName, rows) {
+  const o = loadDeletedIds();
+  const set = new Set(Array.isArray(o[tableName]) ? o[tableName] : []);
+  if (!set.size) return rows;
+  return (rows || []).filter(r => r && !set.has(r.id));
+}
+async function forceRemoteDelete(tableName, id) {
+  if (!REMOTE || !CLINIC_ID || !id) return;
+  const cfg = TABLES[tableName];
+  if (!cfg) return;
+  try { await SB.from(cfg.table).delete().eq('id', id); } catch {}
+}
 
 function setCloudBadge(st, txt) {
   const el = $('cloudBadge');
@@ -724,8 +759,10 @@ function persist(name) {
 }
 
 async function syncAll() {
-  if (!REMOTE || !CLINIC_ID || syncing) return;
+  if (!REMOTE || !CLINIC_ID) return;
+  if (syncing) { syncQueued = true; return; }
   syncing = true;
+  syncQueued = false;
   let fail = 0;
   for (const name of CORE_TABLES) {
     if (!dirty.has(name)) continue;
@@ -735,7 +772,10 @@ async function syncAll() {
     const ins = cur.filter(r => !prevIds.has(r.id));
     const upd = cur.filter(r => prevIds.has(r.id) && JSON.stringify(r) !== JSON.stringify(prev.find(p => p.id === r.id)));
     try {
-      if (del.length) { const q = await SB.from(cfg.table).delete().in('id', del); if (q.error) throw q.error; }
+      for (const did of del) {
+        const q = await SB.from(cfg.table).delete().eq('id', did);
+        if (q.error) throw q.error;
+      }
       for (const r of ins) {
         const payload = cfg.toDb(r);
         let q = await SB.from(cfg.table).insert(payload);
@@ -757,7 +797,44 @@ async function syncAll() {
   }
   syncing = false;
   setCloudBadge(fail ? 'err' : 'ok', fail ? 'Pendência na nuvem' : 'Nuvem sincronizada');
+  if (syncQueued) {
+    syncQueued = false;
+    setTimeout(syncAll, 250);
+  }
 }
+
+window.refreshOnlineResps = async function refreshOnlineResps(silent = false) {
+  if (!REMOTE || !CLINIC_ID || syncing) return;
+  try {
+    const q = await SB.from(TABLES.resp.table).select('*').eq('clinic_id', CLINIC_ID);
+    if (q && !q.error) {
+      const remoteRows = filterOutDeleted('resp', (q.data || []).map(TABLES.resp.fromDb));
+      const prevSig = JSON.stringify(DB.resp.map(x => x.id + ':' + (x.ts || 0)));
+      const nextSig = JSON.stringify(remoteRows.map(x => x.id + ':' + (x.ts || 0)));
+      if (prevSig !== nextSig) {
+        DB.resp = remoteRows;
+        synced.resp = JSON.parse(JSON.stringify(remoteRows));
+        saveLocalCache();
+        if (state.nav === 'documentos' && state.docTab === 'formularios' && state.formMode === 'list') {
+          renderApp();
+        }
+        if (!silent) toast('Respostas atualizadas da nuvem!');
+      } else if (!silent) {
+        toast('Respostas já estão atualizadas.');
+      }
+    }
+  } catch (err) {
+    if (!silent) toast('Erro ao atualizar respostas.');
+  }
+};
+setInterval(() => {
+  if (document.visibilityState === 'visible' && REMOTE && CLINIC_ID) {
+    window.refreshOnlineResps(true);
+  }
+}, 12000);
+window.addEventListener('focus', () => {
+  if (REMOTE && CLINIC_ID) window.refreshOnlineResps(true);
+});
 
 function mergeCloudMapasIntoLocal() {
   try {
@@ -937,7 +1014,7 @@ async function loadRemote(uid) {
   const res = await Promise.all(jobs);
   for (const r of res) {
     try {
-      if (r.q && !r.q.error) DB[r.name] = (r.q.data || []).map(TABLES[r.name].fromDb);
+      if (r.q && !r.q.error) DB[r.name] = filterOutDeleted(r.name, (r.q.data || []).map(TABLES[r.name].fromDb));
     } catch {}
   }
   synced = JSON.parse(JSON.stringify(DB));
@@ -2845,7 +2922,9 @@ function renderFormularios() {
   }
 
   const forms = getForm();
-  const resps = getResp();
+  const allResps = getResp();
+  const fIdFilter = state.respFilterFormId || '';
+  const resps = fIdFilter ? allResps.filter(r => r.formId === fIdFilter) : allResps;
   return `
     <div class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2873,8 +2952,17 @@ function renderFormularios() {
       </div>
 
       <div class="rounded-2xl border border-zinc-200 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/90">
-        <div class="border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-          <h4 class="text-sm font-semibold">Respostas registradas (${resps.length})</h4>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          <h4 class="text-sm font-semibold">Respostas registradas (${resps.length}${fIdFilter ? ' de ' + allResps.length : ''})</h4>
+          <div class="flex flex-wrap items-center gap-2">
+            <select onchange="state.respFilterFormId=this.value;renderApp()" class="h-8 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" title="Filtrar por ficha">
+              <option value="">Todas as fichas</option>
+              ${forms.map(f => `<option value="${f.id}" ${fIdFilter === f.id ? 'selected' : ''}>${esc(f.titulo || f.nome || 'Formulário')}</option>`).join('')}
+            </select>
+            <button type="button" onclick="refreshOnlineResps(false)" class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+              <i data-lucide="refresh-cw" class="h-3 w-3"></i><span>Atualizar</span>
+            </button>
+          </div>
         </div>
         <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
           ${resps.length ? resps.map(r => {
@@ -4660,7 +4748,9 @@ window.viewDocModal = (id) => {
 };
 
 window.deleteDoc = (id) => {
+  markDeletedId('doc', id);
   DB.doc = DB.doc.filter(x => x.id !== id);
+  forceRemoteDelete('doc', id);
   persist('doc'); renderApp();
 };
 
@@ -4969,7 +5059,9 @@ window.openEditFormModal = (id) => {
 };
 
 window.deleteResp = (rid) => {
+  markDeletedId('resp', rid);
   DB.resp = DB.resp.filter(x => x.id !== rid);
+  forceRemoteDelete('resp', rid);
   persist('resp'); renderApp();
 };
 
@@ -4978,9 +5070,12 @@ window.viewRespModal = (rid) => {
   if (!r) return;
   openModal(r.titulo || 'Respostas salvas', `
     <div class="space-y-3 text-xs">
-      <div class="flex justify-end">
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" onclick="downloadFormRespPdf('${r.id}')" class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar PDF</span>
+        </button>
         <button type="button" onclick="printFormRespPdf('${r.id}')" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-          <i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Imprimir / PDF A4</span>
+          <i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Imprimir</span>
         </button>
       </div>
       <div class="space-y-2.5">
@@ -4997,7 +5092,9 @@ window.viewRespModal = (rid) => {
 };
 
 window.deleteForm = (id) => {
+  markDeletedId('form', id);
   DB.form = DB.form.filter(x => x.id !== id);
+  forceRemoteDelete('form', id);
   persist('form'); renderApp();
 };
 

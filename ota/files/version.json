@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.6",
-  "buildNumber": 31,
+  "centralVersion": "0.2.7",
+  "buildNumber": 32,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,12 +8,22 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Novo app Noko Designer (inspirado no Canva em preto e branco): Post 1:1, Post 9:16 e Colagem, textos, painel de arquivos com prévia e arrastar-e-soltar.",
-    "Anamnese com Assinatura Digital (dedo ou mouse) + botão Copiar link para a cliente preencher no navegador (com botão Confirmar e modo edição, sem permitir 2 envios).",
-    "Estética v0.1.5: Baixar PDF separado de Imprimir, apagar linhas/colunas na Planilha, Próximos na agenda alongado no Início, e Arquivos em Galeria/Lista com seleção de 2 fotos para criar Antes & Depois e abrir no Noko Designer.",
-    "Chat: botão de ativar notificações (Web Notifications + Service Worker) para avisar novas mensagens em segundo plano no celular e computador."
+    "Estética v0.1.6: respostas online da Anamnese atualizam automaticamente (e botão Atualizar) + filtro por ficha + correção definitiva de itens apagados que voltavam.",
+    "Noko Designer v0.0.2: salvamento automático + lista no início, apagar arquivos enviados, paleta de cores personalizada, Vídeo Vertical (9:16), Vídeo Horizontal (16:9), Editar imagem, 5 filtros e 5 novas fontes.",
+    "Histórico de versões dos apps nos 3 pontinhos da Central 100% atualizado e sincronizado."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.7",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.7 Beta — Sync Anamnese & Noko Designer v0.0.2",
+      "notes": [
+        "Respostas de Anamnese preenchidas por link agora aparecem automaticamente a cada 12s (e botão Atualizar) com filtro por ficha.",
+        "Corrigido bug onde documentos/anamneses/respostas apagados voltavam ao sincronizar (fila segura + exclusões persistidas + DELETE direto na nuvem).",
+        "Noko Designer v0.0.2: salvamento automático + lista no início, apagar arquivos enviados, paleta de cores própria, Vídeo Vertical (9:16 · 1080×1920), Vídeo Horizontal (16:9 · 1920×1080), Editar imagem, 5 filtros e 5 fontes novas.",
+        "Histórico dos 3 pontinhos da Central atualizado para Estética, Noko Designer e Chat."
+      ]
+    },
     {
       "version": "0.2.6",
       "date": "20/12/2026",
@@ -275,10 +285,27 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.0.9",
+      "latestVersion": "0.1.6",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-16",
+      "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.1.6",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.6 Beta",
+          "notes": [
+            "Auto-atualização de respostas online da Anamnese (12s + botão Atualizar) + filtro por ficha.",
+            "Correção definitiva de documentos/anamneses/respostas apagados que voltavam."
+          ]
+        },
+        {
+          "version": "0.1.5",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.5 Beta",
+          "notes": [
+            "Assinatura digital + link público na Anamnese, Baixar PDF separado de Imprimir, apagar linhas/colunas na Planilha e Galeria + Antes & Depois em Arquivos."
+          ]
+        },
         {
           "version": "0.0.9",
           "date": "16/12/2026",
