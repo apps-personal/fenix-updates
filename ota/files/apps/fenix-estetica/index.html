@@ -87,7 +87,7 @@
 <div id="splashScreen" role="status" aria-live="polite" aria-label="Carregando Estética"
   class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex flex-col items-center text-center">
-    <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
+    <span class="relative inline-flex h-20 w-52 shrink-0 items-center justify-center sm:h-24 sm:w-64">
       <img src="../../assets/noko/logo-noko-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
       <img src="../../assets/noko/logo-noko-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
@@ -105,9 +105,9 @@
   <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <span class="relative inline-flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-          <img src="../../assets/noko/logo-noko-dark.png" alt="Estética" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
-          <img src="../../assets/noko/logo-noko-light.png" alt="Estética" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
+        <span class="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-800 dark:bg-zinc-950">
+          <img src="../../assets/noko/icon-noko-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+          <img src="../../assets/noko/icon-noko-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
         </span>
         <div>
           <h1 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Estética</h1>
@@ -115,7 +115,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.1.2
+        BETA v0.1.3
       </span>
     </div>
 
@@ -200,9 +200,9 @@
     </div>
 
     <button id="btnTopHome" type="button" class="mx-auto flex items-center gap-2 rounded-lg px-2 py-1 transition hover:opacity-85">
-      <span class="relative inline-flex h-8 w-10 shrink-0 items-center justify-center overflow-hidden">
-        <img src="../../assets/noko/logo-noko-dark.png" alt="Estética" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
-        <img src="../../assets/noko/logo-noko-light.png" alt="Estética" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
+      <span class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center">
+        <img src="../../assets/noko/icon-noko-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+        <img src="../../assets/noko/icon-noko-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
       </span>
       <span class="text-sm font-semibold tracking-tight text-zinc-900 sm:text-[15px] dark:text-zinc-100">Estética</span>
     </button>
@@ -212,7 +212,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.1.2
+        BETA v0.1.3
       </span>
     </div>
   </header>
@@ -238,6 +238,9 @@
             </button>
             <button data-nav="clientes" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="users" class="h-4 w-4 shrink-0"></i><span class="nav-label">Clientes</span>
+            </button>
+            <button data-nav="portal" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
+              <i data-lucide="smartphone" class="h-4 w-4 shrink-0"></i><span class="nav-label">Portal Cliente</span>
             </button>
             <button data-nav="agenda" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="calendar" class="h-4 w-4 shrink-0"></i><span class="nav-label">Agenda</span>
@@ -458,9 +461,6 @@ const state = {
   mapaPanY: 0,
   mapaPanMode: false,
   mapaDefaultUnit: 'U',
-  mapaAiGoal: '',
-  mapaAiBusy: false,
-  mapaAiResult: null,
   formMode: 'list',
   formAnswerId: null,
   formAnswerClientId: null,
@@ -3269,10 +3269,31 @@ function setTheme(t) {
   renderApp();
 }
 
+function renderPortalCliente() {
+  return `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-semibold">Portal Cliente</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Gerencie o acesso das clientes, bloqueie/libere em 1 clique e prepare o envio (.apk ou .exe) com mensagem pronta.</p>
+        </div>
+        <button type="button" onclick="syncPortalClientsToFirebase().then(()=>toast('Clientes sincronizados com o Portal!')).catch(()=>{})"
+          class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i><span>Sincronizar</span>
+        </button>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <iframe src="../portal-fenix-cliente/index.html" title="Portal Cliente" class="h-[calc(100vh-12rem)] min-h-[620px] w-full border-0"></iframe>
+      </div>
+    </div>
+  `;
+}
+
 function renderApp() {
   const map = {
     inicio: renderInicio,
     clientes: renderClientes,
+    portal: renderPortalCliente,
     agenda: renderAgenda,
     toxina: renderToxina,
     financeiro: renderFinanceiro,
@@ -4608,7 +4629,7 @@ window.openNewFormModal = () => {
     perguntas: [{ id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false }],
   };
   state.nav = 'documentos';
-  state.docTab = 'form';
+  state.docTab = 'formularios';
   state.formMode = 'builder';
   renderApp();
 };
@@ -4617,7 +4638,7 @@ window.openAnswerFormModal = (id, cid = null) => {
   const f = getForm().find(x => x.id === id);
   if (!f) return;
   state.nav = 'documentos';
-  state.docTab = 'form';
+  state.docTab = 'formularios';
   state.formMode = 'answer';
   state.formAnswerId = id;
   state.formAnswerClientId = cid || null;
@@ -4635,7 +4656,7 @@ window.openEditFormModal = (id) => {
     perguntas: qs.length ? qs : [{ id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false }],
   };
   state.nav = 'documentos';
-  state.docTab = 'form';
+  state.docTab = 'formularios';
   state.formMode = 'builder';
   renderApp();
 };
@@ -5308,6 +5329,7 @@ window.updateMapaPointField = function updateMapaPointField(itemIdx, field, val)
     const { bluePoints } = getNumberedPointsMeta(draft.items);
     const totEl = $('mapaBlueTotalMl');
     if (totEl) totEl.textContent = formatMapaTotals(bluePoints);
+    renderMapaCanvasNow();
   }
 };
 
@@ -5487,12 +5509,15 @@ function drawMapaItems(ctx, items, w, h, scaleFactor) {
       ctx.stroke();
 
       const num = numByIdx.get(idx);
-      if (num != null) {
+      const mlRaw = item.color === 'blue' ? String(item.ml || '').trim() : '';
+      const displayLabel = mlRaw || (num != null ? String(num) : '');
+      if (displayLabel) {
         ctx.fillStyle = item.color === 'white' ? '#18181b' : '#ffffff';
-        ctx.font = `700 ${Math.round(r * 1.05)}px Inter, system-ui, sans-serif`;
+        const fontScale = displayLabel.length >= 4 ? 0.62 : displayLabel.length === 3 ? 0.74 : displayLabel.length === 2 ? 0.88 : 1.05;
+        ctx.font = `700 ${Math.max(8, Math.round(r * fontScale))}px Inter, system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(num), px, py + 0.5);
+        ctx.fillText(displayLabel, px, py + 0.5);
       }
     } else if (item.type === 'line' && Array.isArray(item.points) && item.points.length >= 1) {
       ctx.lineCap = 'round';
@@ -6189,48 +6214,6 @@ function renderToxina() {
             </div>
           </div>
 
-          <!-- Assistente I.A. com Áreas de Risco Facial + Prompt para Refazer o Rosto -->
-          <div class="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/90 p-4 dark:border-zinc-800 dark:bg-zinc-900/90">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h3 class="flex items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                  <i data-lucide="sparkles" class="h-4 w-4"></i>
-                  <span>Planejar Pontos com I.A. (Respeitando Áreas de Risco)</span>
-                </h3>
-                <p class="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                  A I.A. analisa o rosto, marca os pontos seguros em Azul, destaca áreas de risco em Vermelho (artérias e nervos) e gera o prompt pronto para refazer o rosto em outra I.A.
-                </p>
-              </div>
-            </div>
-            <div class="flex flex-col gap-2 sm:flex-row">
-              <input id="mapaAiGoalInp" type="text" value="${esc(state.mapaAiGoal || '')}" oninput="state.mapaAiGoal=this.value"
-                placeholder="Ex.: suavizar rugas da testa e glabela, levantar sobrancelha ou harmonizar lábios..."
-                class="h-10 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100" />
-              <button type="button" onclick="runMapaAiAnalysis()" ${state.mapaAiBusy ? 'disabled' : ''}
-                class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-950">
-                <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
-                <span>${state.mapaAiBusy ? 'Analisando...' : 'Marcar com I.A.'}</span>
-              </button>
-            </div>
-            ${state.mapaAiResult ? `
-              <div class="space-y-2.5 rounded-xl border border-zinc-200 bg-white p-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">
-                ${state.mapaAiResult.safetySummary ? `<div class="rounded-lg border border-red-200 bg-red-50/70 p-2.5 text-[11px] text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"><strong>Áreas de risco respeitadas:</strong> ${esc(state.mapaAiResult.safetySummary)}</div>` : ''}
-                ${state.mapaAiResult.imagePrompt ? `
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-[11px] font-bold text-zinc-800 dark:text-zinc-200">Prompt pronto para enviar a outra I.A. (refazer o rosto com as marcações):</span>
-                      <button type="button" onclick="copyMapaAiPrompt()" class="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 py-1 text-[11px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-                        <i data-lucide="copy" class="h-3 w-3"></i><span>Copiar prompt</span>
-                      </button>
-                    </div>
-                    <textarea readonly rows="4" class="w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-[11px] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">${esc(state.mapaAiResult.imagePrompt)}</textarea>
-                  </div>
-                ` : ''}
-                <p class="text-[10px] text-zinc-400">Aviso clínico: sugestão educativa gerada por I.A. Sempre avalie presencialmente a anatomia vascular e os planos profundos antes de qualquer procedimento.</p>
-              </div>
-            ` : ''}
-          </div>
-
           <!-- Canvas + Bloco Branco Lateral -->
           <div class="grid gap-4 xl:grid-cols-[minmax(0,540px)_1fr] xl:items-start">
             <div class="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-900/95 p-3 dark:border-zinc-800">
@@ -6330,145 +6313,6 @@ window.toggleMapaPanMode = function toggleMapaPanMode() {
 window.setMapaDefaultUnit = function setMapaDefaultUnit(u) {
   state.mapaDefaultUnit = u === 'mL' ? 'mL' : 'U';
   renderApp();
-};
-
-window.copyMapaAiPrompt = function copyMapaAiPrompt() {
-  const txt = (state.mapaAiResult && state.mapaAiResult.imagePrompt) || '';
-  if (!txt) return;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).then(() => toast('Prompt copiado!')).catch(() => alert(txt));
-  } else {
-    const ta = document.createElement('textarea');
-    ta.value = txt;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); toast('Prompt copiado!'); } catch { alert(txt); }
-    ta.remove();
-  }
-};
-
-function getMapaSourceDataUrl(draft, cb) {
-  const src = getDraftSourceImagePath(draft);
-  loadMapaImageCached(src, (img) => {
-    if (!img) { cb(null); return; }
-    try {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 682;
-      const ctx = c.getContext('2d');
-      drawMapaBackgroundAndImage(ctx, img, 512, 682, 'light');
-      cb(c.toDataURL('image/jpeg', 0.8));
-    } catch {
-      cb(null);
-    }
-  });
-}
-
-window.runMapaAiAnalysis = async function runMapaAiAnalysis() {
-  if (state.mapaAiBusy) return;
-  const draft = ensureToxDraft();
-  const goal = (state.mapaAiGoal || $('mapaAiGoalInp')?.value || '').trim();
-  const unit = state.mapaDefaultUnit === 'mL' ? 'mL' : 'U';
-  state.mapaAiGoal = goal;
-  state.mapaAiBusy = true;
-  renderApp();
-
-  const imgDataUrl = await new Promise(resolve => getMapaSourceDataUrl(draft, resolve));
-  const clinicalSystem = `Você é um assistente especialista em anatomia facial aplicada à estética avançada (toxina botulínica e preenchedores).
-CONHECIMENTO OBRIGATÓRIO DE ÁREAS DE RISCO VASCULAR E NERVOSO (DANGER ZONES):
-1. Glabela e testa medial: artérias supratroclear e supraorbital (ramos da oftálmica). Risco altíssimo de embolia retrógrada/cegueira e necrose com preenchedores; risco de ptose palpebral com toxina se aplicada < 1,5 cm acima do rebordo orbital.
-2. Nariz (rinomodelação): artérias dorsal nasal, lateral nasal e angular (superficiais). Risco elevado de necrose de ponta/dorso e perda visual. Apenas plano supraperiosteal profundo na linha média.
-3. Têmpora: artéria temporal superficial (STA) e veia temporal média. Evitar plano superficial; usar apenas supraperiosteal profundo ou evitar se sem experiência.
-4. Olheira / Sulco lacrimal (infraorbital): artéria e nervo infraorbital (5-10 mm abaixo do rebordo orbital na linha pupilar). Risco de parestesia e oclusão vascular.
-5. Sulco nasolabial / Face média: artéria facial e angular (~1 cm lateral à comissura labial subindo ao canto medial do olho).
-6. Lábios: artérias labiais superior e inferior (borda úmida-seca na submucosa). Com toxina, evitar cantos laterais (risório/DAO).
-7. Mandíbula / Queixo: artéria facial cruzando a borda inferior da mandíbula anterior ao masseter e nervo marginal mandibular (risco de sorriso assimétrico com toxina muito baixa/anterior).
-
-Responda SOMENTE JSON válido (sem markdown) com este formato exato:
-{
-  "safetySummary": "Resumo curto em português das áreas de risco respeitadas",
-  "bluePoints": [
-    { "x": 0.50, "y": 0.25, "proc": "Nome do procedimento", "qtd": "4", "note": "Explicação curta e plano seguro" }
-  ],
-  "redAlerts": [
-    { "x": 0.50, "y": 0.34, "proc": "Área de risco: Artéria/Nervo", "note": "Motivo para evitar ou cuidado" }
-  ],
-  "imagePrompt": "Prompt detalhado em português/inglês (sem ser desenhado na foto) para colar em uma I.A. geradora de imagem e refazer o rosto com as marcações estéticas de planejamento e resultado natural"
-}`;
-
-  const genTxt = draft.gender === 'homem' ? 'homem' : 'mulher';
-  const ageTxt = draft.age ? `${draft.age} anos` : 'adulto';
-  const prompt = `Analise este rosto frontal (${genTxt}, ${ageTxt}).
-Objetivo da profissional/paciente: "${goal || 'Avaliação estética harmônica completa e segura'}".
-Unidade padrão escolhida no app: ${unit}.
-Sugira de 4 a 8 pontos SEGUROS em "bluePoints" (coordenadas x,y normalizadas entre 0.15 e 0.85 na imagem frontal do rosto) respeitando rigorosamente as áreas de risco vascular/nervoso, com quantidade realista em ${unit}.
-Sugira de 2 a 4 alertas em "redAlerts" nas principais áreas de risco próximas à região trabalhada.
-Escreva também em "imagePrompt" um prompt pronto para colar em outra I.A. de imagem para refazer o rosto exatamente com esse planejamento.`;
-
-  try {
-    const res = await fetch('https://fenix-social-ai.genigvmg.workers.dev/ai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        prompt,
-        system: clinicalSystem,
-        images: imgDataUrl ? [imgDataUrl] : [],
-        maxTokens: 1600,
-        temperature: 0.25,
-      }),
-    });
-    const data = await res.json();
-    const rawText = String(data.text || data.response || data.result || '');
-    const m = rawText.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('Resposta da I.A. em formato inesperado.');
-    const parsed = JSON.parse(m[0]);
-
-    const nextItems = Array.isArray(draft.items) ? draft.items.slice() : [];
-    const bp = Array.isArray(parsed.bluePoints) ? parsed.bluePoints : [];
-    const rp = Array.isArray(parsed.redAlerts) ? parsed.redAlerts : [];
-    bp.forEach(p => {
-      const x = Math.max(0.05, Math.min(0.95, Number(p.x)));
-      const y = Math.max(0.05, Math.min(0.95, Number(p.y)));
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      nextItems.push({
-        type: 'point',
-        color: 'blue',
-        size: 'fine',
-        x, y,
-        proc: String(p.proc || 'Aplicação segura').slice(0, 60),
-        ml: p.qtd != null ? String(p.qtd).replace(/[^0-9.,]/g, '') : '',
-        unit,
-        note: String(p.note || '').slice(0, 140),
-      });
-    });
-    rp.forEach(p => {
-      const x = Math.max(0.05, Math.min(0.95, Number(p.x)));
-      const y = Math.max(0.05, Math.min(0.95, Number(p.y)));
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      nextItems.push({
-        type: 'point',
-        color: 'red',
-        size: 'fine',
-        x, y,
-        proc: String(p.proc || 'Área de risco').slice(0, 60),
-        ml: '',
-        unit,
-        note: String(p.note || '').slice(0, 140),
-      });
-    });
-    draft.items = nextItems;
-    state.mapaAiResult = {
-      safetySummary: String(parsed.safetySummary || 'Zonas de risco facial marcadas em vermelho.'),
-      imagePrompt: String(parsed.imagePrompt || ''),
-    };
-    toast(`I.A. marcou ${bp.length} pontos seguros e ${rp.length} alertas de risco!`);
-  } catch (err) {
-    console.warn('Erro I.A. Mapa:', err);
-    alert('Não foi possível concluir a análise com I.A. agora: ' + (err?.message || err));
-  } finally {
-    state.mapaAiBusy = false;
-    renderApp();
-  }
 };
 
 window.initToxinaPostRender = function initToxinaPostRender() {

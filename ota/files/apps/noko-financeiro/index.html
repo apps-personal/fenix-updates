@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Financeiro — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('noko_fin_theme') || localStorage.getItem('fenix_theme') || 'light';
+        if (t === 'dark') document.documentElement.classList.add('dark');
+      } catch {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
+    <div class="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+      <button type="button" onclick="backToCentral()"
+        class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
+        <span>Central</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span class="inline-flex h-7 w-7 items-center justify-center">
+          <img src="../../assets/noko/icon-noko-dark.png" alt="Noko" class="block h-full w-full object-contain dark:hidden" />
+          <img src="../../assets/noko/icon-noko-light.png" alt="Noko" class="hidden h-full w-full object-contain dark:block" />
+        </span>
+        <span class="text-sm font-bold tracking-tight">Financeiro</span>
+      </div>
+
+      <button type="button" onclick="toggleTheme()" aria-label="Alternar tema"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="moon" class="h-4 w-4 dark:hidden"></i>
+        <i data-lucide="sun" class="hidden h-4 w-4 dark:block"></i>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="mx-auto max-w-2xl px-4 py-5 pb-24"></main>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/60 p-0 backdrop-blur-xs sm:items-center sm:p-4">
+    <div class="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-6 shadow-2xl sm:rounded-2xl dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold">Novo lançamento</h3>
+        <button type="button" onclick="closeModal()" class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastEl" class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity dark:bg-zinc-100 dark:text-zinc-950"></div>
+
+  <script>
+    const STORE_KEY = 'noko_financeiro_v1';
+    const METHODS = ['Pix', 'Cartão de Crédito', 'Cartão de Débito', 'Dinheiro', 'Boleto', 'Transferência'];
+    const EXP_CATS = ['Fornecedores', 'Aluguel / Contas', 'Marketing', 'Materiais', 'Impostos', 'Transporte', 'Salários', 'Outros'];
+
+    let state = {
+      view: 'home', // home | resumo
+      filter: 'all', // all | in | out
+      search: '',
+      month: new Date().toISOString().slice(0, 7), // YYYY-MM or ''
+      hideBalance: false,
+      txs: [],
+    };
+
+    function uid() { return 'tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function fmtBRL(v) {
+      const n = Number(v) || 0;
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+    function fmtDate(d) {
+      if (!d) return '—';
+      const p = String(d).slice(0, 10).split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d;
+    }
+
+    function loadStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+        if (raw && Array.isArray(raw.txs)) state.txs = raw.txs;
+      } catch {}
+    }
+    function saveStore() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify({ txs: state.txs })); } catch {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toastEl');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 2200);
+    }
+
+    window.backToCentral = function () {
+      try {
+        if (window.FenixNative && typeof window.FenixNative.closeAppWindow === 'function') {
+          window.FenixNative.closeAppWindow();
+          return;
+        }
+      } catch {}
+      try { window.close(); } catch {}
+      setTimeout(() => { window.location.href = '../../index.html'; }, 150);
+    };
+
+    window.toggleTheme = function () {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('noko_fin_theme', isDark ? 'dark' : 'light'); } catch {}
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.toggleHideBalance = function () {
+      state.hideBalance = !state.hideBalance;
+      render();
+    };
+
+    function getFilteredTxs() {
+      const q = state.search.trim().toLowerCase();
+      return state.txs
+        .filter(t => !state.month || String(t.date || '').startsWith(state.month))
+        .filter(t => state.filter === 'all' || t.type === state.filter)
+        .filter(t => !q || String(t.desc || '').toLowerCase().includes(q) || String(t.party || '').toLowerCase().includes(q) || String(t.method || '').toLowerCase().includes(q) || String(t.cat || '').toLowerCase().includes(q))
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    }
+
+    function getTotals(list) {
+      let totalIn = 0, totalOut = 0, countIn = 0;
+      (list || []).forEach(t => {
+        const v = Number(t.amount) || 0;
+        if (t.type === 'in') { totalIn += v; countIn++; }
+        else totalOut += v;
+      });
+      return { totalIn, totalOut, balance: totalIn - totalOut, countIn, avgTicket: countIn ? totalIn / countIn : 0 };
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+    window.closeModal = function () {
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    };
+
+    window.openTxModal = function (type, editId) {
+      const existing = editId ? state.txs.find(x => x.id === editId) : null;
+      const isIncome = (existing ? existing.type : type) === 'in';
+      const title = existing ? (isIncome ? 'Editar pagamento' : 'Editar saída') : (isIncome ? 'Registrar pagamento (Entrada)' : 'Registrar saída (Despesa)');
+
+      openModal(title, `
+        <form id="txForm" class="space-y-3.5">
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">Valor (R$) *</label>
+            <input id="txAmount" type="text" inputmode="decimal" required value="${existing ? String(existing.amount).replace('.', ',') : ''}" placeholder="0,00"
+              class="h-12 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-lg font-bold tabular-nums focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100" />
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">Descrição *</label>
+            <input id="txDesc" type="text" required value="${esc(existing ? existing.desc : '')}"
+              placeholder="${isIncome ? 'Ex.: Pagamento limpeza de pele / Venda produto' : 'Ex.: Aluguel da sala / Compra de materiais'}"
+              class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">${isIncome ? 'Cliente / Origem' : 'Categoria'}</label>
+              ${isIncome
+                ? `<input id="txParty" type="text" value="${esc(existing ? (existing.party || '') : '')}" placeholder="Ex.: Ana Paula" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />`
+                : `<select id="txCat" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">${EXP_CATS.map(c => `<option value="${c}" ${existing && existing.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`}
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">Data *</label>
+              <input id="txDate" type="date" required value="${esc(existing ? existing.date : todayISO())}" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">Forma de pagamento</label>
+            <select id="txMethod" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+              ${METHODS.map(m => `<option value="${m}" ${existing && existing.method === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-zinc-600 dark:text-zinc-400">Observação (opcional)</label>
+            <input id="txNote" type="text" value="${esc(existing ? (existing.note || '') : '')}" placeholder="Detalhes extras..." class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            ${existing ? `<button type="button" onclick="deleteTx('${existing.id}')" class="h-11 rounded-xl border border-zinc-300 px-3.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">Excluir</button>` : ''}
+            <button type="submit" class="h-11 flex-1 rounded-xl bg-zinc-900 text-xs font-bold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+              ${existing ? 'Salvar alterações' : (isIncome ? 'Salvar entrada' : 'Salvar saída')}
+            </button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('txForm').onsubmit = (e) => {
+        e.preventDefault();
+        const rawAmt = document.getElementById('txAmount').value.replace(/\./g, '').replace(',', '.');
+        const amount = Number(rawAmt);
+        if (!Number.isFinite(amount) || amount <= 0) { alert('Informe um valor válido maior que zero.'); return; }
+        const rec = {
+          id: existing ? existing.id : uid(),
+          type: isIncome ? 'in' : 'out',
+          amount,
+          desc: document.getElementById('txDesc').value.trim(),
+          party: isIncome ? (document.getElementById('txParty').value.trim()) : '',
+          cat: !isIncome ? (document.getElementById('txCat').value) : '',
+          method: document.getElementById('txMethod').value,
+          date: document.getElementById('txDate').value || todayISO(),
+          note: document.getElementById('txNote').value.trim(),
+          createdAt: existing ? existing.createdAt : Date.now(),
+        };
+        if (existing) {
+          const i = state.txs.findIndex(x => x.id === existing.id);
+          if (i >= 0) state.txs[i] = rec;
+        } else {
+          state.txs.unshift(rec);
+        }
+        saveStore();
+        closeModal();
+        render();
+        toast(existing ? 'Lançamento atualizado!' : (isIncome ? 'Entrada registrada!' : 'Saída registrada!'));
+      };
+    };
+
+    window.deleteTx = function (id) {
+      if (!confirm('Excluir este lançamento?')) return;
+      state.txs = state.txs.filter(x => x.id !== id);
+      saveStore();
+      closeModal();
+      render();
+      toast('Lançamento excluído.');
+    };
+
+    window.exportCsv = function () {
+      const list = getFilteredTxs();
+      const rows = [['Data', 'Tipo', 'Descrição', 'Cliente/Categoria', 'Método', 'Valor', 'Observação']];
+      list.forEach(t => {
+        rows.push([
+          fmtDate(t.date),
+          t.type === 'in' ? 'Entrada' : 'Saída',
+          (t.desc || '').replace(/"/g, '""'),
+          (t.type === 'in' ? t.party : t.cat || '').replace(/"/g, '""'),
+          t.method || '',
+          String((t.type === 'out' ? -1 : 1) * Number(t.amount || 0)).replace('.', ','),
+          (t.note || '').replace(/"/g, '""'),
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `financeiro-noko-${state.month || 'completo'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('CSV exportado!');
+    };
+
+    function renderHome(monthTxs, totals) {
+      const filtered = getFilteredTxs();
+      const masked = state.hideBalance;
+      const fmtVal = (v) => masked ? 'R$ •••••' : fmtBRL(v);
+
+      return `
+        <div class="space-y-5">
+          <!-- Hero InfinitePay-style Balance Card (strict B&W) -->
+          <section class="rounded-3xl bg-zinc-900 p-6 text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium opacity-75">Saldo ${state.month ? 'do mês' : 'total'}</span>
+              <button type="button" onclick="toggleHideBalance()" class="rounded-full p-1.5 opacity-80 transition hover:opacity-100" title="Mostrar/ocultar valores">
+                <i data-lucide="${masked ? 'eye-off' : 'eye'}" class="h-4 w-4"></i>
+              </button>
+            </div>
+            <p class="mt-2 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">${fmtVal(totals.balance)}</p>
+
+            <div class="mt-5 grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-white/10 p-3 dark:bg-zinc-950/10">
+                <div class="flex items-center gap-1.5 text-[11px] opacity-80">
+                  <i data-lucide="arrow-down-left" class="h-3.5 w-3.5"></i><span>Entradas</span>
+                </div>
+                <p class="mt-1 text-sm font-bold tabular-nums">${fmtVal(totals.totalIn)}</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3 dark:bg-zinc-950/10">
+                <div class="flex items-center gap-1.5 text-[11px] opacity-80">
+                  <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i><span>Saídas</span>
+                </div>
+                <p class="mt-1 text-sm font-bold tabular-nums">${fmtVal(totals.totalOut)}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Quick Action Row (InfinitePay style) -->
+          <section class="grid grid-cols-4 gap-2 text-center">
+            <button type="button" onclick="openTxModal('in')" class="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900">
+              <span class="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="plus" class="h-5 w-5"></i>
+              </span>
+              <span class="text-[11px] font-semibold leading-tight">Entrada</span>
+            </button>
+            <button type="button" onclick="openTxModal('out')" class="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900">
+              <span class="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                <i data-lucide="minus" class="h-5 w-5"></i>
+              </span>
+              <span class="text-[11px] font-semibold leading-tight">Saída</span>
+            </button>
+            <button type="button" onclick="state.view='resumo';render()" class="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900">
+              <span class="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
+              </span>
+              <span class="text-[11px] font-semibold leading-tight">Resumo</span>
+            </button>
+            <button type="button" onclick="exportCsv()" class="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-200 bg-white p-3 transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900">
+              <span class="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
+                <i data-lucide="download" class="h-5 w-5"></i>
+              </span>
+              <span class="text-[11px] font-semibold leading-tight">Exportar</span>
+            </button>
+          </section>
+
+          <!-- Extrato Filters -->
+          <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">Movimentações</h2>
+              <div class="flex items-center gap-1.5">
+                <input type="month" value="${state.month}" onchange="state.month=this.value;render()"
+                  class="h-8 rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-950" />
+                ${state.month ? `<button type="button" onclick="state.month='';render()" class="h-8 rounded-lg border border-zinc-200 px-2 text-[11px] hover:bg-zinc-100 dark:border-zinc-700">Tudo</button>` : ''}
+              </div>
+            </div>
+
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"></i>
+              <input type="text" value="${esc(state.search)}" oninput="state.search=this.value;renderListOnly()"
+                placeholder="Buscar descrição, cliente ou método..."
+                class="h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 pr-3 pl-9 text-xs focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950" />
+            </div>
+
+            <div class="flex gap-1.5 text-xs">
+              ${[['all', 'Todas'], ['in', 'Entradas'], ['out', 'Saídas']].map(([id, lbl]) => `
+                <button type="button" onclick="state.filter='${id}';render()"
+                  class="rounded-full px-3 py-1 text-[11px] font-semibold transition ${state.filter === id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400'}">
+                  ${lbl}
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="txListContainer" class="divide-y divide-zinc-100 dark:divide-zinc-800">
+              ${buildTxListHtml(filtered, masked)}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function buildTxListHtml(list, masked) {
+      if (!list.length) {
+        return `<div class="py-10 text-center text-xs text-zinc-400">
+          <p class="font-medium text-zinc-500">Nenhuma movimentação encontrada.</p>
+          <p class="mt-1">Use os botões <strong>Entrada</strong> ou <strong>Saída</strong> acima para começar.</p>
+        </div>`;
+      }
+      return list.map(t => {
+        const isIn = t.type === 'in';
+        const sub = [isIn ? t.party : t.cat, t.method, fmtDate(t.date)].filter(Boolean).join(' · ');
+        return `
+          <button type="button" onclick="openTxModal('${t.type}','${t.id}')" class="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isIn ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'}">
+                <i data-lucide="${isIn ? 'arrow-down-left' : 'arrow-up-right'}" class="h-4 w-4"></i>
+              </span>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">${esc(t.desc || (isIn ? 'Entrada' : 'Saída'))}</p>
+                <p class="truncate text-[11px] text-zinc-500">${esc(sub)}</p>
+              </div>
+            </div>
+            <span class="shrink-0 text-sm font-bold tabular-nums ${isIn ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'}">
+              ${masked ? '•••' : `${isIn ? '+' : '−'} ${fmtBRL(t.amount)}`}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderListOnly() {
+      const box = document.getElementById('txListContainer');
+      if (!box) return;
+      box.innerHTML = buildTxListHtml(getFilteredTxs(), state.hideBalance);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderResumo(monthTxs, totals) {
+      const byMethod = {};
+      const byCat = {};
+      monthTxs.forEach(t => {
+        if (t.type === 'in') byMethod[t.method || 'Outro'] = (byMethod[t.method || 'Outro'] || 0) + Number(t.amount || 0);
+        else byCat[t.cat || 'Outros'] = (byCat[t.cat || 'Outros'] || 0) + Number(t.amount || 0);
+      });
+      const maxBar = Math.max(1, totals.totalIn, totals.totalOut);
+      const inPct = Math.round((totals.totalIn / maxBar) * 100);
+      const outPct = Math.round((totals.totalOut / maxBar) * 100);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="state.view='home';render()" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Extrato</span>
+            </button>
+            <h2 class="text-base font-bold">Resumo Financeiro</h2>
+            <button type="button" onclick="exportCsv()" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i><span>CSV</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <p class="text-[11px] font-medium text-zinc-500">Saldo líquido</p>
+              <p class="mt-1 text-xl font-extrabold tabular-nums">${fmtBRL(totals.balance)}</p>
+            </div>
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <p class="text-[11px] font-medium text-zinc-500">Ticket médio</p>
+              <p class="mt-1 text-xl font-extrabold tabular-nums">${fmtBRL(totals.avgTicket)}</p>
+            </div>
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <p class="text-[11px] font-medium text-zinc-500">Total Entradas (${totals.countIn})</p>
+              <p class="mt-1 text-lg font-bold tabular-nums">${fmtBRL(totals.totalIn)}</p>
+            </div>
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <p class="text-[11px] font-medium text-zinc-500">Total Saídas</p>
+              <p class="mt-1 text-lg font-bold tabular-nums text-zinc-600 dark:text-zinc-400">${fmtBRL(totals.totalOut)}</p>
+            </div>
+          </div>
+
+          <section class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+            <h3 class="text-sm font-bold">Entradas × Saídas</h3>
+            <div class="space-y-3">
+              <div>
+                <div class="mb-1 flex justify-between text-xs"><span class="font-medium">Entradas</span><span class="font-bold tabular-nums">${fmtBRL(totals.totalIn)}</span></div>
+                <div class="h-3 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <div class="h-full rounded-full bg-zinc-900 dark:bg-zinc-100" style="width:${inPct}%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="mb-1 flex justify-between text-xs"><span class="font-medium text-zinc-500">Saídas</span><span class="font-bold tabular-nums text-zinc-600 dark:text-zinc-400">${fmtBRL(totals.totalOut)}</span></div>
+                <div class="h-3 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <div class="h-full rounded-full bg-zinc-400 dark:bg-zinc-600" style="width:${outPct}%"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wide text-zinc-500">Entradas por método</h3>
+              ${Object.keys(byMethod).length ? Object.entries(byMethod).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="flex justify-between py-1 text-xs"><span>${esc(k)}</span><strong class="tabular-nums">${fmtBRL(v)}</strong></div>`).join('') : '<p class="text-xs text-zinc-400">Sem entradas no período.</p>'}
+            </div>
+            <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wide text-zinc-500">Saídas por categoria</h3>
+              ${Object.keys(byCat).length ? Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="flex justify-between py-1 text-xs"><span>${esc(k)}</span><strong class="tabular-nums">${fmtBRL(v)}</strong></div>`).join('') : '<p class="text-xs text-zinc-400">Sem saídas no período.</p>'}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function render() {
+      const monthTxs = state.txs.filter(t => !state.month || String(t.date || '').startsWith(state.month));
+      const totals = getTotals(monthTxs);
+      document.getElementById('app').innerHTML = state.view === 'resumo' ? renderResumo(monthTxs, totals) : renderHome(monthTxs, totals);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    loadStore();
+    render();
+  </script>
+</body>
+</html>

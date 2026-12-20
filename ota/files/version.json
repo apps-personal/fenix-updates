@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.3",
-  "buildNumber": 28,
+  "centralVersion": "0.2.4",
+  "buildNumber": 29,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-19",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,12 +8,25 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Central: removidas as paletas Vermelho e Verde, mantendo o visual limpo Preto & Branco (Claro e Escuro).",
-    "Estética v0.1.2: Mapa de Aplicação simplificado com seletor grande de Unidade (U) / Mililitro (mL) no topo + Assistente I.A. com conhecimento anatômico de áreas de risco facial (artérias/nervos) e prompt pronto para refazer o rosto.",
-    "Estética v0.1.2: Criador e preenchimento de Anamnese agora em tela inteira (não popup!) estilo Google Forms.",
-    "Estética v0.1.2: Sincronização completa na nuvem de Planilhas, Pastas de Documentos, Logo da Clínica, Paleta do Mapa, Visibilidade do módulo e Mapas de Aplicação."
+    "Novo app Financeiro (categoria Gestão): interface moderna estilo InfinitePay em preto e branco, com saldo, entradas com descrição/método, saídas por categoria, resumo com gráfico e exportação CSV.",
+    "Catálogo limpo sem pacotes: agora com filtro Gestão (Estética e Financeiro) e Comunicação (Chat). Portal Cliente integrado de volta dentro do app Estética.",
+    "Estética v0.1.3: Mapa de Aplicação sem I.A. exibindo a quantidade digitada (ex.: 2 ou 0,5) direto dentro do ponto no rosto; bug de abrir Documentos ao criar Anamnese corrigido.",
+    "Visual Noko: logo corrigida sem cortes em cubo e tons amarelos removidos da tela Meu Plano e do selo da barra lateral."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.4",
+      "date": "19/12/2026",
+      "title": "Atualização v0.2.4 Beta — Novo Financeiro & Estética v0.1.3",
+      "notes": [
+        "Criado o novo app Financeiro (estilo InfinitePay em preto e branco) com saldo, entradas, saídas, extrato pesquisável, resumo mensal com gráfico e CSV.",
+        "Removidos os pacotes e os apps Biblioteca Estética, Biblioteca, Gestão e Portal Cliente avulso — deixando apenas apps com filtro Gestão.",
+        "Portal Cliente reintegrado na barra lateral do app Estética com todos os mesmos recursos.",
+        "Mapa de Aplicação sem I.A. e exibindo a quantidade digitada (ex.: 2 ou 0,5) diretamente dentro do círculo no rosto.",
+        "Corrigido o bug ao criar/editar Anamnese em tela inteira (chave docTab = 'formularios').",
+        "Logo Noko corrigida sem cortes e tons amarelos removidos de Meu Plano."
+      ]
+    },
     {
       "version": "0.2.3",
       "date": "19/12/2026",
