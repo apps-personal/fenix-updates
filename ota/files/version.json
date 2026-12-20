@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.9",
-  "buildNumber": 34,
+  "centralVersion": "0.2.10",
+  "buildNumber": 35,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,11 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Designer v0.0.4: duplicar camadas, recortar imagem, tirar fundo automático e Biblioteca (10 formas + Pizza de Calabresa sem fundo).",
-    "Estética v0.1.7: modo Anatomia ao lado de Mover imagem (identifica regiões do pescoço ao rosto) + guia de Contorno e Noko Bot na barra lateral.",
-    "Novo app Noko Bot v0.0.1: mascote Felix com rastreamento ocular do mouse, saudação por horário e divisões automáticas por clínica."
+    "Noko Bot v0.0.2: visual fiel com mascote Noko, remoção do nome Felix, criação de novas conversas e renomeação com ícone de lápis.",
+    "Estética v0.1.8: Anamnese online corrigida (sincronização real via Firebase entre abas/dispositivos sem erro 401) e detecção facial real (468 pontos) no Contorno e Anatomia do Mapa de Aplicação."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.10",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.10 Beta — Noko Bot, Contorno Real & Anamnese Online",
+      "notes": [
+        "Noko Bot v0.0.2: layout limpo igual ao mascote Noko com estrelinha, removido Felix e aviso de mouse, criação de conversas inline e lápis para renomear.",
+        "Estética v0.1.8: corrigido envio/recebimento de Anamnese por link no navegador via Firebase Firestore entre abas e aparelhos diferentes.",
+        "Estética v0.1.8: Mapa de Aplicação com detecção facial real (468 pontos) marcando exatamente rosto, olhos, sobrancelhas, nariz, boca e pescoço."
+      ]
+    },
     {
       "version": "0.2.9",
       "date": "20/12/2026",
@@ -306,10 +315,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.7",
+      "latestVersion": "0.1.8",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.1.8",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.8 Beta",
+          "notes": [
+            "Anamnese online corrigida via Firebase Firestore entre abas e aparelhos diferentes (fim do erro 401).",
+            "Mapa de Aplicação com detecção facial real (468 pontos) no Contorno e na Anatomia."
+          ]
+        },
         {
           "version": "0.1.7",
           "date": "20/12/2026",
@@ -437,16 +455,24 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.1",
+      "latestVersion": "0.0.2",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.0.2",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.2 Beta",
+          "notes": [
+            "Mascote Noko de corpo inteiro com estrelinha, nome Noko em todo o app, criação inline de conversas e ícone de lápis para renomear."
+          ]
+        },
         {
           "version": "0.0.1",
           "date": "20/12/2026",
           "title": "Lançamento v0.0.1 Beta",
           "notes": [
-            "Mascote Felix animado com rastreamento ocular do mouse, saudação por horário e divisões automáticas por clínica."
+            "Saudação por horário e divisões automáticas por clínica."
           ]
         }
       ]

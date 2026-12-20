@@ -20,49 +20,35 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    @keyframes floatFelix {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes orbitPulse {
-      0%, 100% { opacity: 0.85; transform: rotate(0deg); }
-      50% { opacity: 1; transform: rotate(2deg); }
-    }
-    @keyframes blinkEye {
-      0%, 94%, 100% { transform: scaleY(1); }
-      97% { transform: scaleY(0.12); }
-    }
-    .felix-float { animation: floatFelix 3.6s ease-in-out infinite; }
-    .felix-blink { animation: blinkEye 5.2s ease-in-out infinite; transform-origin: center; }
-    .pupil-smooth { transition: transform 0.08s ease-out; }
   </style>
 </head>
 <body class="h-screen overflow-hidden bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex h-full">
-    <!-- Sidebar: Divisions / Clinics -->
+    <!-- Sidebar: Divisões / Conversas -->
     <aside id="sidebar" class="hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-white md:flex dark:border-zinc-800 dark:bg-zinc-900">
       <div class="flex h-14 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
         <div class="flex items-center gap-2">
           <span class="inline-flex h-7 w-7 items-center justify-center">
-            <img src="../../assets/noko/icon-bot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
-            <img src="../../assets/noko/icon-bot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
+            <img src="../../assets/noko/mascot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
+            <img src="../../assets/noko/mascot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
           </span>
           <span class="text-sm font-bold tracking-tight">Noko Bot</span>
         </div>
-        <button type="button" onclick="createDivisionPrompt()" title="Nova divisão"
-          class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+        <button type="button" onclick="openNewDivisionBox()" title="Nova conversa"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
           <i data-lucide="plus" class="h-3.5 w-3.5"></i>
         </button>
       </div>
 
-      <div class="flex-1 space-y-1 overflow-y-auto p-3">
-        <p class="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Divisões</p>
+      <div class="flex-1 space-y-2 overflow-y-auto p-3">
+        <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Divisões</p>
+        <div id="newDivBoxDesktop" class="hidden"></div>
         <div id="divisionList" class="space-y-1"></div>
       </div>
 
       <div class="border-t border-zinc-200 p-3 dark:border-zinc-800">
         <button type="button" onclick="goBackCentral()"
-          class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+          class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
           <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Voltar para Central</span>
         </button>
       </div>
@@ -71,25 +57,25 @@
     <!-- Main Chat Area -->
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex min-w-0 items-center gap-2.5">
           <button type="button" onclick="toggleMobileSidebar()" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 md:hidden dark:border-zinc-700">
             <i data-lucide="menu" class="h-4 w-4"></i>
           </button>
           <span class="inline-flex h-7 w-7 items-center justify-center md:hidden">
-            <img src="../../assets/noko/icon-bot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
-            <img src="../../assets/noko/icon-bot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
+            <img src="../../assets/noko/mascot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
+            <img src="../../assets/noko/mascot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
           </span>
           <div class="min-w-0">
             <p id="activeDivisionTitle" class="truncate text-sm font-bold">Geral</p>
-            <p id="activeDivisionSub" class="truncate text-[10px] text-zinc-500">Felix está pronto para ajudar</p>
+            <p id="activeDivisionSub" class="truncate text-[10px] text-zinc-500">Noko está pronto para ajudar.</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="clearActiveChat()" title="Limpar conversa"
-            class="inline-flex h-8 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+            class="inline-flex h-8 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
             <i data-lucide="trash-2" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Limpar</span>
           </button>
-          <button type="button" onclick="toggleTheme()" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+          <button type="button" onclick="toggleTheme()" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
             <i data-lucide="moon" class="h-4 w-4 dark:hidden"></i>
             <i data-lucide="sun" class="hidden h-4 w-4 dark:block"></i>
           </button>
@@ -102,7 +88,7 @@
 
       <footer class="shrink-0 border-t border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <form onsubmit="handleSend(event)" class="mx-auto flex max-w-3xl items-end gap-2">
-          <textarea id="msgInput" rows="1" placeholder="Pergunte qualquer coisa ao Felix..."
+          <textarea id="msgInput" rows="1" placeholder="Pergunte qualquer coisa ao Noko..."
             onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend(event);}"
             class="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100"></textarea>
           <button id="sendBtn" type="submit"
@@ -110,7 +96,7 @@
             <i data-lucide="arrow-up" class="h-4 w-4"></i>
           </button>
         </form>
-        <p class="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-zinc-400">Noko Bot · Felix · v0.0.1 Beta</p>
+        <p class="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-zinc-400">Noko Bot · v0.0.2 Beta</p>
       </footer>
     </div>
   </div>
@@ -120,8 +106,9 @@
     <div class="flex h-full w-64 flex-col bg-white p-3 dark:bg-zinc-900">
       <div class="mb-3 flex items-center justify-between">
         <span class="text-sm font-bold">Divisões</span>
-        <button type="button" onclick="createDivisionPrompt()" class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 px-2 text-xs font-medium dark:border-zinc-700">+ Nova</button>
+        <button type="button" onclick="openNewDivisionBox()" class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 px-2 text-xs font-medium dark:border-zinc-700">+ Nova</button>
       </div>
+      <div id="newDivBoxMobile" class="mb-2 hidden"></div>
       <div id="divisionListMobile" class="flex-1 space-y-1 overflow-y-auto"></div>
     </div>
   </div>
@@ -135,6 +122,10 @@
       db: { divisions: [] },
       activeId: 'geral',
       sending: false,
+      creatingNew: false,
+      editingId: null,
+      confirmDeleteId: null,
+      confirmClear: false,
     };
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
@@ -199,27 +190,86 @@
     };
 
     window.selectDivision = (id) => {
+      if (state.editingId === id) return;
       state.activeId = id;
+      state.confirmDeleteId = null;
+      state.confirmClear = false;
       document.getElementById('mobileDrawer').classList.add('hidden');
       render();
     };
 
-    window.createDivisionPrompt = () => {
-      const name = prompt('Nome da nova divisão (ex.: Clínica Bella, Marketing, Atendimento):');
-      if (!name || !name.trim()) return;
-      const id = 'div_' + Date.now().toString(36);
-      state.db.divisions.push({ id, name: name.trim(), kind: 'custom', messages: [], createdAt: Date.now() });
+    window.openNewDivisionBox = () => {
+      state.creatingNew = true;
+      state.editingId = null;
+      render();
+      setTimeout(() => {
+        const inp = document.querySelector('#newDivBoxDesktop input:not([style*="none"]), #newDivBoxMobile input');
+        if (inp) inp.focus();
+      }, 30);
+    };
+
+    window.cancelNewDivision = () => {
+      state.creatingNew = false;
+      render();
+    };
+
+    window.submitNewDivision = (e, inputId) => {
+      if (e) e.preventDefault();
+      const inp = document.getElementById(inputId);
+      const name = inp ? String(inp.value || '').trim() : '';
+      const finalName = name || `Conversa ${state.db.divisions.length + 1}`;
+      const id = 'div_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+      state.db.divisions.push({ id, name: finalName, kind: 'custom', messages: [], createdAt: Date.now() });
       state.activeId = id;
+      state.creatingNew = false;
       saveDb();
       render();
     };
 
-    window.deleteDivision = (id, ev) => {
+    window.startRenameDivision = (id, ev) => {
+      if (ev) ev.stopPropagation();
+      state.editingId = id;
+      state.creatingNew = false;
+      state.confirmDeleteId = null;
+      render();
+      setTimeout(() => {
+        const inp = document.querySelector(`[data-rename-input="${id}"]`);
+        if (inp) { inp.focus(); inp.select(); }
+      }, 30);
+    };
+
+    window.cancelRenameDivision = (ev) => {
+      if (ev) ev.stopPropagation();
+      state.editingId = null;
+      render();
+    };
+
+    window.saveRenameDivision = (id, ev, inputEl) => {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      const inp = inputEl || document.querySelector(`[data-rename-input="${id}"]`);
+      const nextName = inp ? String(inp.value || '').trim() : '';
+      if (nextName) {
+        const d = state.db.divisions.find(x => x.id === id);
+        if (d) d.name = nextName.slice(0, 60);
+        saveDb();
+      }
+      state.editingId = null;
+      render();
+    };
+
+    window.requestDeleteDivision = (id, ev) => {
       if (ev) ev.stopPropagation();
       if (id === 'geral') return;
-      if (!confirm('Excluir esta divisão e todo o histórico dela?')) return;
+      state.confirmDeleteId = state.confirmDeleteId === id ? null : id;
+      render();
+    };
+
+    window.confirmDeleteDivision = (id, ev) => {
+      if (ev) ev.stopPropagation();
+      if (id === 'geral') return;
       state.db.divisions = state.db.divisions.filter(d => d.id !== id);
       if (state.activeId === id) state.activeId = 'geral';
+      state.confirmDeleteId = null;
       saveDb();
       render();
     };
@@ -227,7 +277,6 @@
     window.clearActiveChat = () => {
       const div = getActiveDivision();
       if (!div || !div.messages.length) return;
-      if (!confirm('Limpar as mensagens desta divisão?')) return;
       div.messages = [];
       saveDb();
       render();
@@ -241,70 +290,97 @@
       }
     };
 
-    function renderFelixSvg() {
+    function renderNokoMascot() {
       return `
-        <div class="felix-float relative mx-auto flex h-36 w-36 items-center justify-center select-none">
-          <svg id="felixMascot" viewBox="0 0 200 200" class="h-full w-full drop-shadow-sm">
-            <!-- Ears -->
-            <ellipse cx="78" cy="48" rx="16" ry="38" transform="rotate(-10 78 48)" class="fill-zinc-900 dark:fill-zinc-100" />
-            <ellipse cx="122" cy="48" rx="16" ry="38" transform="rotate(10 122 48)" class="fill-zinc-900 dark:fill-zinc-100" />
-            <!-- Back orbit ring -->
-            <ellipse cx="100" cy="118" rx="74" ry="26" transform="rotate(-18 100 118)" fill="none" stroke-width="6" class="stroke-zinc-900 dark:stroke-zinc-100" opacity="0.22" />
-            <!-- Head -->
-            <circle cx="100" cy="114" r="46" class="fill-zinc-900 dark:fill-zinc-100" />
-            <!-- Visor -->
-            <rect x="66" y="96" width="68" height="34" rx="17" class="fill-zinc-50 dark:fill-zinc-950" />
-            <!-- Eyes (tracked pupils) -->
-            <g class="felix-blink">
-              <circle cx="84" cy="113" r="10" class="fill-zinc-200 dark:fill-zinc-800" />
-              <circle cx="116" cy="113" r="10" class="fill-zinc-200 dark:fill-zinc-800" />
-              <circle id="pupilL" cx="84" cy="113" r="6" class="pupil-smooth fill-zinc-950 dark:fill-white" />
-              <circle id="pupilR" cx="116" cy="113" r="6" class="pupil-smooth fill-zinc-950 dark:fill-white" />
-              <circle id="glintL" cx="82" cy="111" r="2" class="pupil-smooth fill-white dark:fill-zinc-900" />
-              <circle id="glintR" cx="114" cy="111" r="2" class="pupil-smooth fill-white dark:fill-zinc-900" />
-            </g>
-            <!-- Front orbit arc -->
-            <path d="M 28 134 C 55 158, 145 140, 174 98" fill="none" stroke-width="6" stroke-linecap="round" class="stroke-zinc-900 dark:stroke-zinc-100" />
-            <!-- Sparkle star -->
-            <path d="M164 62 Q166 76 180 78 Q166 80 164 94 Q162 80 148 78 Q162 76 164 62 Z" class="fill-zinc-900 dark:fill-zinc-100" />
+        <div class="relative mx-auto flex h-36 w-36 items-center justify-center select-none">
+          <img src="../../assets/noko/mascot-dark.png" alt="Noko" class="block h-32 w-32 object-contain dark:hidden" draggable="false" />
+          <img src="../../assets/noko/mascot-light.png" alt="Noko" class="hidden h-32 w-32 object-contain dark:block" draggable="false" />
+          <svg viewBox="0 0 40 40" class="pointer-events-none absolute top-7 right-6 h-7 w-7 fill-zinc-900 dark:fill-zinc-100" aria-hidden="true">
+            <path d="M20 2 Q22 17 38 20 Q22 23 20 38 Q18 23 2 20 Q18 17 20 2 Z" />
           </svg>
         </div>
       `;
     }
 
-    function updateFelixEyes(clientX, clientY) {
-      const svg = document.getElementById('felixMascot');
-      if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height * 0.56;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
-      const angle = Math.atan2(dy, dx);
-      const dist = Math.min(4.2, Math.hypot(dx, dy) / 55);
-      const ox = Math.cos(angle) * dist;
-      const oy = Math.sin(angle) * dist;
-      ['pupilL', 'pupilR', 'glintL', 'glintR'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.style.transform = `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px)`;
-      });
+    function renderNewDivisionBox(containerId, suffix) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      if (!state.creatingNew) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const inputId = 'newDivInput_' + suffix;
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <form onsubmit="submitNewDivision(event, '${inputId}')" class="rounded-xl border border-zinc-300 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-950">
+          <input id="${inputId}" type="text" placeholder="Nome da conversa..." maxlength="60"
+            onkeydown="if(event.key==='Escape')cancelNewDivision()"
+            class="h-8 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-xs outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-100" />
+          <div class="mt-1.5 flex items-center justify-end gap-1.5">
+            <button type="button" onclick="cancelNewDivision()" class="rounded-lg px-2 py-1 text-[10px] font-medium text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800">Cancelar</button>
+            <button type="submit" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Criar</button>
+          </div>
+        </form>
+      `;
     }
-    window.addEventListener('mousemove', (e) => updateFelixEyes(e.clientX, e.clientY));
 
-    function renderDivisionsInto(elId) {
+    function renderDivisionsInto(elId, suffix) {
       const el = document.getElementById(elId);
       if (!el) return;
       el.innerHTML = state.db.divisions.map(d => {
         const active = d.id === state.activeId;
-        const icon = d.kind === 'clinic' ? 'sparkles' : d.id === 'geral' ? 'message-square' : 'folder';
+        const isEditing = state.editingId === d.id;
+        const isConfirmDel = state.confirmDeleteId === d.id;
+        const icon = d.kind === 'clinic' ? 'sparkles' : d.id === 'geral' ? 'message-square' : 'message-circle';
+
+        if (isEditing) {
+          return `
+            <form onsubmit="saveRenameDivision('${d.id}', event, this.querySelector('input'))" onclick="event.stopPropagation()"
+              class="flex items-center gap-1 rounded-xl border border-zinc-900 bg-white px-2 py-1.5 dark:border-zinc-100 dark:bg-zinc-950">
+              <input type="text" data-rename-input="${d.id}" value="${esc(d.name)}" maxlength="60"
+                onkeydown="if(event.key==='Escape')cancelRenameDivision(event)"
+                class="min-w-0 flex-1 bg-transparent text-xs font-medium outline-none" />
+              <button type="submit" title="Salvar nome" class="rounded p-1 text-zinc-900 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-800">
+                <i data-lucide="check" class="h-3.5 w-3.5"></i>
+              </button>
+              <button type="button" onclick="cancelRenameDivision(event)" title="Cancelar" class="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                <i data-lucide="x" class="h-3.5 w-3.5"></i>
+              </button>
+            </form>
+          `;
+        }
+
+        if (isConfirmDel) {
+          return `
+            <div onclick="event.stopPropagation()" class="flex items-center justify-between gap-1 rounded-xl border border-zinc-300 bg-zinc-100 px-2.5 py-2 text-[11px] dark:border-zinc-700 dark:bg-zinc-800">
+              <span class="truncate font-medium">Excluir?</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="state.confirmDeleteId=null;render();" class="rounded px-1.5 py-0.5 text-[10px] hover:bg-zinc-200 dark:hover:bg-zinc-700">Não</button>
+                <button type="button" onclick="confirmDeleteDivision('${d.id}', event)" class="rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Sim</button>
+              </div>
+            </div>
+          `;
+        }
+
         return `
           <div onclick="selectDivision('${d.id}')"
-            class="group flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-medium transition ${active ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
+            class="group flex cursor-pointer items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${active ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
             <div class="flex min-w-0 items-center gap-2">
               <i data-lucide="${icon}" class="h-3.5 w-3.5 shrink-0"></i>
               <span class="truncate">${esc(d.name)}</span>
             </div>
-            ${d.id !== 'geral' ? `<button type="button" onclick="deleteDivision('${d.id}', event)" class="rounded p-0.5 opacity-60 hover:opacity-100" title="Excluir divisão"><i data-lucide="x" class="h-3 w-3"></i></button>` : ''}
+            <div class="flex shrink-0 items-center gap-0.5">
+              <button type="button" onclick="startRenameDivision('${d.id}', event)" title="Renomear conversa"
+                class="rounded p-1 transition ${active ? 'opacity-85 hover:bg-white/15 hover:opacity-100 dark:hover:bg-black/15' : 'opacity-50 group-hover:opacity-100 hover:bg-zinc-200 dark:hover:bg-zinc-700'}">
+                <i data-lucide="pencil" class="h-3 w-3"></i>
+              </button>
+              ${d.id !== 'geral' ? `
+                <button type="button" onclick="requestDeleteDivision('${d.id}', event)" title="Excluir conversa"
+                  class="rounded p-1 transition ${active ? 'opacity-70 hover:bg-white/15 hover:opacity-100 dark:hover:bg-black/15' : 'opacity-40 group-hover:opacity-100 hover:bg-zinc-200 dark:hover:bg-zinc-700'}">
+                  <i data-lucide="x" class="h-3 w-3"></i>
+                </button>` : ''}
+            </div>
           </div>
         `;
       }).join('');
@@ -317,21 +393,21 @@
 
       if (!div.messages.length) {
         const greet = getGreeting();
-        const ctxText = div.kind === 'clinic'
-          ? `Esta divisão é exclusiva para a clínica <strong>${esc(div.name)}</strong>.`
-          : 'Mova o mouse para ver o Felix acompanhar você!';
+        const clinicBanner = div.kind === 'clinic'
+          ? `<p class="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">Divisão exclusiva da clínica <strong>${esc(div.name)}</strong>.</p>`
+          : '';
         box.innerHTML = `
-          <div class="flex flex-col items-center justify-center py-8 text-center">
-            ${renderFelixSvg()}
-            <h1 class="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">${greet}! Eu sou o Felix.</h1>
-            <p class="mt-1.5 max-w-md text-xs text-zinc-500 dark:text-zinc-400">${ctxText}</p>
-            <div class="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">
+          <div class="flex flex-col items-center justify-center py-10 text-center">
+            ${renderNokoMascot()}
+            <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">${greet}! Eu sou o Noko.</h1>
+            ${clinicBanner}
+            <div class="mt-6 grid w-full max-w-xl gap-2.5 sm:grid-cols-2">
               ${[
                 'Crie uma legenda para post de Instagram da clínica',
                 'Monte uma mensagem educada de confirmação de agenda',
                 'Ideias de promoção para fidelizar clientes',
                 'Explique cuidados pós-procedimento facial',
-              ].map(q => `<button type="button" onclick="useQuickPrompt('${q}')" class="rounded-2xl border border-zinc-200 bg-white px-3.5 py-2.5 text-left text-xs font-medium hover:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-100">${q}</button>`).join('')}
+              ].map(q => `<button type="button" onclick="useQuickPrompt('${q}')" class="rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-left text-xs font-medium shadow-2xs transition hover:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-100">${q}</button>`).join('')}
             </div>
           </div>
         `;
@@ -345,8 +421,8 @@
         return `
           <div class="flex items-start gap-2.5">
             <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
-              <img src="../../assets/noko/icon-bot-dark.png" alt="Felix" class="block h-5 w-5 object-contain dark:hidden" />
-              <img src="../../assets/noko/icon-bot-light.png" alt="Felix" class="hidden h-5 w-5 object-contain dark:block" />
+              <img src="../../assets/noko/mascot-dark.png" alt="Noko" class="block h-6 w-6 object-contain dark:hidden" />
+              <img src="../../assets/noko/mascot-light.png" alt="Noko" class="hidden h-6 w-6 object-contain dark:block" />
             </span>
             <div class="max-w-[85%] rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-900">${esc(m.text)}</div>
           </div>
@@ -356,7 +432,7 @@
           <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i>
           </span>
-          <span>Felix está pensando...</span>
+          <span>Noko está pensando...</span>
         </div>
       ` : '');
 
@@ -382,13 +458,13 @@
       if (btn) btn.disabled = true;
 
       try {
-        const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Felix'}: ${m.text}`).join('\n');
-        const system = `Você é Felix, o assistente oficial da Noko Tech (Noko Bot), amigável, direto e inteligente, respondendo sempre em português do Brasil. Contexto atual: divisão "${div.name}".`;
+        const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Noko'}: ${m.text}`).join('\n');
+        const system = `Você é Noko, o assistente oficial da Noko Tech (Noko Bot), amigável, direto e inteligente, respondendo sempre em português do Brasil. Contexto atual: conversa "${div.name}".`;
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            prompt: `${recent}\nFelix:`,
+            prompt: `${recent}\nNoko:`,
             system,
             maxTokens: 700,
             temperature: 0.65,
@@ -412,9 +488,11 @@
       const titleEl = document.getElementById('activeDivisionTitle');
       const subEl = document.getElementById('activeDivisionSub');
       if (titleEl) titleEl.textContent = div.name;
-      if (subEl) subEl.textContent = div.kind === 'clinic' ? `Divisão exclusiva da clínica · ${getGreeting()}!` : `${getGreeting()}! Felix está pronto para ajudar.`;
-      renderDivisionsInto('divisionList');
-      renderDivisionsInto('divisionListMobile');
+      if (subEl) subEl.textContent = div.kind === 'clinic' ? `Divisão exclusiva da clínica · ${getGreeting()}!` : `${getGreeting()}! Noko está pronto para ajudar.`;
+      renderNewDivisionBox('newDivBoxDesktop', 'desktop');
+      renderNewDivisionBox('newDivBoxMobile', 'mobile');
+      renderDivisionsInto('divisionList', 'desktop');
+      renderDivisionsInto('divisionListMobile', 'mobile');
       renderMessages();
       if (window.lucide) lucide.createIcons();
     }

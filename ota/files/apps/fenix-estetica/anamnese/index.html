@@ -8,26 +8,46 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }</style>
 </head>
 <body class="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 antialiased">
   <main id="root" class="mx-auto max-w-2xl"></main>
   <script>
-    const NUVEM_URL = 'https://fenix-api.geniterapeuta12.workers.dev';
-    const NUVEM_KEY = 'fenix-publica-2026';
+    const FB_CONFIG = {
+      apiKey: 'AIzaSyCynIY4-j0aqTAmcr4KCn6nvFSBj4qNt8A',
+      authDomain: 'fenix-tech.firebaseapp.com',
+      projectId: 'fenix-tech',
+      storageBucket: 'fenix-tech.firebasestorage.app',
+      messagingSenderId: '18388019659',
+      appId: '1:18388019659:web:80bbeec114ff0dab696e4e',
+    };
+
     const params = new URLSearchParams(window.location.search);
     const clinicId = params.get('c') || '';
     const formId = params.get('f') || '';
     const clientId = params.get('cli') || '';
     const clientName = params.get('n') || '';
-    const storeKey = `noko_anam_sub_${clinicId}_${formId}_${clientId || 'anon'}`;
+    const rawTok = params.get('tok') || '';
+    const safeTok = (rawTok || `${clinicId}_${formId}_${clientId || 'anon'}`)
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 90);
+    const safeClinicKey = (clinicId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 70);
+    const docId = 'anam_' + safeTok;
+    const inboxDocId = 'anam_idx_' + safeClinicKey;
+    const storeKey = 'noko_anam_sub_' + safeTok;
 
     let formDef = null;
-    let existingResp = null; // { id, respostas }
+    let existingResp = null;
     let editMode = false;
     let confirming = false;
+    let saving = false;
+    let lastSyncError = '';
     let currentAnswers = {};
     let sigPads = {};
+    let fbDb = null;
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
     function todayISO() { return new Date().toISOString().slice(0, 10); }
@@ -46,41 +66,101 @@
       }
     }
 
-    async function cloudGet(table, queryStr) {
-      const res = await fetch(`${NUVEM_URL}/rest/v1/${table}?${queryStr}`, {
-        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + NUVEM_KEY },
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      return Array.isArray(data) ? data : [];
+    async function ensureFbDb() {
+      if (!window.firebase) return null;
+      if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+      if (!firebase.auth().currentUser) {
+        await firebase.auth().signInAnonymously();
+      }
+      fbDb = firebase.firestore();
+      return fbDb;
+    }
+
+    // Compress signature dataURL so Firestore document stays well under 1MB
+    function compactRespostas(resps) {
+      return (resps || []).map(r => ({
+        pergunta: String(r.pergunta || '').slice(0, 300),
+        resposta: String(r.resposta || '').slice(0, 180000),
+      }));
     }
 
     async function cloudSaveResp(rec) {
-      const body = {
-        id: rec.id,
-        clinic_id: clinicId,
-        formulario_id: formId,
-        pessoa: clientName || rec.pessoa || 'Cliente',
-        respostas: [{ __meta: true, clientId: clientId || null, titulo: formDef.titulo || 'Anamnese' }, ...rec.respostas],
-        criado_em: rec.data || todayISO(),
-        ts: Date.now(),
+      const db = await ensureFbDb();
+      if (!db) throw new Error('Serviço de sincronização indisponível.');
+
+      const payload = {
+        clientId: String(clientId || rec.clientId || safeTok).slice(0, 100),
+        nome: String(clientName || rec.pessoa || 'Cliente').slice(0, 160),
+        acesso: true,
+        clinicId: String(clinicId || '').slice(0, 120),
+        formId: String(formId || '').slice(0, 120),
+        titulo: String(formDef && formDef.titulo ? formDef.titulo : 'Anamnese').slice(0, 160),
+        respId: String(rec.id).slice(0, 100),
+        data: String(rec.data || todayISO()).slice(0, 32),
+        respostasJson: JSON.stringify(compactRespostas(rec.respostas)),
+        updatedAt: Date.now(),
       };
-      // Try PATCH first (edit), then POST (first submit)
-      let res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(rec.id)}`, {
-        method: 'PATCH',
-        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + NUVEM_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-        body: JSON.stringify(body),
-      });
-      if (res.ok) {
-        const arr = await res.json();
-        if (Array.isArray(arr) && arr.length) return true;
+      // Save exact response document (<= 10 keys, satisfies portalClients rules)
+      await db.collection('portalClients').doc(docId).set(payload, { merge: true });
+
+      // Register this token inside the clinic's inbox doc so ANY clinic device discovers it
+      if (clinicId) {
+        try {
+          const idxRef = db.collection('portalClients').doc(inboxDocId);
+          const snap = await idxRef.get();
+          let list = [];
+          if (snap.exists) {
+            const d = snap.data() || {};
+            try { list = JSON.parse(d.tokensJson || '[]'); } catch { list = []; }
+            if (!Array.isArray(list)) list = [];
+          }
+          const filtered = list.filter(x => x && x.tok !== safeTok);
+          filtered.unshift({
+            tok: safeTok,
+            respId: rec.id,
+            formId: formId || '',
+            clientId: clientId || '',
+            nome: payload.nome,
+            updatedAt: payload.updatedAt,
+          });
+          await idxRef.set({
+            clientId: safeClinicKey,
+            nome: 'Anamnese Inbox',
+            acesso: true,
+            clinicId: String(clinicId).slice(0, 120),
+            tokensJson: JSON.stringify(filtered.slice(0, 120)),
+            updatedAt: payload.updatedAt,
+          }, { merge: true });
+        } catch (idxErr) {
+          console.warn('Inbox index update warn:', idxErr?.message || idxErr);
+        }
       }
-      res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas`, {
-        method: 'POST',
-        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + NUVEM_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      return res.ok;
+      return true;
+    }
+
+    async function cloudLoadExisting() {
+      try {
+        if (!window.firebase) return null;
+        if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+        const db = firebase.firestore();
+        const snap = await db.collection('portalClients').doc(docId).get();
+        if (!snap.exists) return null;
+        const d = snap.data() || {};
+        const arr = JSON.parse(d.respostasJson || '[]');
+        if (!Array.isArray(arr)) return null;
+        return {
+          id: d.respId || uid(),
+          formId: d.formId || formId,
+          clientId: d.clientId || clientId || null,
+          pessoa: d.nome || clientName || 'Cliente',
+          titulo: d.titulo || (formDef && formDef.titulo) || 'Anamnese',
+          data: d.data || todayISO(),
+          respostas: arr,
+          updatedAt: d.updatedAt || Date.now(),
+        };
+      } catch {
+        return null;
+      }
     }
 
     function normQ(q) {
@@ -107,12 +187,18 @@
       if (existingResp && !editMode) {
         root.innerHTML = `<div class="space-y-4">
           <div class="rounded-2xl border border-zinc-200 border-t-4 border-t-zinc-900 bg-white p-6 shadow-xs">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Anamnese enviada</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              ${lastSyncError ? 'Salvo neste dispositivo (erro ao enviar)' : 'Anamnese enviada e sincronizada'}
+            </p>
             <h1 class="mt-1 text-xl font-bold">${esc(formDef.titulo)}</h1>
-            <p class="mt-2 text-sm text-zinc-600">Suas respostas já foram registradas${clientName ? ' para <strong>' + esc(clientName) + '</strong>' : ''}. Não é possível enviar duas vezes, mas você pode corrigir ou editar suas respostas abaixo.</p>
-            <button type="button" onclick="editMode=true;render();" class="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-zinc-900 px-5 text-xs font-semibold text-white hover:bg-zinc-800">
-              Editar minhas respostas
-            </button>
+            ${lastSyncError ? `<p class="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">${esc(lastSyncError)}</p>` : ''}
+            <p class="mt-2 text-sm text-zinc-600">Suas respostas foram registradas${clientName ? ' para <strong>' + esc(clientName) + '</strong>' : ''}. Não é possível enviar duas vezes, mas você pode corrigir ou editar suas respostas abaixo.</p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" onclick="editMode=true;render();" class="inline-flex h-10 items-center justify-center rounded-xl bg-zinc-900 px-5 text-xs font-semibold text-white hover:bg-zinc-800">
+                Editar minhas respostas
+              </button>
+              ${lastSyncError ? `<button type="button" onclick="retryCloudSave()" class="inline-flex h-10 items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 text-xs font-semibold hover:bg-zinc-50">Tentar enviar novamente</button>` : ''}
+            </div>
           </div>
           <div class="space-y-2.5">
             ${(existingResp.respostas || []).map((r, i) => `
@@ -174,8 +260,8 @@
               <p class="text-sm font-bold">Confirmar envio da anamnese?</p>
               <p class="mt-1 text-xs text-zinc-600">Revise suas respostas. Depois de confirmar, este link ficará salvo para edição caso precise ajustar algo.</p>
               <div class="mt-4 flex gap-2">
-                <button type="button" onclick="confirming=false;saveDraftFromDom();render();" class="h-11 rounded-xl border border-zinc-300 px-4 text-xs font-semibold">Voltar e revisar</button>
-                <button type="button" onclick="doFinalSubmit()" class="h-11 flex-1 rounded-xl bg-zinc-900 text-xs font-bold text-white hover:bg-zinc-800">Confirmar e enviar</button>
+                <button type="button" ${saving ? 'disabled' : ''} onclick="confirming=false;saveDraftFromDom();render();" class="h-11 rounded-xl border border-zinc-300 px-4 text-xs font-semibold disabled:opacity-50">Voltar e revisar</button>
+                <button type="button" ${saving ? 'disabled' : ''} onclick="doFinalSubmit()" class="h-11 flex-1 rounded-xl bg-zinc-900 text-xs font-bold text-white hover:bg-zinc-800 disabled:opacity-50">${saving ? 'Enviando...' : 'Confirmar e enviar'}</button>
               </div>
             </div>
           ` : `
@@ -189,7 +275,6 @@
         </form>
       `;
 
-      // Init signature canvases
       qs.forEach((q, i) => {
         if (q.tipo !== 'assinatura') return;
         const c = document.getElementById('sig_' + i);
@@ -209,7 +294,7 @@
         };
         c.onpointerdown = (e) => { e.preventDefault(); drawing = true; hasInk = true; const p = getPt(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); try { c.setPointerCapture(e.pointerId); } catch {} };
         c.onpointermove = (e) => { if (!drawing) return; e.preventDefault(); const p = getPt(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
-        const end = () => { if (!drawing) return; drawing = false; if (hasInk) currentAnswers[i] = c.toDataURL('image/png'); };
+        const end = () => { if (!drawing) return; drawing = false; if (hasInk) currentAnswers[i] = c.toDataURL('image/png', 0.8); };
         c.onpointerup = end; c.onpointercancel = end;
         sigPads[i] = { c, ctx, getHasInk: () => hasInk, clear: () => { ctx.clearRect(0, 0, c.width, c.height); hasInk = false; currentAnswers[i] = ''; } };
       });
@@ -245,7 +330,23 @@
       });
     }
 
+    window.retryCloudSave = async () => {
+      if (!existingResp) return;
+      lastSyncError = '';
+      try {
+        await cloudSaveResp(existingResp);
+      } catch (err) {
+        lastSyncError = err?.message || 'Falha ao enviar para a clínica.';
+      }
+      render();
+    };
+
     window.doFinalSubmit = async () => {
+      if (saving) return;
+      saving = true;
+      lastSyncError = '';
+      render();
+
       const qs = (formDef.perguntas || []).map(normQ);
       const respostas = qs.map((q, i) => ({ pergunta: q.texto, resposta: String(currentAnswers[i] || '') }));
       const rec = {
@@ -256,10 +357,17 @@
         titulo: formDef.titulo || 'Anamnese',
         data: todayISO(),
         respostas,
+        updatedAt: Date.now(),
       };
       existingResp = rec;
       try { localStorage.setItem(storeKey, JSON.stringify(rec)); } catch {}
-      try { await cloudSaveResp(rec); } catch {}
+      try {
+        await cloudSaveResp(rec);
+      } catch (err) {
+        console.error('Anamnese cloud save failed:', err);
+        lastSyncError = err?.message || 'Não foi possível enviar para a clínica. Tente novamente.';
+      }
+      saving = false;
       confirming = false;
       editMode = false;
       render();
@@ -267,32 +375,19 @@
     };
 
     (async function boot() {
-      // 1. Load form definition from hash snapshot or cloud
       const snap = decodeHashPayload();
       if (snap && snap.titulo && Array.isArray(snap.perguntas)) {
         formDef = snap;
-      } else if (clinicId && formId) {
-        const rows = await cloudGet('formularios', `id=eq.${encodeURIComponent(formId)}&clinic_id=eq.${encodeURIComponent(clinicId)}`);
-        if (rows.length) {
-          const r = rows[0];
-          const est = Array.isArray(r.estrutura) ? r.estrutura : (typeof r.estrutura === 'string' ? JSON.parse(r.estrutura || '[]') : []);
-          formDef = { id: r.id, titulo: r.titulo || 'Anamnese', descr: r.descr || '', perguntas: est };
-        }
       }
-      // 2. Check existing submission (prevents filling twice!)
       try {
         const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
         if (saved && saved.id) existingResp = saved;
       } catch {}
-      if (!existingResp && clinicId && formId && clientId) {
-        const rRows = await cloudGet('formulario_respostas', `clinic_id=eq.${encodeURIComponent(clinicId)}&formulario_id=eq.${encodeURIComponent(formId)}`);
-        for (const row of rRows) {
-          const arr = Array.isArray(row.respostas) ? row.respostas : (typeof row.respostas === 'string' ? JSON.parse(row.respostas || '[]') : []);
-          const meta = arr.find(x => x && x.__meta === true);
-          if (meta && meta.clientId === clientId) {
-            existingResp = { id: row.id, respostas: arr.filter(x => !(x && x.__meta === true)) };
-            break;
-          }
+      if (!existingResp) {
+        const remote = await cloudLoadExisting();
+        if (remote) {
+          existingResp = remote;
+          try { localStorage.setItem(storeKey, JSON.stringify(remote)); } catch {}
         }
       }
       if (existingResp && formDef) {

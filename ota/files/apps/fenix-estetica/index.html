@@ -809,27 +809,110 @@ async function syncAll() {
 }
 
 window.refreshOnlineResps = async function refreshOnlineResps(silent = false) {
-  if (!REMOTE || !CLINIC_ID || syncing) return;
+  if (!CLINIC_ID) return;
+  let changed = false;
+  let addedCount = 0;
+
+  // 1) Pull responses submitted via public browser links (Firebase Firestore portalClients)
   try {
-    const q = await SB.from(TABLES.resp.table).select('*').eq('clinic_id', CLINIC_ID);
-    if (q && !q.error) {
-      const remoteRows = filterOutDeleted('resp', (q.data || []).map(TABLES.resp.fromDb));
-      const prevSig = JSON.stringify(DB.resp.map(x => x.id + ':' + (x.ts || 0)));
-      const nextSig = JSON.stringify(remoteRows.map(x => x.id + ':' + (x.ts || 0)));
-      if (prevSig !== nextSig) {
-        DB.resp = remoteRows;
-        synced.resp = JSON.parse(JSON.stringify(remoteRows));
-        saveLocalCache();
-        if (state.nav === 'documentos' && state.docTab === 'formularios' && state.formMode === 'list') {
-          renderApp();
+    const db = await ensureFbPortalDb();
+    if (db) {
+      const safeClinicKey = String(CLINIC_ID || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 70);
+      const tokenSet = new Set();
+
+      // Local tokens generated on this device
+      try {
+        const localLinks = JSON.parse(localStorage.getItem('fenix_anam_links_v1') || '[]');
+        if (Array.isArray(localLinks)) localLinks.forEach(x => { if (x && x.tok) tokenSet.add(String(x.tok)); });
+      } catch {}
+
+      // Cloud inbox doc updated by clients from ANY browser/device
+      try {
+        const idxSnap = await db.collection('portalClients').doc('anam_idx_' + safeClinicKey).get();
+        if (idxSnap.exists) {
+          const d = idxSnap.data() || {};
+          const list = JSON.parse(d.tokensJson || '[]');
+          if (Array.isArray(list)) list.forEach(x => { if (x && x.tok) tokenSet.add(String(x.tok)); });
         }
-        if (!silent) toast('Respostas atualizadas da nuvem!');
-      } else if (!silent) {
-        toast('Respostas já estão atualizadas.');
+      } catch {}
+
+      const deletedSet = getDeletedIds('resp');
+      for (const tok of tokenSet) {
+        const safeTok = String(tok).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 90);
+        try {
+          const snap = await db.collection('portalClients').doc('anam_' + safeTok).get();
+          if (!snap.exists) continue;
+          const d = snap.data() || {};
+          if (d.clinicId && d.clinicId !== CLINIC_ID) continue;
+          const rid = String(d.respId || ('resp_' + safeTok));
+          if (deletedSet.has(rid)) continue;
+          const resps = JSON.parse(d.respostasJson || '[]');
+          if (!Array.isArray(resps)) continue;
+          const rec = {
+            id: rid,
+            formId: d.formId || '',
+            clientId: d.clientId && d.clientId !== safeTok ? d.clientId : null,
+            pessoa: d.nome || 'Cliente',
+            titulo: d.titulo || 'Anamnese',
+            data: d.data || todayISO(),
+            respostas: resps,
+            ts: Number(d.updatedAt) || Date.now(),
+          };
+          const existingIdx = DB.resp.findIndex(x => x.id === rid);
+          if (existingIdx < 0) {
+            DB.resp.unshift(rec);
+            changed = true;
+            addedCount++;
+          } else if (Number(rec.ts) > Number(DB.resp[existingIdx].ts || 0)) {
+            DB.resp[existingIdx] = rec;
+            changed = true;
+          }
+        } catch {}
+      }
+      if (changed) {
+        saveLocalCache();
+        if (REMOTE && CLINIC_ID) { dirty.add('resp'); clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, 500); }
       }
     }
   } catch (err) {
-    if (!silent) toast('Erro ao atualizar respostas.');
+    console.warn('Firebase anamnese poll:', err?.message || err);
+  }
+
+  // 2) Also check Supabase/Cloudflare D1 when authenticated
+  if (REMOTE && CLINIC_ID && !syncing && !dirty.has('resp')) {
+    try {
+      const q = await SB.from(TABLES.resp.table).select('*').eq('clinic_id', CLINIC_ID);
+      if (q && !q.error) {
+        const remoteRows = filterOutDeleted('resp', (q.data || []).map(TABLES.resp.fromDb));
+        const byId = new Map();
+        remoteRows.forEach(r => byId.set(r.id, r));
+        // Keep any newer locally-pulled Firebase records
+        DB.resp.forEach(r => {
+          const prev = byId.get(r.id);
+          if (!prev || Number(r.ts || 0) > Number(prev.ts || 0)) byId.set(r.id, r);
+        });
+        const merged = Array.from(byId.values()).sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+        const prevSig = JSON.stringify(DB.resp.map(x => x.id + ':' + (x.ts || 0)));
+        const nextSig = JSON.stringify(merged.map(x => x.id + ':' + (x.ts || 0)));
+        if (prevSig !== nextSig) {
+          DB.resp = merged;
+          synced.resp = JSON.parse(JSON.stringify(remoteRows));
+          saveLocalCache();
+          changed = true;
+        }
+      }
+    } catch (err) {
+      if (!silent && !changed) toast('Erro ao atualizar respostas.');
+    }
+  }
+
+  if (changed) {
+    if (state.nav === 'documentos' && state.docTab === 'formularios' && state.formMode === 'list') {
+      renderApp();
+    }
+    if (!silent) toast(addedCount > 0 ? `${addedCount} nova(s) resposta(s) recebida(s)!` : 'Respostas atualizadas!');
+  } else if (!silent) {
+    toast('Respostas já estão atualizadas.');
   }
 };
 setInterval(() => {
@@ -3035,12 +3118,20 @@ window.copyAnamneseLink = (formId, cid) => {
   const f = getForm().find(x => x.id === formId);
   if (!f) return;
   const c = cid ? cliById(cid) : null;
+  const tok = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  try {
+    const list = JSON.parse(localStorage.getItem('fenix_anam_links_v1') || '[]');
+    const arr = Array.isArray(list) ? list : [];
+    arr.unshift({ tok, formId: f.id, clientId: cid || '', nome: c ? (c.nome || '') : '', createdAt: Date.now() });
+    localStorage.setItem('fenix_anam_links_v1', JSON.stringify(arr.slice(0, 120)));
+  } catch {}
   const base = 'https://u-gamma-five.vercel.app/apps/fenix-estetica/anamnese/index.html';
   const qs = new URLSearchParams({
     c: CLINIC_ID || '',
     f: f.id,
     cli: cid || '',
     n: c ? (c.nome || '') : '',
+    tok,
   });
   const snap = {
     id: f.id,
@@ -6000,10 +6091,139 @@ function renderMapaCanvasNow(previewStroke) {
     if (!c) return;
     const ctx = c.getContext('2d');
     drawMapaBackgroundAndImage(ctx, img, c.width, c.height, 'dark');
-    if (state.mapaAnatomyGuide) drawAnatomyGuideOverlay(ctx, c.width, c.height);
+    if (state.mapaAnatomyGuide || state.mapaAnatomyMode) {
+      drawAnatomyGuideOverlay(ctx, c.width, c.height, src);
+    }
     const list = previewStroke ? [...draft.items, previewStroke] : draft.items;
     drawMapaItems(ctx, list, c.width, c.height, c.width / 600);
   });
+}
+
+// --- Real Face Landmark Detection (MediaPipe FaceLandmarker 468 points) ---
+let _faceLandmarkerPromise = null;
+const _faceLandmarksCache = new Map(); // src -> { pts: [{x,y}], box: {x0,y0,x1,y1} } | null
+
+async function getFaceLandmarker() {
+  if (_faceLandmarkerPromise) return _faceLandmarkerPromise;
+  _faceLandmarkerPromise = (async () => {
+    const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const filesetResolver = await vision.FilesetResolver.forVisionTasks(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+    );
+    return vision.FaceLandmarker.createFromOptions(filesetResolver, {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+        delegate: 'GPU',
+      },
+      outputFaceBlendshapes: false,
+      runningMode: 'IMAGE',
+      numFaces: 1,
+    });
+  })().catch(() => null);
+  return _faceLandmarkerPromise;
+}
+
+async function detectFaceOnCurrentCanvas(src) {
+  if (!src) return null;
+  if (_faceLandmarksCache.has(src)) return _faceLandmarksCache.get(src);
+  try {
+    const fl = await getFaceLandmarker();
+    if (!fl) { _faceLandmarksCache.set(src, null); return null; }
+    // Run detection on an offscreen copy of the exact rendered image frame (no overlay)
+    const c = document.createElement('canvas');
+    c.width = 600; c.height = 800;
+    const ctx = c.getContext('2d');
+    const img = await new Promise((resolve) => loadMapaImageCached(src, resolve));
+    if (!img) return null;
+    drawMapaBackgroundAndImage(ctx, img, c.width, c.height, 'dark');
+    const res = fl.detect(c);
+    if (res && res.faceLandmarks && res.faceLandmarks.length) {
+      const pts = res.faceLandmarks[0];
+      let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+      for (const p of pts) {
+        if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x;
+        if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+      }
+      const out = { pts, box: { x0, y0, x1, y1 } };
+      _faceLandmarksCache.set(src, out);
+      return out;
+    }
+  } catch (e) {
+    console.warn('Face detect warn:', e?.message || e);
+  }
+  _faceLandmarksCache.set(src, null);
+  return null;
+}
+
+const FACE_OVAL_IDX = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10];
+const LEFT_EYE_IDX = [33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,33];
+const RIGHT_EYE_IDX = [362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,362];
+const LEFT_BROW_IDX = [70,63,105,66,107];
+const RIGHT_BROW_IDX = [336,296,334,293,300];
+const LIPS_OUTER_IDX = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185,61];
+const NOSE_BRIDGE_IDX = [168,6,197,195,5,4,1];
+const NOSE_BASE_IDX = [98,97,2,326,327];
+
+function strokeLandmarkPath(ctx, pts, indices, w, h) {
+  ctx.beginPath();
+  indices.forEach((idx, i) => {
+    const p = pts[idx];
+    if (!p) return;
+    if (i === 0) ctx.moveTo(p.x * w, p.y * h);
+    else ctx.lineTo(p.x * w, p.y * h);
+  });
+  ctx.stroke();
+}
+
+function drawAnatomyGuideOverlay(ctx, w, h, src) {
+  const det = src ? _faceLandmarksCache.get(src) : null;
+  if (det && det.pts && det.pts.length > 400) {
+    const pts = det.pts;
+    ctx.save();
+    // Face oval (exact detected jaw/cheeks/forehead)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = Math.max(1.8, w / 340);
+    ctx.setLineDash([]);
+    strokeLandmarkPath(ctx, pts, FACE_OVAL_IDX, w, h);
+
+    // Eyes, brows, nose, lips
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = Math.max(1.2, w / 440);
+    strokeLandmarkPath(ctx, pts, LEFT_EYE_IDX, w, h);
+    strokeLandmarkPath(ctx, pts, RIGHT_EYE_IDX, w, h);
+    strokeLandmarkPath(ctx, pts, LEFT_BROW_IDX, w, h);
+    strokeLandmarkPath(ctx, pts, RIGHT_BROW_IDX, w, h);
+    strokeLandmarkPath(ctx, pts, NOSE_BRIDGE_IDX, w, h);
+    strokeLandmarkPath(ctx, pts, NOSE_BASE_IDX, w, h);
+    strokeLandmarkPath(ctx, pts, LIPS_OUTER_IDX, w, h);
+
+    // Vertical facial midline + neck/platisma guides from real jaw corners
+    const top = pts[10], chin = pts[152];
+    const jawL = pts[172], jawR = pts[397];
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.beginPath();
+    ctx.moveTo(top.x * w, top.y * h);
+    ctx.lineTo(chin.x * w, Math.min(h * 0.98, (chin.y + (chin.y - top.y) * 0.35) * h));
+    ctx.stroke();
+
+    if (jawL && jawR) {
+      const neckLen = (chin.y - top.y) * 0.38;
+      ctx.beginPath();
+      ctx.moveTo(jawL.x * w, jawL.y * h);
+      ctx.lineTo((jawL.x - 0.025) * w, Math.min(h * 0.98, (jawL.y + neckLen) * h));
+      ctx.moveTo(jawR.x * w, jawR.y * h);
+      ctx.lineTo((jawR.x + 0.025) * w, Math.min(h * 0.98, (jawR.y + neckLen) * h));
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Subtle notice while real face detection loads
+  if (src && !_faceLandmarksCache.has(src)) {
+    detectFaceOnCurrentCanvas(src).then(() => renderMapaCanvasNow());
+  }
 }
 
 const ANATOMY_ZONES = [
@@ -6030,6 +6250,25 @@ const ANATOMY_ZONES = [
 ];
 
 function detectAnatomyZone(nx, ny) {
+  // Normalize cursor against REAL detected face bounding box when available!
+  try {
+    const draft = ensureToxDraft();
+    const src = getDraftSourceImagePath(draft);
+    const det = src ? _faceLandmarksCache.get(src) : null;
+    if (det && det.box) {
+      const b = det.box;
+      const bw = Math.max(0.05, b.x1 - b.x0);
+      const bh = Math.max(0.05, b.y1 - b.y0);
+      // Map detected face oval into reference normalized space (x: 0.23..0.77, y: 0.13..0.75)
+      const rx = 0.23 + ((nx - b.x0) / bw) * 0.54;
+      const ry = 0.13 + ((ny - b.y0) / bh) * 0.62;
+      if (ny > b.y1 && ny <= b.y1 + bh * 0.55 && nx >= b.x0 + bw * 0.05 && nx <= b.x1 - bw * 0.05) {
+        return { name: 'Pescoço / Platisma e Bandas', info: 'Aplicação superficial intradérmica/subcutânea nas bandas platismais. Evitar vasos profundos.', risk: 'medio' };
+      }
+      nx = rx;
+      ny = ry;
+    }
+  } catch {}
   for (const z of ANATOMY_ZONES) {
     if (nx >= z.x0 && nx <= z.x1 && ny >= z.y0 && ny <= z.y1) return z;
   }
@@ -6040,37 +6279,6 @@ function detectAnatomyZone(nx, ny) {
     return { name: 'Região Cervical / Pescoço', info: 'Plano superficial. Identificar bandas do platisma e trajeto vascular.', risk: 'medio' };
   }
   return null;
-}
-
-function drawAnatomyGuideOverlay(ctx, w, h) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-  ctx.lineWidth = Math.max(1.2, w / 420);
-  ctx.setLineDash([5, 5]);
-  // Face oval contour
-  ctx.beginPath();
-  ctx.ellipse(w * 0.5, h * 0.44, w * 0.27, h * 0.31, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  // Midline
-  ctx.beginPath();
-  ctx.moveTo(w * 0.5, h * 0.13);
-  ctx.lineTo(w * 0.5, h * 0.94);
-  ctx.stroke();
-  // Horizontal thirds (brows, nose base, chin)
-  [0.29, 0.52, 0.64, 0.75].forEach(ry => {
-    ctx.beginPath();
-    ctx.moveTo(w * 0.22, h * ry);
-    ctx.lineTo(w * 0.78, h * ry);
-    ctx.stroke();
-  });
-  // Neck guide lines
-  ctx.beginPath();
-  ctx.moveTo(w * 0.36, h * 0.74);
-  ctx.lineTo(w * 0.31, h * 0.96);
-  ctx.moveTo(w * 0.64, h * 0.74);
-  ctx.lineTo(w * 0.69, h * 0.96);
-  ctx.stroke();
-  ctx.restore();
 }
 
 function updateMapaLiveCounters() {
