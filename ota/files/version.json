@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.1",
-  "buildNumber": 26,
+  "centralVersion": "0.2.2",
+  "buildNumber": 27,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-19",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,11 +8,22 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Atualização v0.2.1 Beta (build 26): corrige a detecção de atualização automática dentro do app para builds v0.2.0 ou anteriores.",
-    "Passaportes: quem usar/ativar um passaporte agora sempre aparece na lista de Clientes registradas (removida exclusão silenciosa do orderBy no Firestore).",
-    "Passaportes & Clientes: adicionada exclusão direta de clientes registradas (`deleteLicense`) e garantida a exclusão de passaportes."
+    "Estética v0.1.1: Mapa de Aplicação com Zoom & Mover (pinça 2 dedos no celular, roda do mouse no PC e marcação exata no ponto) + seletor de unidade (mL ou U).",
+    "Estética v0.1.1: Sincronização na nuvem corrigida para Mapa de Aplicação, Formulários estruturados e Respostas vinculadas à cliente.",
+    "Estética v0.1.1: Novo Criador de Anamneses estilo Google Forms (resposta curta, parágrafo, múltipla escolha, caixas de seleção, sim/não, escala 0–10, data, obrigatória, reordenar e modelos rápidos)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.2",
+      "date": "19/12/2026",
+      "title": "Atualização v0.2.2 Beta — Estética v0.1.1",
+      "notes": [
+        "Mapa de Aplicação: zoom fluido com pinça (2 dedos) no celular, roda do mouse no PC, botões + / − / 100%, modo Mover imagem e marcação exata em qualquer zoom.",
+        "Mapa de Aplicação: escolha entre mL e U (Unidade) em cada ponto azul, com totalização separada no painel lateral, PNG e PDF.",
+        "Sincronização corrigida: Mapas de Aplicação agora sincronizam automaticamente na nuvem (via tabela documentos oculta) junto com Formulários estruturados e Respostas vinculadas.",
+        "Criador de Anamneses estilo Google Forms: 7 tipos de perguntas, opções editáveis, obrigatória, reordenar, duplicar, modelos rápidos (Facial / Corporal) e PDF A4 formatado."
+      ]
+    },
     {
       "version": "0.2.1",
       "date": "19/12/2026",

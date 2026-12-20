@@ -1,13 +1,13 @@
 {
-  "centralVersion": "0.2.1",
-  "buildNumber": 26,
+  "centralVersion": "0.2.2",
+  "buildNumber": 27,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-19",
-  "title": "Atualização v0.2.1 Beta",
+  "title": "Atualização v0.2.2 Beta — Estética v0.1.1",
   "notes": [
-    "Atualização v0.2.1 Beta (build 26): corrige a detecção de atualização automática dentro do app para builds v0.2.0 ou anteriores.",
-    "Passaportes: quem usar/ativar um passaporte agora sempre aparece na lista de Clientes registradas (removida exclusão silenciosa do orderBy no Firestore).",
-    "Passaportes & Clientes: adicionada exclusão direta de clientes registradas (`deleteLicense`) e garantida a exclusão de passaportes."
+    "Estética v0.1.1: Mapa de Aplicação com Zoom & Mover (pinça 2 dedos no celular, roda do mouse no PC e marcação exata no ponto) + seletor de unidade (mL ou U).",
+    "Estética v0.1.1: Sincronização na nuvem corrigida para Mapa de Aplicação, Formulários estruturados e Respostas vinculadas à cliente.",
+    "Estética v0.1.1: Novo Criador de Anamneses estilo Google Forms (resposta curta, parágrafo, múltipla escolha, caixas de seleção, sim/não, escala 0–10, data, obrigatória, reordenar e modelos rápidos)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -21,15 +21,15 @@
     },
     {
       "path": "version.json",
-      "size": 20112
+      "size": 21054
     },
     {
-      "path": "assets/index-B9WR4aQo.js",
+      "path": "assets/index-CkVoxGfS.css",
+      "size": 159555
+    },
+    {
+      "path": "assets/index-CYdK8iu8.js",
       "size": 1165362
-    },
-    {
-      "path": "assets/index-BNHX86aO.css",
-      "size": 157879
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -37,7 +37,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 339341
+      "size": 369211
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",

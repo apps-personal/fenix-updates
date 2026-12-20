@@ -115,7 +115,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.6
+        BETA v0.1.1
       </span>
     </div>
 
@@ -212,7 +212,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.0.6
+        BETA v0.1.1
       </span>
     </div>
   </header>
@@ -322,7 +322,7 @@
 
 <!-- ================= REUSABLE MODAL ================= -->
 <div id="modalOverlay" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-  <div class="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+  <div class="w-full max-w-xl rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
     <div class="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
       <h3 id="modalTitle" class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Detalhes</h3>
       <button id="modalClose" type="button" class="rounded-lg p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
@@ -350,6 +350,51 @@ const DB = {
   alarm: [], iac: [], iam: [], form: [], resp: [], cat: [], kit: [], usu: [], msg: [], pub: [], ofertas: [], pastas: []
 };
 
+const MAPA_DOC_PREFIX = '__noko_mapa__::';
+const SYSTEM_DOC_PREFIX = '__noko_sys__::';
+const FORM_TYPES = [
+  { id: 'curta', label: 'Resposta curta' },
+  { id: 'paragrafo', label: 'Parágrafo' },
+  { id: 'multipla', label: 'Múltipla escolha' },
+  { id: 'checkbox', label: 'Caixas de seleção' },
+  { id: 'simnao', label: 'Sim / Não' },
+  { id: 'escala', label: 'Escala (0 a 10)' },
+  { id: 'data', label: 'Data' },
+];
+function normFormQ(q) {
+  if (typeof q === 'string') return { id: uid(), texto: q.trim(), tipo: 'curta', opcoes: [], obrigatoria: false };
+  if (q && typeof q === 'object') {
+    const tipo = FORM_TYPES.some(t => t.id === q.tipo) ? q.tipo : 'curta';
+    const opcoes = Array.isArray(q.opcoes) ? q.opcoes.map(o => String(o || '').trim()).filter(Boolean) : [];
+    return {
+      id: q.id || uid(),
+      texto: String(q.texto || q.pergunta || q.label || '').trim(),
+      tipo,
+      opcoes,
+      obrigatoria: !!q.obrigatoria,
+    };
+  }
+  return { id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false };
+}
+function unpackRespRow(r) {
+  const rawArr = jsonArr(r.respostas);
+  let metaClientId = r.cliente_id || r.clientId || null;
+  let metaTitulo = r.titulo || '';
+  const items = [];
+  rawArr.forEach(entry => {
+    if (entry && typeof entry === 'object' && entry.__meta === true) {
+      if (!metaClientId && entry.clientId) metaClientId = entry.clientId;
+      if (!metaTitulo && entry.titulo) metaTitulo = entry.titulo;
+    } else {
+      items.push(entry);
+    }
+  });
+  return { ...r, formId: r.formulario_id || r.formId, clientId: metaClientId, titulo: metaTitulo, pessoa: r.pessoa || '', respostas: items, data: r.criado_em || r.data || '' };
+}
+function packRespArr(x) {
+  const items = Array.isArray(x.respostas) ? x.respostas.filter(e => !(e && e.__meta === true)) : [];
+  return [{ __meta: true, clientId: x.clientId || null, titulo: x.titulo || 'Anamnese' }, ...items];
+}
 const jsonArr = v => { if (Array.isArray(v)) return v; if (typeof v === 'string') { try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch {} } return []; };
 const TABLES = {
   cli:  { table: 'clientes', fromDb: r => ({ id: r.id, nome: r.nome || '', tel: r.tel || '', email: r.email || '', cpf: r.cpf || '', nasc: r.nasc || '', end: r.end || r.endereco || '', obs: r.obs || '', pasta: r.pasta || '', ctabs: r.ctabs || null, acesso: !(r.acesso === false || r.acesso === 0 || String(r.acesso) === 'false'), cvenc: r.cvenc || '' }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', cpf: x.cpf || '', nasc: x.nasc || null, tel: x.tel || '', email: x.email || '', end: x.end || '', obs: x.obs || '', ctabs: x.ctabs || null, acesso: x.acesso !== false }) },
@@ -360,8 +405,8 @@ const TABLES = {
   fin:  { table: 'financeiro', fromDb: r => { let lk = r.link; try { lk = typeof lk === 'string' ? JSON.parse(lk) : lk; } catch { lk = null; } return { id: r.id, tipo: r.tipo || 'in', desc: r.descr || r.desc || '', valor: Number(r.valor) || 0, data: r.data || '', obs: r.obs || '', link: lk || null, origem: r.origem || null, pago: r.pago != null ? Number(r.pago) : null, status: r.status || null }; }, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, tipo: x.tipo || 'in', descr: x.desc || '', valor: Number(x.valor) || 0, data: x.data || '', obs: x.obs || '', link: x.link || null, origem: x.origem || null }) },
   arq:  { table: 'arquivos', fromDb: r => ({ ...r, clientId: r.cliente_id || r.clientId || null }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, cliente_id: x.clientId || null, nome: x.nome || '', tamanho: x.tamanho || 0, data: x.data || '', url: x.url || '', link: x.link || null, topico: x.topico || '', ambito: x.ambito || 'clinica', ts: x.ts || Date.now() }) },
   doc:  { table: 'documentos', fromDb: r => ({ ...r, clientId: r.cliente_id || r.clientId || null, pacoteId: r.pacote_id || r.pacoteId || null, conteudo: r.texto != null ? r.texto : (r.conteudo || ''), data: r.criado_em || r.data || '' }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, cliente_id: x.clientId || null, pacote_id: x.pacoteId || null, titulo: x.titulo || '', texto: x.conteudo || x.texto || '', criado_em: x.data || '', ts: x.ts || Date.now() }) },
-  form: { table: 'formularios', fromDb: r => ({ ...r, perguntas: jsonArr(r.estrutura).map(x => typeof x === 'string' ? x : (x.texto || x.pergunta || String(x))) }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, titulo: x.titulo || '', descr: x.descr || '', estrutura: x.perguntas || x.qs || [], ts: x.ts || Date.now() }) },
-  resp: { table: 'formulario_respostas', fromDb: r => ({ ...r, formId: r.formulario_id || r.formId, clientId: r.clientId || null, pessoa: r.pessoa || '', respostas: jsonArr(r.respostas), data: r.criado_em || r.data || '' }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, formulario_id: x.formId, pessoa: x.pessoa || (cliById(x.clientId)?.nome || ''), respostas: x.respostas || [], criado_em: x.data || '', ts: x.ts || Date.now() }) },
+  form: { table: 'formularios', fromDb: r => ({ ...r, descr: r.descr || '', perguntas: jsonArr(r.estrutura).map(normFormQ) }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, titulo: x.titulo || '', descr: x.descr || '', estrutura: (x.perguntas || x.qs || []).map(normFormQ), ts: x.ts || Date.now() }) },
+  resp: { table: 'formulario_respostas', fromDb: unpackRespRow, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, formulario_id: x.formId, pessoa: x.pessoa || (cliById(x.clientId)?.nome || ''), respostas: packRespArr(x), criado_em: x.data || '', ts: x.ts || Date.now() }) },
   cat:  { table: 'catalogo_itens', fromDb: r => r, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, tipo: x.tipo || 'procedimento', nome: x.nome || '', descr: x.descr || '', preco: x.preco != null ? x.preco : null, ts: x.ts || Date.now() }) },
   kit:  { table: 'catalogo_kits', fromDb: r => ({ ...r, itens: jsonArr(r.itens) }), toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', descr: x.descr || '', preco: x.preco != null ? x.preco : null, itens: x.itens || [], ts: x.ts || Date.now() }) },
   usu:  { table: 'usuarios', fromDb: r => r, toDb: x => ({ id: x.id, clinic_id: CLINIC_ID, nome: x.nome || '', cargo: x.cargo || '', email: x.email || null, status: x.status || 'ativo', ts: x.ts || Date.now() }) },
@@ -408,6 +453,10 @@ const state = {
   toxDraft: null,
   mapaView: 'list',
   mapaSearch: '',
+  mapaZoom: 1,
+  mapaPanX: 0,
+  mapaPanY: 0,
+  mapaPanMode: false,
 };
 
 const CLINIC_LOGO_KEY = 'fenix_clinic_logo_v1';
@@ -510,7 +559,10 @@ const getAg = () => DB.ag;
 const getFin = () => DB.fin;
 const getCat = () => DB.cat;
 const getKit = () => DB.kit || [];
-const getDoc = () => DB.doc;
+const getDoc = () => DB.doc.filter(x => {
+  const t = String(x && x.titulo || '');
+  return !t.startsWith(MAPA_DOC_PREFIX) && !t.startsWith(SYSTEM_DOC_PREFIX);
+});
 const getArq = () => DB.arq;
 const getForm = () => DB.form;
 const getResp = () => DB.resp;
@@ -672,8 +724,18 @@ async function syncAll() {
     const upd = cur.filter(r => prevIds.has(r.id) && JSON.stringify(r) !== JSON.stringify(prev.find(p => p.id === r.id)));
     try {
       if (del.length) { const q = await SB.from(cfg.table).delete().in('id', del); if (q.error) throw q.error; }
-      if (ins.length) { const q = await SB.from(cfg.table).insert(ins.map(cfg.toDb)); if (q.error) throw q.error; }
-      for (const r of upd) { const q = await SB.from(cfg.table).update(cfg.toDb(r)).eq('id', r.id); if (q.error) throw q.error; }
+      for (const r of ins) {
+        const payload = cfg.toDb(r);
+        let q = await SB.from(cfg.table).insert(payload);
+        if (q.error) q = await SB.from(cfg.table).update(payload).eq('id', r.id);
+        if (q.error) throw q.error;
+      }
+      for (const r of upd) {
+        const payload = cfg.toDb(r);
+        let q = await SB.from(cfg.table).update(payload).eq('id', r.id);
+        if (q.error) q = await SB.from(cfg.table).insert(payload);
+        if (q.error) throw q.error;
+      }
       synced[name] = JSON.parse(JSON.stringify(cur));
       dirty.delete(name);
     } catch (err) {
@@ -683,6 +745,91 @@ async function syncAll() {
   }
   syncing = false;
   setCloudBadge(fail ? 'err' : 'ok', fail ? 'Pendência na nuvem' : 'Nuvem sincronizada');
+}
+
+function mergeCloudMapasIntoLocal() {
+  try {
+    const tdb = loadToxinaDB();
+    const byId = new Map((tdb.maps || []).map(m => [m.id, m]));
+    let localChanged = false;
+    let cloudChanged = false;
+    const cloudMapaDocs = (DB.doc || []).filter(d => String(d.titulo || '').startsWith(MAPA_DOC_PREFIX));
+    const cloudIds = new Set();
+
+    cloudMapaDocs.forEach(d => {
+      try {
+        const raw = JSON.parse(d.conteudo || d.texto || 'null');
+        if (!raw || !raw.id) return;
+        cloudIds.add(raw.id);
+        const cur = byId.get(raw.id);
+        const rawTs = Number(raw.updatedAt || d.ts || 0);
+        const curTs = cur ? Number(cur.updatedAt || 0) : -1;
+        if (!cur || rawTs > curTs) {
+          byId.set(raw.id, {
+            ...raw,
+            previewDataUrl: (cur && cur.updatedAt === raw.updatedAt && cur.previewDataUrl) ? cur.previewDataUrl : (raw.previewDataUrl || ''),
+          });
+          localChanged = true;
+        }
+      } catch {}
+    });
+
+    (tdb.maps || []).forEach(m => {
+      if (m && m.id && !cloudIds.has(m.id)) {
+        upsertMapaDocRecord(m);
+        cloudChanged = true;
+      }
+    });
+
+    if (localChanged) {
+      tdb.maps = Array.from(byId.values()).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      try { localStorage.setItem(getToxinaStoreKey(), JSON.stringify(tdb)); } catch {}
+    }
+    if (cloudChanged) {
+      dirty.add('doc');
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(syncAll, 900);
+    }
+  } catch (err) {
+    console.warn('Merge mapas:', err?.message || err);
+  }
+}
+
+function upsertMapaDocRecord(rec) {
+  if (!rec || !rec.id) return;
+  const compact = {
+    id: rec.id,
+    clientId: rec.clientId || '',
+    patientName: rec.patientName || '',
+    gender: rec.gender || 'mulher',
+    age: rec.age || '',
+    date: rec.date || todayISO(),
+    sourceMode: rec.sourceMode || 'modelo',
+    customPhotoDataUrl: rec.sourceMode === 'foto' ? (rec.customPhotoDataUrl || '') : '',
+    items: Array.isArray(rec.items) ? rec.items : [],
+    notes: rec.notes || '',
+    updatedAt: Number(rec.updatedAt || Date.now()),
+  };
+  const docId = 'mapa_' + rec.id;
+  const payload = {
+    id: docId,
+    clientId: rec.clientId || null,
+    pacoteId: null,
+    titulo: MAPA_DOC_PREFIX + rec.id,
+    conteudo: JSON.stringify(compact),
+    data: rec.date || todayISO(),
+    ts: compact.updatedAt,
+  };
+  const idx = DB.doc.findIndex(x => x.id === docId || x.titulo === payload.titulo);
+  if (idx >= 0) DB.doc[idx] = { ...DB.doc[idx], ...payload };
+  else DB.doc.unshift(payload);
+}
+
+function removeMapaDocRecord(mapId) {
+  if (!mapId) return;
+  const docId = 'mapa_' + mapId;
+  const title = MAPA_DOC_PREFIX + mapId;
+  DB.doc = DB.doc.filter(x => x.id !== docId && x.titulo !== title);
 }
 
 async function loadRemote(uid) {
@@ -698,10 +845,15 @@ async function loadRemote(uid) {
     } catch {}
   }
   synced = JSON.parse(JSON.stringify(DB));
+  mergeCloudMapasIntoLocal();
   saveLocalCache();
   setCloudBadge('ok', 'Nuvem sincronizada');
   syncPortalClientsToFirebase().catch(() => {});
 }
+
+window.addEventListener('online', () => {
+  if (REMOTE && CLINIC_ID && dirty.size) syncAll();
+});
 
 function showLoginMsg(text, isErr = true) {
   const el = $('loginMsg');
@@ -1310,9 +1462,14 @@ function renderClientes() {
       const forms = getForm();
       tabBody = `
         <div class="space-y-4">
-          <div>
-            <h3 class="text-sm font-semibold">Formulários de Anamnese disponíveis (${forms.length})</h3>
-            <p class="text-xs text-zinc-500">Para criar novos formulários, acesse Documentos & PDF › Formulários.</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold">Formulários de Anamnese disponíveis (${forms.length})</h3>
+              <p class="text-xs text-zinc-500">Crie anamneses personalizadas estilo Google Forms ou preencha para esta cliente.</p>
+            </div>
+            <button onclick="openNewFormModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Criar Anamnese</span>
+            </button>
           </div>
           <div class="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/90 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/90">
             ${forms.length ? forms.map(f => `<div class="flex items-center justify-between px-5 py-3.5 text-xs">
@@ -2165,21 +2322,35 @@ window.printRelatorioPdf = () => {
 window.printBlankFormPdf = (fid) => {
   const f = getForm().find(x => x.id === fid);
   if (!f) return;
+  const qs = (f.perguntas || []).map(normFormQ);
   const html = `
     <div class="mx-auto max-w-[184mm] space-y-4 bg-white text-zinc-900">
-      ${buildPdfHeaderHtml(f.titulo || f.nome || 'Ficha de Anamnese', 'Formulário para preenchimento')}
+      ${buildPdfHeaderHtml(f.titulo || f.nome || 'Ficha de Anamnese', f.descr || 'Formulário para preenchimento')}
       <div class="pdf-avoid-break grid grid-cols-2 gap-4 rounded-xl border border-zinc-300 p-3 text-xs">
         <div><span class="text-zinc-500">Cliente:</span> ________________________________________</div>
         <div><span class="text-zinc-500">Data:</span> ____/____/________</div>
       </div>
       <div class="space-y-3">
-        ${(f.perguntas || []).map((q, idx) => `
-          <div class="pdf-avoid-break rounded-xl border border-zinc-300 p-3.5">
-            <p class="text-xs font-semibold text-zinc-900">${idx + 1}. ${esc(q.label || q.pergunta || '')}</p>
-            <div class="mt-4 border-b border-dashed border-zinc-300 pb-3"></div>
-            <div class="mt-4 border-b border-dashed border-zinc-300 pb-2"></div>
-          </div>
-        `).join('')}
+        ${qs.map((q, idx) => {
+          let body = '<div class="mt-4 border-b border-dashed border-zinc-300 pb-3"></div>';
+          if (q.tipo === 'paragrafo') {
+            body = '<div class="mt-4 border-b border-dashed border-zinc-300 pb-3"></div><div class="mt-4 border-b border-dashed border-zinc-300 pb-3"></div><div class="mt-4 border-b border-dashed border-zinc-300 pb-2"></div>';
+          } else if (q.tipo === 'multipla' || q.tipo === 'checkbox') {
+            body = `<div class="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px] text-zinc-700">${(q.opcoes.length ? q.opcoes : ['Opção 1', 'Opção 2']).map(op => `<div>${q.tipo === 'checkbox' ? '☐' : '○'} ${esc(op)}</div>`).join('')}</div>`;
+          } else if (q.tipo === 'simnao') {
+            body = '<div class="mt-2.5 flex gap-6 text-[11px] text-zinc-700"><span>○ Sim</span><span>○ Não</span></div>';
+          } else if (q.tipo === 'escala') {
+            body = `<div class="mt-2.5 flex flex-wrap gap-2 text-[11px]">${Array.from({ length: 11 }, (_, n) => `<span style="display:inline-block;width:22px;height:22px;line-height:20px;text-align:center;border:1px solid #a1a1aa;border-radius:999px;">${n}</span>`).join('')}</div>`;
+          } else if (q.tipo === 'data') {
+            body = '<div class="mt-3 text-[11px] text-zinc-600">____ / ____ / ________</div>';
+          }
+          return `
+            <div class="pdf-avoid-break rounded-xl border border-zinc-300 p-3.5">
+              <p class="text-xs font-semibold text-zinc-900">${idx + 1}. ${esc(q.texto || 'Pergunta')}${q.obrigatoria ? ' <span style="color:#dc2626">*</span>' : ''}</p>
+              ${body}
+            </div>
+          `;
+        }).join('')}
       </div>
       <div class="pdf-avoid-break mt-10 flex justify-between pt-6 text-xs text-zinc-600">
         <div class="w-64 border-t border-zinc-400 pt-1 text-center">Assinatura da Cliente</div>
@@ -4011,65 +4182,279 @@ window.deleteDoc = (id) => {
   persist('doc'); renderApp();
 };
 
+let _formBuilderState = null;
+
+const ANAMNESE_PRESETS = {
+  facial: {
+    titulo: 'Anamnese Facial',
+    descr: 'Avaliação inicial de pele, histórico de saúde e cuidados diários.',
+    perguntas: [
+      { texto: 'Qual é a sua principal queixa estética facial?', tipo: 'paragrafo', opcoes: [], obrigatoria: true },
+      { texto: 'Como você classifica seu tipo de pele?', tipo: 'multipla', opcoes: ['Normal', 'Oleosa', 'Seca', 'Mista', 'Sensível'], obrigatoria: true },
+      { texto: 'Possui alguma das condições abaixo?', tipo: 'checkbox', opcoes: ['Gestante ou lactante', 'Alergia a cosméticos/ácidos', 'Herpes labial', 'Diabetes', 'Hipertensão', 'Uso de Roacutan'], obrigatoria: false },
+      { texto: 'Usa protetor solar diariamente?', tipo: 'simnao', opcoes: [], obrigatoria: false },
+      { texto: 'Nível de sensibilidade da pele (0 a 10)', tipo: 'escala', opcoes: [], obrigatoria: false },
+      { texto: 'Medicamentos ou tratamentos recentes (últimos 30 dias)', tipo: 'curta', opcoes: [], obrigatoria: false },
+    ],
+  },
+  corporal: {
+    titulo: 'Anamnese Corporal',
+    descr: 'Ficha de avaliação corporal, rotina e contraindicações.',
+    perguntas: [
+      { texto: 'Objetivo principal do tratamento', tipo: 'checkbox', opcoes: ['Gordura localizada', 'Celulite', 'Flacidez', 'Retenção de líquidos', 'Relaxamento / Drenagem'], obrigatoria: true },
+      { texto: 'Ingere ao menos 2 litros de água por dia?', tipo: 'simnao', opcoes: [], obrigatoria: false },
+      { texto: 'Pratica atividade física?', tipo: 'multipla', opcoes: ['Não pratico', '1 a 2x por semana', '3 a 5x por semana', 'Todos os dias'], obrigatoria: false },
+      { texto: 'Possui marca-passo, próteses metálicas ou trombose?', tipo: 'simnao', opcoes: [], obrigatoria: true },
+      { texto: 'Nível de desconforto ou dor atual (0 a 10)', tipo: 'escala', opcoes: [], obrigatoria: false },
+      { texto: 'Observações ou cirurgias anteriores', tipo: 'paragrafo', opcoes: [], obrigatoria: false },
+    ],
+  },
+};
+
+function renderFormBuilderInner() {
+  const wrap = $('fbRoot');
+  if (!wrap || !_formBuilderState) return;
+  const st = _formBuilderState;
+  wrap.innerHTML = `
+    <div class="space-y-4">
+      <div class="rounded-2xl border border-zinc-200 border-t-4 border-t-zinc-900 bg-zinc-50 p-4 dark:border-zinc-700 dark:border-t-zinc-100 dark:bg-zinc-950/70">
+        <input type="text" value="${esc(st.titulo)}" oninput="_formBuilderState.titulo=this.value"
+          placeholder="Título da anamnese (ex.: Anamnese Facial) *"
+          class="w-full border-b border-zinc-300 bg-transparent pb-1.5 text-base font-semibold text-zinc-900 focus:border-zinc-900 focus:outline-none dark:border-zinc-700 dark:text-zinc-100 dark:focus:border-zinc-100" />
+        <input type="text" value="${esc(st.descr || '')}" oninput="_formBuilderState.descr=this.value"
+          placeholder="Descrição ou instruções opcionais..."
+          class="mt-2 w-full bg-transparent text-xs text-zinc-600 focus:outline-none dark:text-zinc-400" />
+        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-semibold text-zinc-400 uppercase">Modelos rápidos:</span>
+          <button type="button" onclick="fbApplyPreset('facial')" class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">Facial</button>
+          <button type="button" onclick="fbApplyPreset('corporal')" class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">Corporal</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        ${st.perguntas.map((q, i) => {
+          const needsOpts = q.tipo === 'multipla' || q.tipo === 'checkbox';
+          return `
+            <div class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+              <div class="grid gap-2 sm:grid-cols-[1fr_170px]">
+                <input type="text" value="${esc(q.texto)}" oninput="_formBuilderState.perguntas[${i}].texto=this.value"
+                  placeholder="Pergunta ${i + 1}"
+                  class="h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 focus:border-zinc-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100" />
+                <select onchange="fbChangeType(${i}, this.value)"
+                  class="h-9 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100">
+                  ${FORM_TYPES.map(t => `<option value="${t.id}" ${q.tipo === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+                </select>
+              </div>
+
+              ${needsOpts ? `
+                <div class="space-y-1.5 pl-1">
+                  ${(q.opcoes || []).map((op, oi) => `
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs text-zinc-400">${q.tipo === 'checkbox' ? '☐' : '○'}</span>
+                      <input type="text" value="${esc(op)}" oninput="_formBuilderState.perguntas[${i}].opcoes[${oi}]=this.value"
+                        placeholder="Opção ${oi + 1}"
+                        class="h-8 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+                      <button type="button" onclick="fbRemoveOpt(${i}, ${oi})" class="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-500" title="Remover opção"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+                    </div>
+                  `).join('')}
+                  <button type="button" onclick="fbAddOpt(${i})" class="mt-1 inline-flex items-center gap-1 rounded-lg border border-dashed border-zinc-300 px-2.5 py-1 text-[11px] font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                    <i data-lucide="plus" class="h-3 w-3"></i><span>Adicionar opção</span>
+                  </button>
+                </div>
+              ` : q.tipo === 'simnao' ? '<p class="text-[11px] text-zinc-500">Opções automáticas: <strong>Sim</strong> / <strong>Não</strong></p>'
+                : q.tipo === 'escala' ? '<p class="text-[11px] text-zinc-500">Escala clicável de <strong>0 a 10</strong></p>'
+                : q.tipo === 'data' ? '<p class="text-[11px] text-zinc-500">Campo seletor de <strong>data</strong></p>'
+                : ''}
+
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+                <label class="inline-flex cursor-pointer items-center gap-2 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                  <input type="checkbox" ${q.obrigatoria ? 'checked' : ''} onchange="_formBuilderState.perguntas[${i}].obrigatoria=this.checked" class="h-3.5 w-3.5 rounded accent-zinc-900 dark:accent-zinc-100" />
+                  <span>Obrigatória</span>
+                </label>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="fbMoveQ(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800" title="Mover para cima"><i data-lucide="arrow-up" class="h-3.5 w-3.5"></i></button>
+                  <button type="button" onclick="fbMoveQ(${i}, 1)" ${i === st.perguntas.length - 1 ? 'disabled' : ''} class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800" title="Mover para baixo"><i data-lucide="arrow-down" class="h-3.5 w-3.5"></i></button>
+                  <button type="button" onclick="fbDupQ(${i})" class="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Duplicar"><i data-lucide="copy" class="h-3.5 w-3.5"></i></button>
+                  <button type="button" onclick="fbDelQ(${i})" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40" title="Excluir pergunta"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <button type="button" onclick="fbAddQ()" class="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="plus" class="h-4 w-4"></i><span>Adicionar pergunta</span>
+      </button>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeModal()" class="h-10 rounded-xl border border-zinc-200 px-4 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Cancelar</button>
+        <button type="button" onclick="fbSave()" class="h-10 flex-1 rounded-xl bg-zinc-900 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">${st.editId ? 'Salvar alterações' : 'Salvar anamnese'}</button>
+      </div>
+    </div>
+  `;
+  refreshIcons();
+}
+
+window.fbAddQ = () => {
+  if (!_formBuilderState) return;
+  _formBuilderState.perguntas.push({ id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false });
+  renderFormBuilderInner();
+};
+window.fbDelQ = (i) => {
+  if (!_formBuilderState) return;
+  _formBuilderState.perguntas.splice(i, 1);
+  if (!_formBuilderState.perguntas.length) _formBuilderState.perguntas.push({ id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false });
+  renderFormBuilderInner();
+};
+window.fbDupQ = (i) => {
+  if (!_formBuilderState) return;
+  const src = _formBuilderState.perguntas[i];
+  _formBuilderState.perguntas.splice(i + 1, 0, { ...src, id: uid(), opcoes: [...(src.opcoes || [])] });
+  renderFormBuilderInner();
+};
+window.fbMoveQ = (i, dir) => {
+  if (!_formBuilderState) return;
+  const j = i + dir;
+  if (j < 0 || j >= _formBuilderState.perguntas.length) return;
+  const arr = _formBuilderState.perguntas;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  renderFormBuilderInner();
+};
+window.fbChangeType = (i, tipo) => {
+  if (!_formBuilderState) return;
+  const q = _formBuilderState.perguntas[i];
+  q.tipo = tipo;
+  if ((tipo === 'multipla' || tipo === 'checkbox') && (!q.opcoes || !q.opcoes.length)) {
+    q.opcoes = ['Opção 1', 'Opção 2'];
+  }
+  renderFormBuilderInner();
+};
+window.fbAddOpt = (i) => {
+  if (!_formBuilderState) return;
+  _formBuilderState.perguntas[i].opcoes.push(`Opção ${_formBuilderState.perguntas[i].opcoes.length + 1}`);
+  renderFormBuilderInner();
+};
+window.fbRemoveOpt = (i, oi) => {
+  if (!_formBuilderState) return;
+  _formBuilderState.perguntas[i].opcoes.splice(oi, 1);
+  renderFormBuilderInner();
+};
+window.fbApplyPreset = (key) => {
+  const p = ANAMNESE_PRESETS[key];
+  if (!p || !_formBuilderState) return;
+  if (_formBuilderState.perguntas.some(q => q.texto.trim()) && !confirm('Substituir as perguntas atuais pelo modelo ' + p.titulo + '?')) return;
+  _formBuilderState.titulo = p.titulo;
+  _formBuilderState.descr = p.descr;
+  _formBuilderState.perguntas = p.perguntas.map(normFormQ);
+  renderFormBuilderInner();
+};
+window.fbSave = () => {
+  if (!_formBuilderState) return;
+  const titulo = _formBuilderState.titulo.trim();
+  if (!titulo) { alert('Digite o título da anamnese.'); return; }
+  const perguntas = _formBuilderState.perguntas
+    .map(normFormQ)
+    .filter(q => q.texto);
+  if (!perguntas.length) { alert('Adicione pelo menos 1 pergunta.'); return; }
+  const descr = (_formBuilderState.descr || '').trim();
+  if (_formBuilderState.editId) {
+    const f = DB.form.find(x => x.id === _formBuilderState.editId);
+    if (f) {
+      f.titulo = titulo;
+      f.descr = descr;
+      f.perguntas = perguntas;
+      f.ts = Date.now();
+    }
+  } else {
+    DB.form.unshift({ id: uid(), titulo, descr, perguntas, ts: Date.now() });
+  }
+  persist('form');
+  _formBuilderState = null;
+  closeModal();
+  renderApp();
+  toast('Anamnese salva e sincronizando na nuvem!');
+};
+
 window.openNewFormModal = () => {
-  openModal('Novo formulário', `
-    <form id="mFormCreate" class="space-y-3">
-      <input id="mFormTit" required placeholder="Título do formulário (ex.: Anamnese Facial) *" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
-      <textarea id="mFormPergs" rows="5" required placeholder="Escreva uma pergunta por linha..." class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm dark:border-zinc-700 dark:bg-zinc-950"></textarea>
-      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar formulário</button>
-    </form>
-  `);
-  $('mFormCreate').onsubmit = e => {
-    e.preventDefault();
-    const perguntas = $('mFormPergs').value.split('\n').map(s => s.trim()).filter(Boolean);
-    DB.form.unshift({ id: uid(), titulo: $('mFormTit').value.trim(), perguntas });
-    persist('form'); closeModal(); renderApp();
+  _formBuilderState = {
+    editId: null,
+    titulo: '',
+    descr: '',
+    perguntas: [{ id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false }],
   };
+  openModal('Criar Anamnese (estilo Google Forms)', '<div id="fbRoot"></div>');
+  renderFormBuilderInner();
 };
 
 window.openAnswerFormModal = (id, cid = null) => {
   const f = getForm().find(x => x.id === id);
   if (!f) return;
+  const qs = (f.perguntas || []).map(normFormQ);
   const clis = getCli().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
   const cliSelect = !cid ? `<select id="mFormAnsCli" class="h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950"><option value="">Sem cliente vinculada</option>${clis.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select>` : '';
-  const fields = (f.perguntas || []).map((q, i) => `
-    <div>
-      <label class="mb-1 block text-xs font-medium">${esc(q)}</label>
-      <input data-q="${i}" class="h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
-    </div>
-  `).join('');
+  const fields = qs.map((q, i) => {
+    const reqAttr = q.obrigatoria ? 'required' : '';
+    const label = `<label class="mb-1.5 block text-xs font-semibold text-zinc-900 dark:text-zinc-100">${i + 1}. ${esc(q.texto || 'Pergunta')}${q.obrigatoria ? ' <span class="text-red-500">*</span>' : ''}</label>`;
+    let control = `<input data-q="${i}" ${reqAttr} class="h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />`;
+    if (q.tipo === 'paragrafo') {
+      control = `<textarea data-q="${i}" rows="3" ${reqAttr} class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950"></textarea>`;
+    } else if (q.tipo === 'multipla') {
+      control = `<div class="space-y-1.5">${(q.opcoes || []).map((op, oi) => `<label class="flex items-center gap-2 text-xs"><input type="radio" name="fq_${i}" data-q="${i}" value="${esc(op)}" ${reqAttr && oi === 0 ? 'required' : ''} class="accent-zinc-900 dark:accent-zinc-100" /><span>${esc(op)}</span></label>`).join('')}</div>`;
+    } else if (q.tipo === 'checkbox') {
+      control = `<div class="space-y-1.5">${(q.opcoes || []).map(op => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" name="fq_${i}" data-q="${i}" value="${esc(op)}" class="rounded accent-zinc-900 dark:accent-zinc-100" /><span>${esc(op)}</span></label>`).join('')}</div>`;
+    } else if (q.tipo === 'simnao') {
+      control = `<div class="flex gap-4 text-xs"><label class="flex items-center gap-1.5"><input type="radio" name="fq_${i}" data-q="${i}" value="Sim" ${reqAttr} class="accent-zinc-900 dark:accent-zinc-100" /><span>Sim</span></label><label class="flex items-center gap-1.5"><input type="radio" name="fq_${i}" data-q="${i}" value="Não" class="accent-zinc-900 dark:accent-zinc-100" /><span>Não</span></label></div>`;
+    } else if (q.tipo === 'escala') {
+      control = `<div class="flex flex-wrap gap-1.5">${Array.from({ length: 11 }, (_, n) => `<label class="cursor-pointer"><input type="radio" name="fq_${i}" data-q="${i}" value="${n}" ${reqAttr && n === 0 ? 'required' : ''} class="peer sr-only" /><span class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-zinc-300 text-xs font-medium peer-checked:border-zinc-900 peer-checked:bg-zinc-900 peer-checked:text-white dark:border-zinc-700 dark:peer-checked:border-zinc-100 dark:peer-checked:bg-zinc-100 dark:peer-checked:text-zinc-950">${n}</span></label>`).join('')}</div>`;
+    } else if (q.tipo === 'data') {
+      control = `<input type="date" data-q="${i}" ${reqAttr} class="h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />`;
+    }
+    return `<div class="rounded-xl border border-zinc-200 bg-zinc-50/40 p-3 dark:border-zinc-800 dark:bg-zinc-950/40">${label}${control}</div>`;
+  }).join('');
   openModal(f.titulo || 'Responder formulário', `
     <form id="mFormAns" class="space-y-3">
+      ${f.descr ? `<p class="text-xs text-zinc-500 dark:text-zinc-400">${esc(f.descr)}</p>` : ''}
       ${cliSelect}
       ${fields || '<p class="text-xs text-zinc-500">Sem perguntas neste formulário.</p>'}
-      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar respostas</button>
+      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar respostas</button>
     </form>
   `);
   $('mFormAns').onsubmit = e => {
     e.preventDefault();
     const targetCid = cid || ($('mFormAnsCli') ? $('mFormAnsCli').value || null : null);
-    const resps = Array.from($('mFormAns').querySelectorAll('input[data-q]')).map(inp => ({ pergunta: (f.perguntas || [])[Number(inp.dataset.q)], resposta: inp.value }));
-    DB.resp.unshift({ id: uid(), formId: f.id, clientId: targetCid, titulo: f.titulo || 'Anamnese', data: todayISO(), respostas: resps });
+    const resps = qs.map((q, i) => {
+      if (q.tipo === 'checkbox') {
+        const vals = Array.from($('mFormAns').querySelectorAll(`input[name="fq_${i}"]:checked`)).map(el => el.value);
+        return { pergunta: q.texto, resposta: vals.join(', ') };
+      }
+      if (q.tipo === 'multipla' || q.tipo === 'simnao' || q.tipo === 'escala') {
+        const sel = $('mFormAns').querySelector(`input[name="fq_${i}"]:checked`);
+        return { pergunta: q.texto, resposta: sel ? sel.value : '' };
+      }
+      const el = $('mFormAns').querySelector(`[data-q="${i}"]`);
+      return { pergunta: q.texto, resposta: el ? el.value : '' };
+    });
+    const missing = qs.find((q, i) => q.obrigatoria && !String(resps[i].resposta || '').trim());
+    if (missing) { alert(`Preencha a pergunta obrigatória: "${missing.texto}"`); return; }
+    DB.resp.unshift({ id: uid(), formId: f.id, clientId: targetCid, pessoa: targetCid ? (cliById(targetCid)?.nome || '') : '', titulo: f.titulo || 'Anamnese', data: todayISO(), respostas: resps, ts: Date.now() });
     persist('resp'); closeModal(); renderApp();
+    toast('Respostas salvas e sincronizando!');
   };
 };
 
 window.openEditFormModal = (id) => {
   const f = getForm().find(x => x.id === id);
   if (!f) return;
-  openModal('Editar formulário', `
-    <form id="mEditFormCreate" class="space-y-3">
-      <input id="mEFrmTit" required value="${esc(f.titulo || f.nome || '')}" placeholder="Título *" class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
-      <textarea id="mEFrmPergs" rows="6" required placeholder="Uma pergunta por linha..." class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm dark:border-zinc-700 dark:bg-zinc-950">${esc((f.perguntas || []).join('\n'))}</textarea>
-      <button type="submit" class="h-10 w-full rounded-xl bg-zinc-900 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">Salvar alterações</button>
-    </form>
-  `);
-  $('mEditFormCreate').onsubmit = e => {
-    e.preventDefault();
-    f.titulo = $('mEFrmTit').value.trim();
-    f.perguntas = $('mEFrmPergs').value.split('\n').map(s => s.trim()).filter(Boolean);
-    persist('form'); closeModal(); renderApp();
+  const qs = (f.perguntas || []).map(normFormQ);
+  _formBuilderState = {
+    editId: f.id,
+    titulo: f.titulo || f.nome || '',
+    descr: f.descr || '',
+    perguntas: qs.length ? qs : [{ id: uid(), texto: '', tipo: 'curta', opcoes: [], obrigatoria: false }],
   };
+  openModal('Editar Anamnese', '<div id="fbRoot"></div>');
+  renderFormBuilderInner();
 };
 
 window.deleteResp = (rid) => {
@@ -4715,19 +5100,30 @@ window.clearMapaCustomPhoto = function clearMapaCustomPhoto() {
   renderApp();
 };
 
+function formatMapaTotals(bluePoints) {
+  let totalMl = 0;
+  let totalU = 0;
+  (bluePoints || []).forEach(p => {
+    const num = Number(String(p.item.ml || '').replace(',', '.'));
+    if (!Number.isFinite(num) || num <= 0) return;
+    if ((p.item.unit || 'mL') === 'U') totalU += num;
+    else totalMl += num;
+  });
+  const parts = [];
+  if (totalMl > 0) parts.push(`${totalMl.toFixed(2).replace(/\.?0+$/, '')} mL`);
+  if (totalU > 0) parts.push(`${totalU.toFixed(2).replace(/\.?0+$/, '')} U`);
+  return parts.length ? `Total: ${parts.join(' · ')}` : '';
+}
+
 window.updateMapaPointField = function updateMapaPointField(itemIdx, field, val) {
   const draft = ensureToxDraft();
   const item = draft.items && draft.items[itemIdx];
   if (!item) return;
   item[field] = String(val || '');
-  if (field === 'ml') {
+  if (field === 'ml' || field === 'unit') {
     const { bluePoints } = getNumberedPointsMeta(draft.items);
-    const totalMl = bluePoints.reduce((s, p) => {
-      const num = Number(String(p.item.ml || '').replace(',', '.'));
-      return s + (Number.isFinite(num) && num > 0 ? num : 0);
-    }, 0);
     const totEl = $('mapaBlueTotalMl');
-    if (totEl) totEl.textContent = totalMl > 0 ? `Total: ${totalMl.toFixed(2).replace(/\.?0+$/, '')} mL` : '';
+    if (totEl) totEl.textContent = formatMapaTotals(bluePoints);
   }
 };
 
@@ -4793,13 +5189,11 @@ function renderMapaAnnotationsPanel() {
   const draft = ensureToxDraft();
   const { bluePoints, redPoints } = getNumberedPointsMeta(draft.items);
   const savedPal = getMapaSavedPalette();
-  const totalMl = bluePoints.reduce((s, p) => {
-    const num = Number(String(p.item.ml || '').replace(',', '.'));
-    return s + (Number.isFinite(num) && num > 0 ? num : 0);
-  }, 0);
+  const totalLabel = formatMapaTotals(bluePoints);
 
   const renderPtCard = (p, fallbackHex, isBlue) => {
     const ptHex = p.item.colorHex || fallbackHex;
+    const ptUnit = p.item.unit === 'U' ? 'U' : 'mL';
     return `
       <div class="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5">
         <div class="flex items-center gap-2">
@@ -4812,9 +5206,15 @@ function renderMapaAnnotationsPanel() {
           <button type="button" onclick="removeMapaPointByIndex(${p.idx})" title="Remover ponto"
             class="rounded-md p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
         </div>
-        <div class="flex items-center gap-2 pl-8">
+        <div class="flex flex-wrap items-center gap-2 pl-8">
           ${isBlue
-            ? `<input type="text" value="${esc(p.item.ml || '')}" oninput="updateMapaPointField(${p.idx}, 'ml', this.value)" placeholder="mL (opcional)" class="h-7 w-28 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] text-zinc-900" />`
+            ? `<div class="flex items-center gap-1">
+                <input type="text" value="${esc(p.item.ml || '')}" oninput="updateMapaPointField(${p.idx}, 'ml', this.value)" placeholder="${ptUnit === 'U' ? 'Qtd (U)' : 'Qtd (mL)'}" class="h-7 w-20 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] text-zinc-900" />
+                <select onchange="updateMapaPointField(${p.idx}, 'unit', this.value)" title="Unidade de medida" class="h-7 rounded-lg border border-zinc-200 bg-white px-1.5 text-[11px] font-medium text-zinc-900">
+                  <option value="mL" ${ptUnit === 'mL' ? 'selected' : ''}>mL</option>
+                  <option value="U" ${ptUnit === 'U' ? 'selected' : ''}>U</option>
+                </select>
+              </div>`
             : ''}
           <input type="text" value="${esc(p.item.note || '')}" oninput="updateMapaPointField(${p.idx}, 'note', this.value)" placeholder="Anotação..." class="h-7 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] text-zinc-900" />
         </div>
@@ -4830,9 +5230,9 @@ function renderMapaAnnotationsPanel() {
       <div class="flex items-center justify-between border-b border-zinc-200 pb-2.5">
         <div>
           <h3 class="text-xs font-bold tracking-wide text-zinc-900 uppercase">Bloco de Pontos, Procedimentos & Cores</h3>
-          <p class="text-[11px] text-zinc-500">Salvo junto à imagem no PNG e no PDF (paleta de cores salva)</p>
+          <p class="text-[11px] text-zinc-500">Salvo junto à imagem no PNG, PDF e nuvem</p>
         </div>
-        <span id="mapaBlueTotalMl" class="font-mono text-[11px] font-semibold text-blue-600">${totalMl > 0 ? `Total: ${totalMl.toFixed(2).replace(/\.?0+$/, '')} mL` : ''}</span>
+        <span id="mapaBlueTotalMl" class="font-mono text-[11px] font-semibold text-blue-600">${totalLabel}</span>
       </div>
 
       <!-- Pontos Azuis -->
@@ -5044,15 +5444,12 @@ function buildMapaCompositeDataUrl(draft, cb) {
     ry += 34;
 
     const { bluePoints, redPoints } = getNumberedPointsMeta(draft.items || []);
-    const totalMl = bluePoints.reduce((s, p) => {
-      const n = Number(String(p.item.ml || '').replace(',', '.'));
-      return s + (Number.isFinite(n) && n > 0 ? n : 0);
-    }, 0);
+    const totalTxt = formatMapaTotals(bluePoints);
 
     // Blue Points Section
     ctx.fillStyle = '#1d4ed8';
     ctx.font = '700 19px Inter, system-ui, sans-serif';
-    ctx.fillText(`PONTOS AZUIS · APLICAÇÃO (${bluePoints.length})${totalMl > 0 ? ` — Total ${totalMl.toFixed(2).replace(/\.?0+$/, '')} mL` : ''}`, rx, ry);
+    ctx.fillText(`PONTOS AZUIS · APLICAÇÃO (${bluePoints.length})${totalTxt ? ` — ${totalTxt}` : ''}`, rx, ry);
     ry += 26;
 
     if (!bluePoints.length) {
@@ -5075,11 +5472,13 @@ function buildMapaCompositeDataUrl(draft, cb) {
         ctx.textAlign = 'left';
 
         const mlVal = String(p.item.ml || '').trim();
+        const ptUnit = p.item.unit === 'U' ? 'U' : 'mL';
         const procVal = String(p.item.proc || '').trim();
         const noteVal = String(p.item.note || '').trim();
+        const hasUnit = /(ml|u)\b/i.test(mlVal);
         const parts = [
           procVal || `Ponto ${p.num}`,
-          mlVal ? `${mlVal}${/ml/i.test(mlVal) ? '' : ' mL'}` : '',
+          mlVal ? `${mlVal}${hasUnit ? '' : ' ' + ptUnit}` : '',
           noteVal,
         ].filter(Boolean).join(' — ');
         ctx.fillStyle = '#18181b';
@@ -5167,9 +5566,11 @@ window.saveCurrentMapa = function saveCurrentMapa() {
     if (idx >= 0) tdb.maps[idx] = rec;
     else tdb.maps.unshift(rec);
     if (saveToxinaDB(tdb)) {
+      upsertMapaDocRecord(rec);
+      persist('doc');
       state.toxEditMapId = recordId;
       draft.id = recordId;
-      toast('Mapa de Aplicação salvo com bloco de anotações!');
+      toast('Mapa de Aplicação salvo e sincronizando na nuvem!');
       renderApp();
     }
   });
@@ -5208,6 +5609,8 @@ window.deleteSavedMapa = function deleteSavedMapa(mapId) {
   const tdb = loadToxinaDB();
   tdb.maps = (tdb.maps || []).filter(m => m.id !== mapId);
   saveToxinaDB(tdb);
+  removeMapaDocRecord(mapId);
+  persist('doc');
   if (state.toxEditMapId === mapId) {
     state.toxEditMapId = null;
   }
@@ -5281,12 +5684,19 @@ function printMapaDataObj(m, compositeUrl) {
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:11px;margin-bottom:12px;">
         <div style="border:1px solid #dbeafe;border-radius:10px;padding:10px;background:#ffffff;">
-          <strong style="color:#1d4ed8;display:block;margin-bottom:6px;">Pontos Azuis · Aplicação (${counts.blue})</strong>
-          ${bluePoints.length ? bluePoints.map(p => `<p style="margin:3px 0;"><strong>#${p.num}</strong>${p.item.ml ? ` — ${esc(p.item.ml)} mL` : ''}</p>`).join('') : '<p style="color:#a1a1aa;margin:0;">Sem pontos azuis.</p>'}
+          <strong style="color:#1d4ed8;display:block;margin-bottom:6px;">Pontos Azuis · Aplicação (${counts.blue}) ${formatMapaTotals(bluePoints) ? '— ' + formatMapaTotals(bluePoints) : ''}</strong>
+          ${bluePoints.length ? bluePoints.map(p => {
+            const u = p.item.unit === 'U' ? 'U' : 'mL';
+            const line = [p.item.proc ? esc(p.item.proc) : '', p.item.ml ? `${esc(p.item.ml)} ${u}` : '', p.item.note ? esc(p.item.note) : ''].filter(Boolean).join(' — ');
+            return `<p style="margin:3px 0;"><strong>#${p.num}</strong>${line ? ` — ${line}` : ''}</p>`;
+          }).join('') : '<p style="color:#a1a1aa;margin:0;">Sem pontos azuis.</p>'}
         </div>
         <div style="border:1px solid #fee2e2;border-radius:10px;padding:10px;background:#ffffff;">
           <strong style="color:#b91c1c;display:block;margin-bottom:6px;">Pontos Vermelhos · Ajustes (${counts.red})</strong>
-          ${redPoints.length ? redPoints.map(p => `<p style="margin:3px 0;"><strong>#${p.num}</strong> — ${esc(p.item.note || 'Sem anotação')}</p>`).join('') : '<p style="color:#a1a1aa;margin:0;">Sem pontos vermelhos.</p>'}
+          ${redPoints.length ? redPoints.map(p => {
+            const line = [p.item.proc ? esc(p.item.proc) : '', p.item.note ? esc(p.item.note) : ''].filter(Boolean).join(' — ');
+            return `<p style="margin:3px 0;"><strong>#${p.num}</strong> — ${line || 'Sem anotação'}</p>`;
+          }).join('') : '<p style="color:#a1a1aa;margin:0;">Sem pontos vermelhos.</p>'}
         </div>
       </div>
 
@@ -5546,7 +5956,7 @@ function renderToxina() {
                 <span class="h-4 w-4 shrink-0 rounded-full bg-blue-600 shadow-xs"></span>
                 <div class="min-w-0">
                   <p class="font-semibold text-zinc-900 dark:text-zinc-100">Azul (1, 2, 3...)</p>
-                  <p class="truncate text-[10px] text-zinc-500">Aplicação + mL</p>
+                  <p class="truncate text-[10px] text-zinc-500">Aplicação + mL / U</p>
                 </div>
               </button>
               <button type="button" data-mcolor="red" onclick="setMapaColor('red')"
@@ -5579,10 +5989,24 @@ function renderToxina() {
           <!-- Canvas + Bloco Branco Lateral -->
           <div class="grid gap-4 xl:grid-cols-[minmax(0,540px)_1fr] xl:items-start">
             <div class="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-900/95 p-3 dark:border-zinc-800">
-              <canvas id="mapaCanvas" width="600" height="800"
-                class="w-full max-w-[540px] cursor-crosshair touch-none rounded-xl shadow-lg"></canvas>
+              <div class="mb-2.5 flex w-full max-w-[540px] flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-700/80 bg-zinc-800/80 px-2.5 py-1.5 text-[11px] text-zinc-200">
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="adjustMapaZoom(-0.35)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-600 bg-zinc-900 text-sm font-bold hover:bg-zinc-700" title="Diminuir zoom">−</button>
+                  <button type="button" id="mapaZoomLabel" onclick="resetMapaZoom()" class="h-7 min-w-[54px] rounded-lg border border-zinc-600 bg-zinc-900 px-2 font-mono text-[11px] font-semibold hover:bg-zinc-700" title="Voltar para 100%">100%</button>
+                  <button type="button" onclick="adjustMapaZoom(0.35)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-600 bg-zinc-900 text-sm font-bold hover:bg-zinc-700" title="Aumentar zoom">+</button>
+                </div>
+                <button type="button" id="mapaPanModeBtn" onclick="toggleMapaPanMode()"
+                  class="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition ${state.mapaPanMode ? 'border-amber-400 bg-amber-500 text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}">
+                  <i data-lucide="move" class="h-3.5 w-3.5"></i><span>${state.mapaPanMode ? 'Movendo imagem' : 'Mover imagem'}</span>
+                </button>
+              </div>
+              <div id="mapaViewport" class="relative w-full max-w-[540px] overflow-hidden rounded-xl bg-zinc-950 shadow-lg touch-none select-none">
+                <canvas id="mapaCanvas" width="600" height="800"
+                  style="transform-origin: 0 0; will-change: transform;"
+                  class="block h-auto w-full cursor-crosshair touch-none"></canvas>
+              </div>
               <p class="mt-2 text-center text-[11px] text-zinc-400">
-                Toque no rosto para marcar pontos numerados ou desenhar linhas de referência.
+                Pinça (2 dedos) ou roda do mouse dá zoom. Clique/toque marca exatamente no ponto.
               </p>
             </div>
 
@@ -5594,16 +6018,85 @@ function renderToxina() {
   `;
 }
 
+function clampMapaTransform() {
+  const vp = document.getElementById('mapaViewport');
+  const z = Math.max(1, Math.min(4.5, Number(state.mapaZoom) || 1));
+  state.mapaZoom = z;
+  if (!vp || z <= 1.001) {
+    state.mapaZoom = 1;
+    state.mapaPanX = 0;
+    state.mapaPanY = 0;
+    return;
+  }
+  const vw = vp.clientWidth || 1;
+  const vh = vp.clientHeight || 1;
+  const minX = vw - vw * z;
+  const minY = vh - vh * z;
+  state.mapaPanX = Math.max(minX, Math.min(0, Number(state.mapaPanX) || 0));
+  state.mapaPanY = Math.max(minY, Math.min(0, Number(state.mapaPanY) || 0));
+}
+
+function applyMapaTransform() {
+  clampMapaTransform();
+  const canvas = document.getElementById('mapaCanvas');
+  const lbl = document.getElementById('mapaZoomLabel');
+  const panBtn = document.getElementById('mapaPanModeBtn');
+  if (canvas) {
+    canvas.style.transform = `translate(${state.mapaPanX}px, ${state.mapaPanY}px) scale(${state.mapaZoom})`;
+    canvas.style.cursor = state.mapaPanMode ? 'grab' : 'crosshair';
+  }
+  if (lbl) lbl.textContent = `${Math.round(state.mapaZoom * 100)}%`;
+  if (panBtn) {
+    panBtn.className = `inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition ${state.mapaPanMode ? 'border-amber-400 bg-amber-500 text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}`;
+    panBtn.innerHTML = `<i data-lucide="move" class="h-3.5 w-3.5"></i><span>${state.mapaPanMode ? 'Movendo imagem' : 'Mover imagem'}</span>`;
+    refreshIcons();
+  }
+}
+
+window.adjustMapaZoom = function adjustMapaZoom(delta, anchorX, anchorY) {
+  const vp = document.getElementById('mapaViewport');
+  const oldZ = state.mapaZoom || 1;
+  const newZ = Math.max(1, Math.min(4.5, Math.round((oldZ + delta) * 100) / 100));
+  if (vp) {
+    const cx = anchorX != null ? anchorX : vp.clientWidth / 2;
+    const cy = anchorY != null ? anchorY : vp.clientHeight / 2;
+    const ratio = newZ / oldZ;
+    state.mapaPanX = cx - (cx - state.mapaPanX) * ratio;
+    state.mapaPanY = cy - (cy - state.mapaPanY) * ratio;
+  }
+  state.mapaZoom = newZ;
+  if (newZ <= 1.001) state.mapaPanMode = false;
+  applyMapaTransform();
+};
+
+window.resetMapaZoom = function resetMapaZoom() {
+  state.mapaZoom = 1;
+  state.mapaPanX = 0;
+  state.mapaPanY = 0;
+  state.mapaPanMode = false;
+  applyMapaTransform();
+};
+
+window.toggleMapaPanMode = function toggleMapaPanMode() {
+  state.mapaPanMode = !state.mapaPanMode;
+  applyMapaTransform();
+};
+
 window.initToxinaPostRender = function initToxinaPostRender() {
   preloadAllMapaModels();
   const canvas = document.getElementById('mapaCanvas');
-  if (!canvas) return;
+  const viewport = document.getElementById('mapaViewport');
+  if (!canvas || !viewport) return;
   renderMapaToolControls();
   renderMapaCanvasNow();
   renderMapaAnnotationsPanel();
+  applyMapaTransform();
 
   let activeStroke = null;
   let activePointerId = null;
+  let panDrag = null;
+  const pointers = new Map();
+  let pinchState = null;
 
   const getNormPt = (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -5612,9 +6105,43 @@ window.initToxinaPostRender = function initToxinaPostRender() {
     return { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
   };
 
-  canvas.onpointerdown = (e) => {
-    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  viewport.onwheel = (e) => {
     e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    const ax = e.clientX - rect.left;
+    const ay = e.clientY - rect.top;
+    const step = e.deltaY < 0 ? 0.25 : -0.25;
+    adjustMapaZoom(step, ax, ay);
+  };
+
+  viewport.onpointerdown = (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      e.preventDefault();
+      // Cancel any single-finger stroke when pinching
+      activeStroke = null;
+      activePointerId = null;
+      panDrag = null;
+      const pts = Array.from(pointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const vpRect = viewport.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - vpRect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - vpRect.top;
+      pinchState = { dist: Math.max(10, dist), startZoom: state.mapaZoom || 1, midX, midY, startPanX: state.mapaPanX, startPanY: state.mapaPanY };
+      return;
+    }
+
+    if (e.button !== undefined && e.button !== 0 && e.button !== 1 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+
+    if (state.mapaPanMode || e.button === 1) {
+      activePointerId = e.pointerId;
+      try { viewport.setPointerCapture(e.pointerId); } catch {}
+      panDrag = { x: e.clientX, y: e.clientY, startPanX: state.mapaPanX, startPanY: state.mapaPanY };
+      canvas.style.cursor = 'grabbing';
+      return;
+    }
+
     const draft = ensureToxDraft();
     const pt = getNormPt(e);
 
@@ -5626,6 +6153,8 @@ window.initToxinaPostRender = function initToxinaPostRender() {
         x: pt.x,
         y: pt.y,
         ml: '',
+        unit: 'mL',
+        proc: '',
         note: '',
       });
       renderMapaCanvasNow();
@@ -5635,7 +6164,7 @@ window.initToxinaPostRender = function initToxinaPostRender() {
     }
 
     activePointerId = e.pointerId;
-    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    try { viewport.setPointerCapture(e.pointerId); } catch {}
     activeStroke = {
       type: 'line',
       color: draft.activeColor || 'white',
@@ -5646,7 +6175,34 @@ window.initToxinaPostRender = function initToxinaPostRender() {
     renderMapaCanvasNow(activeStroke);
   };
 
-  canvas.onpointermove = (e) => {
+  viewport.onpointermove = (e) => {
+    if (pointers.has(e.pointerId)) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchState && pointers.size === 2) {
+      e.preventDefault();
+      const pts = Array.from(pointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const vpRect = viewport.getBoundingClientRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - vpRect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - vpRect.top;
+      const nextZoom = Math.max(1, Math.min(4.5, pinchState.startZoom * (dist / pinchState.dist)));
+      const ratio = nextZoom / pinchState.startZoom;
+      state.mapaZoom = nextZoom;
+      state.mapaPanX = midX - (pinchState.midX - pinchState.startPanX) * ratio;
+      state.mapaPanY = midY - (pinchState.midY - pinchState.startPanY) * ratio;
+      applyMapaTransform();
+      return;
+    }
+
+    if (panDrag && e.pointerId === activePointerId) {
+      e.preventDefault();
+      state.mapaPanX = panDrag.startPanX + (e.clientX - panDrag.x);
+      state.mapaPanY = panDrag.startPanY + (e.clientY - panDrag.y);
+      applyMapaTransform();
+      return;
+    }
+
     if (!activeStroke || e.pointerId !== activePointerId) return;
     e.preventDefault();
     const pt = getNormPt(e);
@@ -5664,8 +6220,19 @@ window.initToxinaPostRender = function initToxinaPostRender() {
   };
 
   const finishStroke = (e) => {
+    if (e && pointers.has(e.pointerId)) pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchState = null;
+
+    if (panDrag && (!e || e.pointerId === activePointerId)) {
+      try { if (activePointerId !== null) viewport.releasePointerCapture(activePointerId); } catch {}
+      panDrag = null;
+      activePointerId = null;
+      canvas.style.cursor = state.mapaPanMode ? 'grab' : 'crosshair';
+      return;
+    }
+
     if (!activeStroke || (e && e.pointerId !== activePointerId)) return;
-    try { if (activePointerId !== null) canvas.releasePointerCapture(activePointerId); } catch {}
+    try { if (activePointerId !== null) viewport.releasePointerCapture(activePointerId); } catch {}
     const draft = ensureToxDraft();
     const finished = activeStroke;
     activeStroke = null;
@@ -5678,8 +6245,9 @@ window.initToxinaPostRender = function initToxinaPostRender() {
     updateMapaLiveCounters();
   };
 
-  canvas.onpointerup = finishStroke;
-  canvas.onpointercancel = finishStroke;
+  viewport.onpointerup = finishStroke;
+  viewport.onpointercancel = finishStroke;
+  viewport.onpointerleave = (e) => { if (!activeStroke && !panDrag) pointers.delete(e.pointerId); };
 };
 
 (async function boot() {
