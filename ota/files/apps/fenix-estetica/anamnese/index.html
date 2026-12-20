@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Anamnese — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../../favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }</style>
+</head>
+<body class="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 antialiased">
+  <main id="root" class="mx-auto max-w-2xl"></main>
+  <script>
+    const NUVEM_URL = 'https://fenix-api.geniterapeuta12.workers.dev';
+    const NUVEM_KEY = 'fenix-publica-2026';
+    const params = new URLSearchParams(window.location.search);
+    const clinicId = params.get('c') || '';
+    const formId = params.get('f') || '';
+    const clientId = params.get('cli') || '';
+    const clientName = params.get('n') || '';
+    const storeKey = `noko_anam_sub_${clinicId}_${formId}_${clientId || 'anon'}`;
+
+    let formDef = null;
+    let existingResp = null; // { id, respostas }
+    let editMode = false;
+    let confirming = false;
+    let currentAnswers = {};
+    let sigPads = {};
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function uid() { return 'resp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+
+    function decodeHashPayload() {
+      try {
+        const h = window.location.hash || '';
+        const idx = h.indexOf('data=');
+        if (idx < 0) return null;
+        const b64 = decodeURIComponent(h.slice(idx + 5));
+        const json = decodeURIComponent(escape(atob(b64)));
+        return JSON.parse(json);
+      } catch {
+        return null;
+      }
+    }
+
+    async function cloudGet(table, queryStr) {
+      const res = await fetch(`${NUVEM_URL}/rest/v1/${table}?${queryStr}`, {
+        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + NUVEM_KEY },
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    }
+
+    async function cloudSaveResp(rec) {
+      const body = {
+        id: rec.id,
+        clinic_id: clinicId,
+        formulario_id: formId,
+        pessoa: clientName || rec.pessoa || 'Cliente',
+        respostas: [{ __meta: true, clientId: clientId || null, titulo: formDef.titulo || 'Anamnese' }, ...rec.respostas],
+        criado_em: rec.data || todayISO(),
+        ts: Date.now(),
+      };
+      // Try PATCH first (edit), then POST (first submit)
+      let res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(rec.id)}`, {
+        method: 'PATCH',
+        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + NUVEM_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr.length) return true;
+      }
+      res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas`, {
+        method: 'POST',
+        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + NUVEM_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return res.ok;
+    }
+
+    function normQ(q) {
+      if (typeof q === 'string') return { texto: q, tipo: 'curta', opcoes: [], obrigatoria: false };
+      return {
+        texto: String(q.texto || q.pergunta || '').trim(),
+        tipo: q.tipo || 'curta',
+        opcoes: Array.isArray(q.opcoes) ? q.opcoes : [],
+        obrigatoria: !!q.obrigatoria,
+      };
+    }
+
+    function render() {
+      const root = document.getElementById('root');
+      if (!formDef) {
+        root.innerHTML = `<div class="rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-xs">
+          <img src="../../../assets/noko/noko-confuso-dark.png" alt="" class="mx-auto h-24 w-24 object-contain opacity-85" />
+          <h1 class="mt-3 text-lg font-bold">Anamnese não encontrada</h1>
+          <p class="mt-1 text-sm text-zinc-500">Verifique se o link foi copiado corretamente ou peça um novo link à sua profissional.</p>
+        </div>`;
+        return;
+      }
+
+      if (existingResp && !editMode) {
+        root.innerHTML = `<div class="space-y-4">
+          <div class="rounded-2xl border border-zinc-200 border-t-4 border-t-zinc-900 bg-white p-6 shadow-xs">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Anamnese enviada</p>
+            <h1 class="mt-1 text-xl font-bold">${esc(formDef.titulo)}</h1>
+            <p class="mt-2 text-sm text-zinc-600">Suas respostas já foram registradas${clientName ? ' para <strong>' + esc(clientName) + '</strong>' : ''}. Não é possível enviar duas vezes, mas você pode corrigir ou editar suas respostas abaixo.</p>
+            <button type="button" onclick="editMode=true;render();" class="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-zinc-900 px-5 text-xs font-semibold text-white hover:bg-zinc-800">
+              Editar minhas respostas
+            </button>
+          </div>
+          <div class="space-y-2.5">
+            ${(existingResp.respostas || []).map((r, i) => `
+              <div class="rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
+                <p class="text-xs font-semibold text-zinc-500">${i + 1}. ${esc(r.pergunta)}</p>
+                ${String(r.resposta || '').startsWith('data:image/')
+                  ? `<img src="${esc(r.resposta)}" alt="Assinatura" class="mt-2 max-h-28 rounded-lg border border-zinc-200 bg-zinc-50 p-1" />`
+                  : `<p class="mt-1 font-medium text-zinc-900">${esc(r.resposta || '—')}</p>`}
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+        return;
+      }
+
+      const qs = (formDef.perguntas || []).map(normQ);
+      root.innerHTML = `
+        <form id="anamForm" class="space-y-4 pb-10">
+          <div class="rounded-2xl border border-zinc-200 border-t-4 border-t-zinc-900 bg-white p-6 shadow-xs">
+            <h1 class="text-xl font-bold">${esc(formDef.titulo)}</h1>
+            ${formDef.descr ? `<p class="mt-1 text-sm text-zinc-500">${esc(formDef.descr)}</p>` : ''}
+            ${clientName ? `<p class="mt-3 inline-block rounded-lg bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700">Cliente: ${esc(clientName)}</p>` : ''}
+          </div>
+
+          ${qs.map((q, i) => {
+            const val = currentAnswers[i] != null ? currentAnswers[i] : '';
+            const req = q.obrigatoria ? 'required' : '';
+            let body = `<input type="text" data-i="${i}" value="${esc(val)}" ${req} class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm focus:border-zinc-900 focus:outline-none" />`;
+            if (q.tipo === 'paragrafo') {
+              body = `<textarea data-i="${i}" rows="4" ${req} class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm focus:border-zinc-900 focus:outline-none">${esc(val)}</textarea>`;
+            } else if (q.tipo === 'multipla') {
+              body = `<div class="space-y-2">${q.opcoes.map((op, oi) => `<label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm"><input type="radio" name="q_${i}" value="${esc(op)}" ${val === op ? 'checked' : ''} ${req && oi === 0 ? 'required' : ''} class="h-4 w-4 accent-zinc-900" /><span>${esc(op)}</span></label>`).join('')}</div>`;
+            } else if (q.tipo === 'checkbox') {
+              const sel = String(val || '').split(',').map(s => s.trim()).filter(Boolean);
+              body = `<div class="space-y-2">${q.opcoes.map(op => `<label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm"><input type="checkbox" name="q_${i}" value="${esc(op)}" ${sel.includes(op) ? 'checked' : ''} class="h-4 w-4 rounded accent-zinc-900" /><span>${esc(op)}</span></label>`).join('')}</div>`;
+            } else if (q.tipo === 'simnao') {
+              body = `<div class="flex gap-3">${['Sim', 'Não'].map(v => `<label class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 py-2.5 text-sm font-medium"><input type="radio" name="q_${i}" value="${v}" ${val === v ? 'checked' : ''} ${req && v === 'Sim' ? 'required' : ''} class="h-4 w-4 accent-zinc-900" /><span>${v}</span></label>`).join('')}</div>`;
+            } else if (q.tipo === 'escala') {
+              body = `<div class="flex flex-wrap gap-2">${Array.from({ length: 11 }, (_, n) => `<label class="cursor-pointer"><input type="radio" name="q_${i}" value="${n}" ${String(val) === String(n) ? 'checked' : ''} ${req && n === 0 ? 'required' : ''} class="peer sr-only" /><span class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-zinc-300 text-sm font-semibold peer-checked:border-zinc-900 peer-checked:bg-zinc-900 peer-checked:text-white">${n}</span></label>`).join('')}</div>`;
+            } else if (q.tipo === 'data') {
+              body = `<input type="date" data-i="${i}" value="${esc(val)}" ${req} class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm" />`;
+            } else if (q.tipo === 'assinatura') {
+              body = `<div class="space-y-2">
+                <canvas id="sig_${i}" width="560" height="170" class="w-full touch-none rounded-xl border border-dashed border-zinc-400 bg-zinc-50"></canvas>
+                <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                  <span>Assine com o dedo ou mouse no quadro acima</span>
+                  <button type="button" onclick="clearSig(${i})" class="font-semibold text-zinc-700 underline">Limpar assinatura</button>
+                </div>
+              </div>`;
+            }
+            return `<div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs">
+              <p class="mb-2.5 text-sm font-semibold">${i + 1}. ${esc(q.texto)}${q.obrigatoria ? ' <span class="text-red-500">*</span>' : ''}</p>
+              ${body}
+            </div>`;
+          }).join('')}
+
+          ${confirming ? `
+            <div class="rounded-2xl border-2 border-zinc-900 bg-white p-5 shadow-md">
+              <p class="text-sm font-bold">Confirmar envio da anamnese?</p>
+              <p class="mt-1 text-xs text-zinc-600">Revise suas respostas. Depois de confirmar, este link ficará salvo para edição caso precise ajustar algo.</p>
+              <div class="mt-4 flex gap-2">
+                <button type="button" onclick="confirming=false;saveDraftFromDom();render();" class="h-11 rounded-xl border border-zinc-300 px-4 text-xs font-semibold">Voltar e revisar</button>
+                <button type="button" onclick="doFinalSubmit()" class="h-11 flex-1 rounded-xl bg-zinc-900 text-xs font-bold text-white hover:bg-zinc-800">Confirmar e enviar</button>
+              </div>
+            </div>
+          ` : `
+            <div class="flex gap-2">
+              ${editMode ? `<button type="button" onclick="editMode=false;render();" class="h-11 rounded-xl border border-zinc-300 bg-white px-4 text-xs font-semibold">Cancelar</button>` : ''}
+              <button type="submit" class="h-11 flex-1 rounded-xl bg-zinc-900 text-sm font-bold text-white hover:bg-zinc-800">
+                ${editMode ? 'Salvar edição' : 'Revisar e confirmar envio'}
+              </button>
+            </div>
+          `}
+        </form>
+      `;
+
+      // Init signature canvases
+      qs.forEach((q, i) => {
+        if (q.tipo !== 'assinatura') return;
+        const c = document.getElementById('sig_' + i);
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#18181b';
+        let drawing = false;
+        let hasInk = false;
+        if (String(currentAnswers[i] || '').startsWith('data:image/')) {
+          const img = new Image();
+          img.onload = () => { ctx.drawImage(img, 0, 0, c.width, c.height); hasInk = true; };
+          img.src = currentAnswers[i];
+        }
+        const getPt = (e) => {
+          const r = c.getBoundingClientRect();
+          return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+        };
+        c.onpointerdown = (e) => { e.preventDefault(); drawing = true; hasInk = true; const p = getPt(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); try { c.setPointerCapture(e.pointerId); } catch {} };
+        c.onpointermove = (e) => { if (!drawing) return; e.preventDefault(); const p = getPt(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+        const end = () => { if (!drawing) return; drawing = false; if (hasInk) currentAnswers[i] = c.toDataURL('image/png'); };
+        c.onpointerup = end; c.onpointercancel = end;
+        sigPads[i] = { c, ctx, getHasInk: () => hasInk, clear: () => { ctx.clearRect(0, 0, c.width, c.height); hasInk = false; currentAnswers[i] = ''; } };
+      });
+
+      document.getElementById('anamForm').onsubmit = (e) => {
+        e.preventDefault();
+        saveDraftFromDom();
+        const missing = qs.find((q, i) => q.obrigatoria && !String(currentAnswers[i] || '').trim());
+        if (missing) { alert('Preencha a pergunta obrigatória: "' + missing.texto + '"'); return; }
+        confirming = true;
+        render();
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      };
+    }
+
+    window.clearSig = (i) => { if (sigPads[i]) sigPads[i].clear(); };
+
+    function saveDraftFromDom() {
+      const qs = (formDef.perguntas || []).map(normQ);
+      const f = document.getElementById('anamForm');
+      if (!f) return;
+      qs.forEach((q, i) => {
+        if (q.tipo === 'assinatura') return;
+        if (q.tipo === 'checkbox') {
+          currentAnswers[i] = Array.from(f.querySelectorAll(`input[name="q_${i}"]:checked`)).map(el => el.value).join(', ');
+        } else if (q.tipo === 'multipla' || q.tipo === 'simnao' || q.tipo === 'escala') {
+          const sel = f.querySelector(`input[name="q_${i}"]:checked`);
+          currentAnswers[i] = sel ? sel.value : '';
+        } else {
+          const el = f.querySelector(`[data-i="${i}"]`);
+          currentAnswers[i] = el ? el.value : '';
+        }
+      });
+    }
+
+    window.doFinalSubmit = async () => {
+      const qs = (formDef.perguntas || []).map(normQ);
+      const respostas = qs.map((q, i) => ({ pergunta: q.texto, resposta: String(currentAnswers[i] || '') }));
+      const rec = {
+        id: existingResp ? existingResp.id : uid(),
+        formId,
+        clientId: clientId || null,
+        pessoa: clientName || 'Cliente',
+        titulo: formDef.titulo || 'Anamnese',
+        data: todayISO(),
+        respostas,
+      };
+      existingResp = rec;
+      try { localStorage.setItem(storeKey, JSON.stringify(rec)); } catch {}
+      try { await cloudSaveResp(rec); } catch {}
+      confirming = false;
+      editMode = false;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    (async function boot() {
+      // 1. Load form definition from hash snapshot or cloud
+      const snap = decodeHashPayload();
+      if (snap && snap.titulo && Array.isArray(snap.perguntas)) {
+        formDef = snap;
+      } else if (clinicId && formId) {
+        const rows = await cloudGet('formularios', `id=eq.${encodeURIComponent(formId)}&clinic_id=eq.${encodeURIComponent(clinicId)}`);
+        if (rows.length) {
+          const r = rows[0];
+          const est = Array.isArray(r.estrutura) ? r.estrutura : (typeof r.estrutura === 'string' ? JSON.parse(r.estrutura || '[]') : []);
+          formDef = { id: r.id, titulo: r.titulo || 'Anamnese', descr: r.descr || '', perguntas: est };
+        }
+      }
+      // 2. Check existing submission (prevents filling twice!)
+      try {
+        const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+        if (saved && saved.id) existingResp = saved;
+      } catch {}
+      if (!existingResp && clinicId && formId && clientId) {
+        const rRows = await cloudGet('formulario_respostas', `clinic_id=eq.${encodeURIComponent(clinicId)}&formulario_id=eq.${encodeURIComponent(formId)}`);
+        for (const row of rRows) {
+          const arr = Array.isArray(row.respostas) ? row.respostas : (typeof row.respostas === 'string' ? JSON.parse(row.respostas || '[]') : []);
+          const meta = arr.find(x => x && x.__meta === true);
+          if (meta && meta.clientId === clientId) {
+            existingResp = { id: row.id, respostas: arr.filter(x => !(x && x.__meta === true)) };
+            break;
+          }
+        }
+      }
+      if (existingResp && formDef) {
+        (formDef.perguntas || []).map(normQ).forEach((q, i) => {
+          const match = (existingResp.respostas || []).find(r => r.pergunta === q.texto);
+          if (match) currentAnswers[i] = match.resposta;
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

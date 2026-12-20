@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.5",
-  "buildNumber": 30,
+  "centralVersion": "0.2.6",
+  "buildNumber": 31,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,12 +8,25 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Novos ícones personalizados Noko Tech para Estética, Financeiro e Chat (tema claro e escuro).",
-    "Novo mascote Noko Confuso exibido em listas e telas vazias (e Noko Construtor salvo pronto para futuras telas em manutenção).",
-    "Downloads no celular e tablet corrigidos em todos os apps (Estética, Portal Cliente mesmo dentro de iframe e Financeiro via bridge nativo).",
-    "Logo Noko corrigida sem cortes em Portal Cliente, Chat e Estética; novos prints atualizados do Estética no menu de detalhes (3 pontinhos)."
+    "Novo app Noko Designer (inspirado no Canva em preto e branco): Post 1:1, Post 9:16 e Colagem, textos, painel de arquivos com prévia e arrastar-e-soltar.",
+    "Anamnese com Assinatura Digital (dedo ou mouse) + botão Copiar link para a cliente preencher no navegador (com botão Confirmar e modo edição, sem permitir 2 envios).",
+    "Estética v0.1.5: Baixar PDF separado de Imprimir, apagar linhas/colunas na Planilha, Próximos na agenda alongado no Início, e Arquivos em Galeria/Lista com seleção de 2 fotos para criar Antes & Depois e abrir no Noko Designer.",
+    "Chat: botão de ativar notificações (Web Notifications + Service Worker) para avisar novas mensagens em segundo plano no celular e computador."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.6",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.6 Beta — Noko Designer, Assinatura & Link na Anamnese",
+      "notes": [
+        "Criado o novo app Noko Designer (Post 1:1, Post 9:16 e Colagem, textos, painel de imagens com prévia e arrastar-e-soltar).",
+        "Anamnese com tipo Assinatura digital + link público para navegador (sem duplicar envio, permite editar e tem botão Confirmar).",
+        "Separados os botões Baixar PDF (download direto) e Imprimir (diálogo da impressora).",
+        "Planilha com botão × para apagar linhas e colunas.",
+        "Arquivos em modo Galeria (quadrados) e Lista, com seleção de 2 fotos para criar Antes & Depois (trocar lados, texto, PNG, PDF e continuar no Noko Designer).",
+        "Chat com suporte a notificações em segundo plano via Service Worker."
+      ]
+    },
     {
       "version": "0.2.5",
       "date": "20/12/2026",

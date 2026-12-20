@@ -1,14 +1,14 @@
 {
-  "centralVersion": "0.2.5",
-  "buildNumber": 30,
+  "centralVersion": "0.2.6",
+  "buildNumber": 31,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
-  "title": "Atualização v0.2.5 Beta — Novos Ícones, Mascotes & Downloads Mobile",
+  "title": "Atualização v0.2.6 Beta — Noko Designer, Assinatura & Link na Anamnese",
   "notes": [
-    "Novos ícones personalizados Noko Tech para Estética, Financeiro e Chat (tema claro e escuro).",
-    "Novo mascote Noko Confuso exibido em listas e telas vazias (e Noko Construtor salvo pronto para futuras telas em manutenção).",
-    "Downloads no celular e tablet corrigidos em todos os apps (Estética, Portal Cliente mesmo dentro de iframe e Financeiro via bridge nativo).",
-    "Logo Noko corrigida sem cortes em Portal Cliente, Chat e Estética; novos prints atualizados do Estética no menu de detalhes (3 pontinhos)."
+    "Novo app Noko Designer (inspirado no Canva em preto e branco): Post 1:1, Post 9:16 e Colagem, textos, painel de arquivos com prévia e arrastar-e-soltar.",
+    "Anamnese com Assinatura Digital (dedo ou mouse) + botão Copiar link para a cliente preencher no navegador (com botão Confirmar e modo edição, sem permitir 2 envios).",
+    "Estética v0.1.5: Baixar PDF separado de Imprimir, apagar linhas/colunas na Planilha, Próximos na agenda alongado no Início, e Arquivos em Galeria/Lista com seleção de 2 fotos para criar Antes & Depois e abrir no Noko Designer.",
+    "Chat: botão de ativar notificações (Web Notifications + Service Worker) para avisar novas mensagens em segundo plano no celular e computador."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -22,23 +22,31 @@
     },
     {
       "path": "version.json",
-      "size": 23754
+      "size": 24822
     },
     {
-      "path": "assets/index-CFUz0KNn.css",
-      "size": 157878
+      "path": "assets/index-B2Mo9V0-.css",
+      "size": 160551
     },
     {
-      "path": "assets/index-CMjdGs7U.js",
-      "size": 1156204
+      "path": "assets/index-Czmh8_m6.js",
+      "size": 1157072
     },
     {
       "path": "apps/fenix-chat/index.html",
-      "size": 131709
+      "size": 134232
+    },
+    {
+      "path": "apps/fenix-chat/sw.js",
+      "size": 471
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 381323
+      "size": 400402
+    },
+    {
+      "path": "apps/fenix-estetica/anamnese/index.html",
+      "size": 17341
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -67,6 +75,10 @@
     {
       "path": "apps/noko-financeiro/index.html",
       "size": 30265
+    },
+    {
+      "path": "apps/noko-designer/index.html",
+      "size": 20879
     },
     {
       "path": "apps/noko-biblioteca/index.html",

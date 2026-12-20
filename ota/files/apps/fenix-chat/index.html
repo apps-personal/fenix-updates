@@ -126,6 +126,10 @@
     </div>
 
     <div class="flex shrink-0 items-center gap-2">
+      <button id="btnToggleNotif" type="button" onclick="window.enableChatNotifications()" title="Ativar notificações"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+        <i data-lucide="bell" class="h-3.5 w-3.5"></i>
+      </button>
       <button id="btnHeaderAvatar" type="button" title="Meu perfil e configurações"
         class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-zinc-200 bg-zinc-900 text-[11px] font-semibold text-white dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
         FC
@@ -1657,12 +1661,25 @@ function openChat(chatId, fallbackPeerEmail, fallbackChatObj) {
   refreshIcons();
 
   if (state.unsubMsgs) { try { state.unsubMsgs(); } catch {} }
+  let isFirstMsgSnap = true;
   const qMsgs = query(
     collection(db, 'chats', chatId, 'messages'),
     orderBy('createdAt', 'asc'),
   );
   state.unsubMsgs = onSnapshot(qMsgs, (snap) => {
     state.messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!isFirstMsgSnap) {
+      snap.docChanges().forEach((chg) => {
+        if (chg.type !== 'added') return;
+        const m = chg.doc.data() || {};
+        const sender = String(m.senderEmail || m.from || '').toLowerCase();
+        const me = String((state.user && state.user.email) || '').toLowerCase();
+        if (sender && sender !== me && !m.system) {
+          window.notifyIncomingChatMessage(m.senderName || sender, m.text || (m.attachment ? 'Enviou um anexo' : 'Nova mensagem'));
+        }
+      });
+    }
+    isFirstMsgSnap = false;
     renderMessages();
   });
 
@@ -1670,6 +1687,37 @@ function openChat(chatId, fallbackPeerEmail, fallbackChatObj) {
     if ($('msgInput')) $('msgInput').focus();
   }, 80);
 }
+
+window._chatSwReg = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then((reg) => { window._chatSwReg = reg; }).catch(() => {});
+}
+window.enableChatNotifications = async () => {
+  if (!('Notification' in window)) {
+    alert('Este dispositivo/navegador não suporta notificações do sistema.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    const btn = document.getElementById('btnToggleNotif');
+    if (btn) btn.classList.add('border-zinc-900', 'bg-zinc-900', 'text-white', 'dark:border-zinc-100', 'dark:bg-zinc-100', 'dark:text-zinc-950');
+    window.notifyIncomingChatMessage('Noko Chat', 'Notificações ativadas com sucesso!', true);
+  } else {
+    alert('Permissão de notificação negada nas configurações do aparelho/navegador.');
+  }
+};
+window.notifyIncomingChatMessage = (title, body, forceShow = false) => {
+  try {
+    if (!forceShow && document.visibilityState === 'visible' && document.hasFocus()) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = { body: String(body || ''), icon: '../../assets/noko/icon-chat-dark.png', badge: '../../assets/noko/icon-chat-dark.png', tag: 'noko-chat-msg' };
+    if (window._chatSwReg && typeof window._chatSwReg.showNotification === 'function') {
+      window._chatSwReg.showNotification(title || 'Nova mensagem', opts);
+    } else {
+      new Notification(title || 'Nova mensagem', opts);
+    }
+  } catch {}
+};
 
 function renderAttachmentHtml(att, mine, msgId) {
   if (!att || !att.dataUrl) return '';
