@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.2",
-  "buildNumber": 27,
+  "centralVersion": "0.2.3",
+  "buildNumber": 28,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-19",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,11 +8,24 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.1: Mapa de Aplicação com Zoom & Mover (pinça 2 dedos no celular, roda do mouse no PC e marcação exata no ponto) + seletor de unidade (mL ou U).",
-    "Estética v0.1.1: Sincronização na nuvem corrigida para Mapa de Aplicação, Formulários estruturados e Respostas vinculadas à cliente.",
-    "Estética v0.1.1: Novo Criador de Anamneses estilo Google Forms (resposta curta, parágrafo, múltipla escolha, caixas de seleção, sim/não, escala 0–10, data, obrigatória, reordenar e modelos rápidos)."
+    "Noko Central: removidas as paletas Vermelho e Verde, mantendo o visual limpo Preto & Branco (Claro e Escuro).",
+    "Estética v0.1.2: Mapa de Aplicação simplificado com seletor grande de Unidade (U) / Mililitro (mL) no topo + Assistente I.A. com conhecimento anatômico de áreas de risco facial (artérias/nervos) e prompt pronto para refazer o rosto.",
+    "Estética v0.1.2: Criador e preenchimento de Anamnese agora em tela inteira (não popup!) estilo Google Forms.",
+    "Estética v0.1.2: Sincronização completa na nuvem de Planilhas, Pastas de Documentos, Logo da Clínica, Paleta do Mapa, Visibilidade do módulo e Mapas de Aplicação."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.3",
+      "date": "19/12/2026",
+      "title": "Atualização v0.2.3 Beta — Estética v0.1.2",
+      "notes": [
+        "Removidas as paletas Vermelho e Verde da Noko Central (mantido apenas Preto & Branco nos modos Claro e Escuro).",
+        "Mapa de Aplicação simplificado: seletor grande no topo para escolher Unidade (U) ou Mililitro (mL) com marcação fácil e clara.",
+        "Nova I.A. no Mapa de Aplicação com conhecimento real das 7 áreas de risco facial (glabela, nariz, têmpora, olheira/infraorbital, sulco nasolabial, lábios e mandíbula), sugerindo pontos seguros em Azul, alertas de risco em Vermelho e gerando prompt copiável para refazer o rosto em outra I.A.",
+        "Anamnese estilo Google Forms movida para tela inteira (criar, editar e responder).",
+        "Sincronização completa na nuvem de tudo que antes ficava apenas local (planilhas, pastas, logo da clínica, paleta e visibilidade do Mapa)."
+      ]
+    },
     {
       "version": "0.2.2",
       "date": "19/12/2026",

@@ -1,13 +1,14 @@
 {
-  "centralVersion": "0.2.2",
-  "buildNumber": 27,
+  "centralVersion": "0.2.3",
+  "buildNumber": 28,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-19",
-  "title": "Atualização v0.2.2 Beta — Estética v0.1.1",
+  "title": "Atualização v0.2.3 Beta — Estética v0.1.2",
   "notes": [
-    "Estética v0.1.1: Mapa de Aplicação com Zoom & Mover (pinça 2 dedos no celular, roda do mouse no PC e marcação exata no ponto) + seletor de unidade (mL ou U).",
-    "Estética v0.1.1: Sincronização na nuvem corrigida para Mapa de Aplicação, Formulários estruturados e Respostas vinculadas à cliente.",
-    "Estética v0.1.1: Novo Criador de Anamneses estilo Google Forms (resposta curta, parágrafo, múltipla escolha, caixas de seleção, sim/não, escala 0–10, data, obrigatória, reordenar e modelos rápidos)."
+    "Noko Central: removidas as paletas Vermelho e Verde, mantendo o visual limpo Preto & Branco (Claro e Escuro).",
+    "Estética v0.1.2: Mapa de Aplicação simplificado com seletor grande de Unidade (U) / Mililitro (mL) no topo + Assistente I.A. com conhecimento anatômico de áreas de risco facial (artérias/nervos) e prompt pronto para refazer o rosto.",
+    "Estética v0.1.2: Criador e preenchimento de Anamnese agora em tela inteira (não popup!) estilo Google Forms.",
+    "Estética v0.1.2: Sincronização completa na nuvem de Planilhas, Pastas de Documentos, Logo da Clínica, Paleta do Mapa, Visibilidade do módulo e Mapas de Aplicação."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -21,15 +22,15 @@
     },
     {
       "path": "version.json",
-      "size": 21054
+      "size": 22157
     },
     {
-      "path": "assets/index-CkVoxGfS.css",
-      "size": 159555
+      "path": "assets/index-B8-Tsceu.css",
+      "size": 156589
     },
     {
-      "path": "assets/index-CYdK8iu8.js",
-      "size": 1165362
+      "path": "assets/index-Djax31zC.js",
+      "size": 1162448
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -37,7 +38,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 369211
+      "size": 389549
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
