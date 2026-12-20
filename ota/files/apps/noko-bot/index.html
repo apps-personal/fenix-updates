@@ -99,16 +99,25 @@
               oninput="handleComposerInput(this)"
               onkeydown="handleComposerKeydown(event)"
               class="max-h-36 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100"></textarea>
+            <button id="micBtn" type="button" onclick="toggleVoiceRecording()" title="Gravar áudio e transcrever"
+              class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+              <i data-lucide="mic" class="h-4 w-4"></i>
+            </button>
             <button id="sendBtn" type="submit"
               class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-white transition hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950">
               <i data-lucide="arrow-up" class="h-4 w-4"></i>
             </button>
           </form>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">
-            Noko Bot · v0.0.3 Beta <span id="composerHint" class="hidden sm:inline"></span>
-          </p>
+          <div id="voiceStatusBar" class="mt-1.5 hidden items-center justify-center gap-2 text-[11px] font-semibold text-red-600 dark:text-red-400">
+            <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
+            <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
+          </div>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.4 Beta</p>
         </div>
       </footer>
+      <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
+        Dica: digite <span class="font-bold">@</span> no chat para usar <span class="font-bold">@protocolos</span>
+      </div>
     </div>
   </div>
 
@@ -512,29 +521,134 @@
       } catch {}
     };
 
-    // ---- @ Mention System ----
+    // ---- @ Mention System (somente @protocolos no modo Estética; UI Inteligente já é nativa) ----
     function getAvailableTools() {
-      const list = [];
-      if (isEsteticaMode) {
-        list.push({
+      if (!isEsteticaMode) return [];
+      return [
+        {
           id: 'protocolos',
           label: '@protocolos',
           title: 'Protocolos',
-          desc: 'Gera e estrutura um protocolo estético completo e salva em Protocolos',
+          desc: 'Gera, estrutura e edita protocolos estéticos salvos automaticamente em Protocolos',
           icon: 'clipboard-list',
           badge: 'Estética',
-        });
-      }
-      list.push({
-        id: 'ui',
-        label: '@ui',
-        title: 'Quadros Inteligentes',
-        desc: 'Organiza a resposta em quadros visuais, passos e palavras destacadas',
-        icon: 'layout-grid',
-        badge: 'UI',
-      });
-      return list;
+        },
+      ];
     }
+
+    // ---- Voice Recording & Transcription (PT-BR) ----
+    let voiceRec = null;
+    let voiceRecording = false;
+    let voiceBaseText = '';
+
+    function updateVoiceUi(isRec, msg) {
+      const btn = document.getElementById('micBtn');
+      const bar = document.getElementById('voiceStatusBar');
+      const txt = document.getElementById('voiceStatusText');
+      if (btn) {
+        btn.className = isRec
+          ? 'inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl border border-red-400 bg-red-600 text-white shadow-sm transition hover:bg-red-700'
+          : 'inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800';
+        btn.innerHTML = isRec ? '<i data-lucide="square" class="h-4 w-4"></i>' : '<i data-lucide="mic" class="h-4 w-4"></i>';
+        if (window.lucide) lucide.createIcons();
+      }
+      if (bar) {
+        bar.classList.toggle('hidden', !isRec && !msg);
+        bar.classList.toggle('flex', Boolean(isRec || msg));
+      }
+      if (txt && msg) txt.textContent = msg;
+    }
+
+    window.toggleVoiceRecording = () => {
+      if (voiceRecording && voiceRec) {
+        try { voiceRec.stop(); } catch {}
+        voiceRecording = false;
+        updateVoiceUi(false, '');
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        updateVoiceUi(false, 'Transcrição de áudio não suportada neste navegador.');
+        setTimeout(() => updateVoiceUi(false, ''), 3500);
+        return;
+      }
+      try {
+        const input = document.getElementById('msgInput');
+        voiceBaseText = input ? String(input.value || '').trim() : '';
+        voiceRec = new SR();
+        voiceRec.lang = 'pt-BR';
+        voiceRec.interimResults = true;
+        voiceRec.continuous = true;
+        voiceRec.onstart = () => {
+          voiceRecording = true;
+          updateVoiceUi(true, 'Ouvindo... fale agora (clique no microfone para parar)');
+        };
+        voiceRec.onresult = (ev) => {
+          let finalStr = '';
+          let interimStr = '';
+          for (let i = 0; i < ev.results.length; i++) {
+            const t = ev.results[i][0]?.transcript || '';
+            if (ev.results[i].isFinal) finalStr += t + ' ';
+            else interimStr += t;
+          }
+          const combined = (voiceBaseText ? voiceBaseText + ' ' : '') + (finalStr + interimStr).trim();
+          if (input) {
+            input.value = combined;
+            handleComposerInput(input);
+          }
+        };
+        voiceRec.onerror = (ev) => {
+          voiceRecording = false;
+          const errMsg = ev.error === 'not-allowed'
+            ? 'Permissão de microfone negada. Libere o microfone nas configurações.'
+            : 'Não foi possível capturar o áudio. Tente novamente.';
+          updateVoiceUi(false, errMsg);
+          setTimeout(() => updateVoiceUi(false, ''), 4000);
+        };
+        voiceRec.onend = () => {
+          voiceRecording = false;
+          updateVoiceUi(false, '');
+        };
+        voiceRec.start();
+      } catch {
+        voiceRecording = false;
+        updateVoiceUi(false, 'Erro ao iniciar o microfone.');
+        setTimeout(() => updateVoiceUi(false, ''), 3500);
+      }
+    };
+
+    window.editProtocolInChat = (protoId) => {
+      const p = state.db.protocols.find(x => x.id === protoId);
+      if (!p) return;
+      let targetDiv = p.chatId ? state.db.divisions.find(d => d.id === p.chatId) : null;
+      if (!targetDiv) {
+        const id = 'div_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+        targetDiv = {
+          id,
+          name: ('Editar: ' + (p.title || 'Protocolo')).slice(0, 50),
+          kind: 'clinic',
+          projectId: null,
+          activeProtocolId: p.id,
+          messages: [
+            { role: 'assistant', text: p.rawContent, protocolId: p.id, protocolRev: p.revision || 1, at: p.createdAt || Date.now() },
+          ],
+          createdAt: Date.now(),
+        };
+        state.db.divisions.push(targetDiv);
+        p.chatId = id;
+      } else {
+        targetDiv.activeProtocolId = p.id;
+      }
+      state.view = 'chat';
+      state.activeId = targetDiv.id;
+      if (!state.activeTools.includes('protocolos')) state.activeTools.push('protocolos');
+      saveDb();
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('msgInput');
+        if (el) { el.focus(); el.placeholder = `O que deseja alterar em "${p.title}"?`; }
+      }, 40);
+    };
 
     function getFilteredMentionTools() {
       const q = (state.mentionQuery || '').toLowerCase();
@@ -767,9 +881,10 @@
         buf = [];
       };
 
+      const openRe = /^:::(protocol|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
       let i = 0;
       while (i < lines.length) {
-        const openMatch = lines[i].trim().match(/^:::(protocol|card|steps|grid|tip|alert)(?:\[([^\]]*)\])?\s*$/i);
+        const openMatch = lines[i].trim().match(openRe);
         if (!openMatch) {
           buf.push(lines[i]);
           i += 1;
@@ -783,7 +898,7 @@
         i += 1;
         while (i < lines.length && depth > 0) {
           const trimmed = lines[i].trim();
-          if (/^:::(protocol|card|steps|grid|tip|alert)(?:\[([^\]]*)\])?\s*$/i.test(trimmed)) {
+          if (openRe.test(trimmed)) {
             depth += 1;
             inner.push(lines[i]);
           } else if (trimmed === ':::') {
@@ -819,6 +934,7 @@
         if (kind === 'protocol') {
           const innerHtml = renderSmartUI(body, { ...opts, nested: true });
           const protoId = opts.protocolId || '';
+          const revLabel = opts.protocolRev && opts.protocolRev > 1 ? `Protocolo atualizado (v${opts.protocolRev})` : 'Salvo automaticamente em Protocolos';
           out += `
             <div class="my-2 overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-xs dark:border-zinc-700 dark:bg-zinc-950">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-900 px-4 py-3 text-white dark:border-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
@@ -832,7 +948,7 @@
               ${!opts.hideSaveFooter && protoId ? `
                 <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900/70">
                   <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                    <i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i> Salvo automaticamente em Protocolos
+                    <i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i> ${revLabel}
                   </span>
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="openProtocolsView('${protoId}')" class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">Abrir em Protocolos</button>
@@ -875,6 +991,47 @@
                   </div>
                 `).join('')}
               </div>
+            </div>
+          `;
+        } else if (kind === 'checklist') {
+          const items = body.split('\n').map(l => l.trim()).filter(Boolean).map(l => l.replace(/^(?:[-•*]\s+|\[\s*[xX]?\s*\]\s*)/, ''));
+          out += `
+            <div class="my-2 rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-950/70">
+              ${title ? `<p class="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-zinc-900 dark:text-zinc-100"><i data-lucide="check-square" class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"></i>${esc(title)}</p>` : ''}
+              <div class="space-y-1.5">
+                ${items.map(it => `
+                  <div class="flex items-start gap-2 text-xs sm:text-[13px]">
+                    <span class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-emerald-400/70 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <i data-lucide="check" class="h-2.5 w-2.5"></i>
+                    </span>
+                    <span class="leading-relaxed">${formatInlineSmart(it)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else if (kind === 'table') {
+          const rows = body.split('\n').map(l => l.trim()).filter(l => l && !/^[-|\s:]+$/.test(l)).map(l => l.replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+          const head = rows[0] || [];
+          const dataRows = rows.slice(1);
+          out += `
+            <div class="my-2 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950/70">
+              ${title ? `<div class="border-b border-zinc-200 bg-zinc-50 px-3.5 py-2 text-xs font-extrabold dark:border-zinc-800 dark:bg-zinc-900">${esc(title)}</div>` : ''}
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  ${head.length ? `<thead class="border-b border-zinc-200 bg-zinc-50/70 text-[10px] font-bold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400"><tr>${head.map(h => `<th class="px-3 py-2">${formatInlineSmart(h)}</th>`).join('')}</tr></thead>` : ''}
+                  <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    ${dataRows.map(r => `<tr>${r.map(c => `<td class="px-3 py-2 leading-snug">${formatInlineSmart(c)}</td>`).join('')}</tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (kind === 'quote') {
+          out += `
+            <div class="my-2 rounded-2xl border-l-4 border-violet-500 bg-violet-50/70 px-4 py-3 text-zinc-900 dark:border-violet-400 dark:bg-violet-950/30 dark:text-zinc-100">
+              ${title ? `<p class="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-violet-700 dark:text-violet-300">${esc(title)}</p>` : ''}
+              <div class="smart-ui-body text-xs italic sm:text-[13px]">${renderMarkdownBlock(body)}</div>
             </div>
           `;
         } else if (kind === 'tip') {
@@ -1153,7 +1310,11 @@
                   class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                   <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Todos os protocolos</span>
                 </button>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="editProtocolInChat('${proto.id}')"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 px-3 text-xs font-semibold text-violet-800 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-200">
+                    <i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Editar no Chat</span>
+                  </button>
                   <button type="button" onclick="copyProtocolText('${proto.id}', this)"
                     class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
                     <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>Copiar</span>
@@ -1209,8 +1370,12 @@
                     <p class="mt-1 line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">${esc(p.summary || '')}</p>
                   </div>
                   <div class="mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
-                    <button type="button" onclick="openProtocolsView('${p.id}')"
-                      class="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Visualizar</button>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="openProtocolsView('${p.id}')"
+                        class="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Visualizar</button>
+                      <button type="button" onclick="editProtocolInChat('${p.id}')" title="Editar este protocolo conversando com o Noko"
+                        class="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-[11px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Editar</button>
+                    </div>
                     <div class="flex items-center gap-1">
                       <button type="button" onclick="printProtocol('${p.id}')" title="Imprimir / PDF"
                         class="rounded-lg border border-zinc-200 p-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
@@ -1253,7 +1418,7 @@
       if (!div.messages.length) {
         const greet = getGreeting();
         const clinicBanner = isEsteticaMode
-          ? `<p class="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">Assistente da clínica <strong>${esc(clinicNameParam)}</strong> · digite <span class="rounded bg-zinc-200 px-1.5 py-0.5 font-mono text-[11px] font-semibold dark:bg-zinc-800">@protocolos</span> para estruturar protocolos.</p>`
+          ? `<p class="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">Assistente da clínica <strong>${esc(clinicNameParam)}</strong> · Estética, Anatomia & Saúde Integrativa.</p>`
           : '';
 
         // Perguntas de cabeçalho: Estética APENAS no modo Estética; Geral no Noko Bot padrão!
@@ -1297,7 +1462,7 @@
             : '';
           return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap dark:bg-zinc-100 dark:text-zinc-950">${tagsHtml}${esc(m.text)}</div></div>`;
         }
-        const rendered = renderSmartUI(m.text, { protocolId: m.protocolId || '' });
+        const rendered = renderSmartUI(m.text, { protocolId: m.protocolId || '', protocolRev: m.protocolRev || 1 });
         return `
           <div class="flex items-start gap-2.5">
             <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
@@ -1350,32 +1515,52 @@
       if (btn) btn.disabled = true;
 
       try {
+        const activeProto = (isEsteticaMode && div.activeProtocolId)
+          ? state.db.protocols.find(p => p.id === div.activeProtocolId)
+          : null;
+        const isEditingExistingProto = Boolean(activeProto) && (
+          isProtocolRequest ||
+          /\b(edita|editar|altera|alterar|muda|mudar|troca|trocar|ajusta|ajustar|adiciona|adicionar|remove|remover|coloca|colocar|inclui|incluir|protocolo)\b/i.test(txt)
+        );
         const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Noko'}: ${m.text}`).join('\n');
-        const smartUiInstructions = `
-VOCÊ POSSUI UI INTELIGENTE! Sempre que organizar informações, planos, listas, dicas, resumos ou protocolos, use estes blocos visuais estruturados (o app renderiza automaticamente em quadros bonitos):
-- :::card[Título do Quadro] ... ::: (quadro organizado separado)
-- :::grid[Resumo Rápido] (cada linha no formato "Rótulo: Valor", gera cards em 2 colunas) ... :::
-- :::steps[Passo a Passo] (cada linha numerada "1. ..." vira um card de etapa) ... :::
-- :::tip[Dica / Recomendações] ... ::: (quadro verde de dica/cuidados)
-- :::alert[Atenção / Contraindicações] ... ::: (quadro âmbar de alerta)
-Você também pode destacar e colorir palavras-chave importantes em qualquer frase usando: {azul:palavra}, {verde:palavra}, {roxo:palavra}, {ambar:palavra}, {rosa:palavra}, {vermelho:palavra} ou ==destaque==. Use cores com bom gosto para destacar termos importantes sem exagerar.`;
 
-        const protocolInstructions = isProtocolRequest
+        const nokoAppsKnowledge = `
+ECOSSISTEMA NOKO TECH (você conhece todos os aplicativos da Noko Tech e pode orientar o usuário sobre qualquer um deles):
+- Central de Apps (Noko Tech): hub central com loja de apps, passaportes/planos, temas claro/escuro e atualizações automáticas OTA.
+- Estética: gestão completa para clínicas (clientes, pacotes/avulsas, agenda, caixa/financeiro, Mapa de Aplicação facial/cervical com U/mL, contorno + áreas vermelhas de risco, anatomia e Noko Bot lateral, Anamnese em tela inteira com assinatura digital e link online, Galeria de Arquivos com Antes & Depois, Portal Cliente).
+- Financeiro: controle de entradas, saídas, métodos de pagamento e resumo financeiro.
+- Designer: estúdio visual para criar posts 1:1, 9:16, 16:9, Colagem, Vídeo Vertical/Horizontal, Editar Imagem, filtros, fontes, paleta personalizada, recortar, remover fundo e Biblioteca de Formas/Objetos.
+- Noko Bot: assistente inteligente com Projetos, Conversas, UI Inteligente, gravação/transcrição de voz e módulo de Protocolos no modo Estética.
+- Chat: mensagens em tempo real por Gmail, contatos, grupos e notificações.
+- Social: criação de posts, cards I.A. e biblioteca de saúde integrativa.`;
+
+        const smartUiInstructions = `
+UI INTELIGENTE NATIVA (já ativada automaticamente em todas as conversas):
+Você pode variar livremente entre texto fluido e estes blocos visuais programados (NUNCA repita o mesmo esqueleto rígido em toda resposta — varie conforme o contexto!):
+- :::card[Título] ... ::: (quadro organizado)
+- :::grid[Título] (linhas "Rótulo: Valor", cards em 2 colunas) ... :::
+- :::steps[Título] (passos numerados "1. ...") ... :::
+- :::checklist[Título] (itens com check "- ...") ... :::
+- :::table[Título] (tabela com colunas separadas por "|", ex.: Sessão | Foco | Ativos) ... :::
+- :::quote[Título] (destaque editorial / frase pronta / pérola clínica) ... :::
+- :::tip[Título] (quadro verde de cuidados / dica prática) ... :::
+- :::alert[Título] (quadro âmbar de contraindicações / segurança) ... :::
+Destaque palavras-chave com cor de forma natural: {azul:texto}, {verde:texto}, {roxo:texto}, {ambar:texto}, {rosa:texto}, {vermelho:texto} ou ==destaque==.`;
+
+        const protocolInstructions = (isProtocolRequest || isEditingExistingProto)
           ? `
-MODO @PROTOCOLOS ATIVADO! Estruture um PROTOCOLO ESTÉTICO PROFISSIONAL COMPLETO em português do Brasil envolvendo TUDO dentro de um bloco :::protocol[Nome Claro do Protocolo] ... ::: contendo:
-1) :::grid[Ficha Técnica] com Objetivo, Indicação, Sessões, Intervalo e Duração média.
-2) :::card[Ativos e Produtos Recomendados] destacando os ativos com {roxo:ativo} ou {azul:ativo}.
-3) :::steps[Passo a Passo da Aplicação] detalhando cada etapa em ordem.
-4) :::tip[Cuidados Pós-Procedimento] com orientações claras para a cliente.
-5) :::alert[Contraindicações e Segurança] destacando alertas críticos com {vermelho:alerta}.
-Feche o bloco principal com ::: no final.`
+MODO PROTOCOLOS ATIVO!
+${activeProto && isEditingExistingProto
+  ? `O usuário está EDITANDO o protocolo existente "${activeProto.title}". Conteúdo atual:\n---\n${activeProto.rawContent}\n---\nAplique EXATAMENTE as alterações pedidas pelo usuário mantendo a qualidade clínica e retorne a versão atualizada completa dentro de :::protocol[Título do Protocolo] ... :::.`
+  : `Crie um PROTOCOLO ESTÉTICO PERSONALIZADO envolvendo o protocolo completo dentro de :::protocol[Nome do Protocolo] ... :::. VARIE a estrutura visual a cada protocolo (por exemplo, combine :::table para cronograma de sessões, :::checklist para preparo/home care, :::steps para execução, :::quote para explicação à cliente, :::grid para ficha técnica, :::tip e :::alert) — NÃO use sempre o mesmo modelo fixo!`}
+Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicações claras.`
           : '';
 
         const roleContext = isEsteticaMode
-          ? `Você é Noko, assistente inteligente da clínica de estética "${clinicNameParam}" (Noko Bot Estética). Responda sempre em português do Brasil de forma clara, prática e elegante.`
-          : `Você é Noko, o assistente pessoal inteligente da Noko Tech (Noko Bot). Responda sempre em português do Brasil de forma clara, direta e útil sobre qualquer assunto (produtividade, escrita, estudos, negócios, ideias).`;
+          ? `Você é Noko, especialista sênior em Estética Avançada, Anatomia Facial e Cervical, Segurança Vascular (artérias supratroclear, supraorbital, angular, facial, temporal superficial, região periocular e tireoide/traqueia), Harmonização, Cosmetologia e Saúde Integrativa (nutrição funcional, eixo intestino-pele, suplementação integrativa, fitoterapia, sono, controle do estresse/cortisol, inflamação silenciosa e longevidade) da clínica "${clinicNameParam}". Responda sempre em português do Brasil com autoridade clínica, clareza e empatia.`
+          : `Você é Noko, o assistente inteligente da Noko Tech com amplo conhecimento geral (produtividade, escrita, negócios, tecnologia, estudos, criatividade, saúde integrativa e bem-estar geral). Responda sempre em português do Brasil com clareza, objetividade e inteligência.`;
 
-        const system = `${roleContext}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}`;
+        const system = `${roleContext}\n${nokoAppsKnowledge}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}`;
 
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
@@ -1383,8 +1568,8 @@ Feche o bloco principal com ::: no final.`
           body: JSON.stringify({
             prompt: `${recent}\nNoko:`,
             system,
-            maxTokens: isProtocolRequest ? 1500 : 1100,
-            temperature: 0.65,
+            maxTokens: (isProtocolRequest || isEditingExistingProto) ? 1600 : 1200,
+            temperature: 0.72,
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -1392,9 +1577,12 @@ Feche o bloco principal com ::: no final.`
         if (!reply) reply = 'Desculpe, não consegui gerar uma resposta agora. Tente novamente!';
 
         let savedProtocolId = '';
-        if (isProtocolRequest) {
-          if (!/:::protocol\[/i.test(reply)) {
-            const titleGuess = extractProtocolTitle(reply, txt);
+        let savedProtocolRev = 1;
+        const hasProtoBlock = /:::protocol\[/i.test(reply);
+
+        if (isEsteticaMode && (isProtocolRequest || (isEditingExistingProto && hasProtoBlock))) {
+          if (!hasProtoBlock) {
+            const titleGuess = activeProto ? activeProto.title : extractProtocolTitle(reply, txt);
             reply = `:::protocol[${titleGuess}]\n${reply}\n:::`;
           }
           const title = extractProtocolTitle(reply, txt);
@@ -1402,23 +1590,38 @@ Feche o bloco principal com ::: no final.`
             .replace(/:::[a-z]+(?:\[[^\]]*\])?/gi, ' ')
             .replace(/:::/g, ' ')
             .replace(/\{[a-z]+:([^}]+)\}/gi, '$1')
-            .replace(/[*#=]/g, '')
+            .replace(/[*#=|]/g, ' ')
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 140);
-          savedProtocolId = 'proto_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-          state.db.protocols.unshift({
-            id: savedProtocolId,
-            clinicId: activeClinicKey,
-            title,
-            summary,
-            rawContent: reply,
-            chatId: div.id,
-            createdAt: Date.now(),
-          });
+
+          if (activeProto && isEditingExistingProto) {
+            activeProto.title = title;
+            activeProto.summary = summary;
+            activeProto.rawContent = reply;
+            activeProto.updatedAt = Date.now();
+            activeProto.revision = (activeProto.revision || 1) + 1;
+            savedProtocolId = activeProto.id;
+            savedProtocolRev = activeProto.revision;
+          } else {
+            savedProtocolId = 'proto_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+            savedProtocolRev = 1;
+            state.db.protocols.unshift({
+              id: savedProtocolId,
+              clinicId: activeClinicKey,
+              title,
+              summary,
+              rawContent: reply,
+              chatId: div.id,
+              revision: 1,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+            div.activeProtocolId = savedProtocolId;
+          }
         }
 
-        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, at: Date.now() });
+        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, at: Date.now() });
       } catch (err) {
         div.messages.push({ role: 'assistant', text: 'Não foi possível conectar ao servidor agora. Verifique sua internet e tente novamente.', at: Date.now() });
       } finally {
@@ -1437,13 +1640,6 @@ Feche o bloco principal com ::: no final.`
 
       const backLbl = document.getElementById('backBtnLabel');
       if (backLbl) backLbl.textContent = (isEsteticaMode && window.opener && !isEmbedded) ? 'Fechar aba' : 'Voltar para Central';
-
-      const hintEl = document.getElementById('composerHint');
-      if (hintEl) {
-        hintEl.textContent = isEsteticaMode
-          ? ' · Digite @ para usar @protocolos ou @ui'
-          : ' · Digite @ para ativar quadros inteligentes';
-      }
 
       const sbHtml = buildSidebarHtml();
       const sbD = document.getElementById('sidebarContentDesktop');
@@ -1482,9 +1678,26 @@ Feche o bloco principal com ::: no final.`
       if (window.lucide) lucide.createIcons();
     }
 
+    function maybeShowFirstMentionToast() {
+      if (!isEsteticaMode) return;
+      try {
+        if (localStorage.getItem('noko_bot_seen_mention_tip_v1')) return;
+        localStorage.setItem('noko_bot_seen_mention_tip_v1', '1');
+      } catch {}
+      const toast = document.getElementById('firstMentionToast');
+      if (!toast) return;
+      toast.classList.remove('hidden');
+      toast.style.opacity = '1';
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.classList.add('hidden'), 500);
+      }, 5000);
+    }
+
     loadDb();
     ensureClinicDivisionFromUrl();
     render();
+    maybeShowFirstMentionToast();
   </script>
 </body>
 </html>

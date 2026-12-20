@@ -1,12 +1,12 @@
 {
-  "centralVersion": "0.2.12",
-  "buildNumber": 37,
+  "centralVersion": "0.2.13",
+  "buildNumber": 38,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
-  "title": "Atualização v0.2.12 Beta — Projetos, @protocolos & UI Inteligente",
+  "title": "Atualização v0.2.13 Beta — Zonas Vermelhas, Noko Bot no Mapa & Voz",
   "notes": [
-    "Noko Bot v0.0.3: Projetos na barra lateral (com chats dentro), perguntas iniciais separadas (gerais no Noko Bot e estética no modo Estética), menu @ com @protocolos, biblioteca de Protocolos feitos e UI Inteligente com quadros estruturados e palavras destacadas em cores.",
-    "Estética v0.1.9: Noko Bot agora abre em outra aba já no modo Estética com acesso a Protocolos."
+    "Estética v0.1.10: Contorno do Mapa de Aplicação agora marca em vermelho as áreas perigosas e proibidas (zonas vasculares, pálpebra e tireoide) + janelinha lateral do Noko Bot que marca pontos editáveis (U/mL), linhas e procedimentos por texto ou voz.",
+    "Noko Bot v0.0.4: gravação de áudio com transcrição em texto, edição de protocolos durante a conversa, UI Inteligente variada (tabelas, checklists, citações, passos, grade), aviso do @ apenas 5s na primeira vez (sem @ui), e conhecimento completo de Estética, Anatomia, Saúde Integrativa e todos os apps Noko."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -20,15 +20,15 @@
     },
     {
       "path": "version.json",
-      "size": 32559
+      "size": 34980
     },
     {
-      "path": "assets/index-BFYftJpR.css",
-      "size": 171072
+      "path": "assets/index-Bm4M8pBU.css",
+      "size": 172936
     },
     {
-      "path": "assets/index-BieDk5Xm.js",
-      "size": 1189611
+      "path": "assets/index-t0dfdvmH.js",
+      "size": 1192651
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -40,7 +40,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 426950
+      "size": 452026
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -80,7 +80,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 77578
+      "size": 90904
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -265,10 +265,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.9",
+      "latestVersion": "0.1.10",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.1.10",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.10 Beta",
+          "notes": [
+            "Contorno do Mapa de Aplicação agora destaca em vermelho as áreas perigosas e proibidas (zonas vasculares, região periocular e tireoide/traqueia).",
+            "Janelinha lateral do Noko Bot especialista em Estética, Anatomia e Saúde Integrativa dentro do Mapa de Aplicação, com gravação de voz e marcação editável de pontos (U/mL), linhas e procedimentos."
+          ]
+        },
         {
           "version": "0.1.9",
           "date": "20/12/2026",
@@ -413,10 +422,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.3",
+      "latestVersion": "0.0.4",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.0.4",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.4 Beta",
+          "notes": [
+            "Gravação de áudio com transcrição em tempo real para texto (PT-BR).",
+            "Edição de protocolos durante a conversa (atualiza o protocolo salvo sem duplicar) + botão Editar no Chat na lista de Protocolos.",
+            "UI Inteligente variada (tabelas, checklists, citações, grade, passos, dicas e alertas) — removida a opção @ui do menu @ e dica do @ exibida por apenas 5s na primeira visita.",
+            "Conhecimento completo de Estética, Anatomia, Saúde Integrativa, Conhecimentos Gerais e todos os apps da Noko Tech."
+          ]
+        },
         {
           "version": "0.0.3",
           "date": "20/12/2026",
