@@ -105,9 +105,9 @@
   <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <span class="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-800 dark:bg-zinc-950">
-          <img src="../../assets/noko/icon-noko-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
-          <img src="../../assets/noko/icon-noko-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
+        <span class="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 p-1.5 dark:border-zinc-800 dark:bg-zinc-950">
+          <img src="../../assets/noko/icon-estetica-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+          <img src="../../assets/noko/icon-estetica-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
         </span>
         <div>
           <h1 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">Estética</h1>
@@ -115,7 +115,7 @@
         </div>
       </div>
       <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.1.3
+        BETA v0.1.4
       </span>
     </div>
 
@@ -201,8 +201,8 @@
 
     <button id="btnTopHome" type="button" class="mx-auto flex items-center gap-2 rounded-lg px-2 py-1 transition hover:opacity-85">
       <span class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center">
-        <img src="../../assets/noko/icon-noko-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
-        <img src="../../assets/noko/icon-noko-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
+        <img src="../../assets/noko/icon-estetica-dark.png" alt="Estética" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+        <img src="../../assets/noko/icon-estetica-light.png" alt="Estética" class="hidden h-full w-full object-contain dark:block" draggable="false" />
       </span>
       <span class="text-sm font-semibold tracking-tight text-zinc-900 sm:text-[15px] dark:text-zinc-100">Estética</span>
     </button>
@@ -212,7 +212,7 @@
         Conectando
       </span>
       <span class="hidden rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-700 sm:inline dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
-        BETA v0.1.3
+        BETA v0.1.4
       </span>
     </div>
   </header>
@@ -1176,12 +1176,26 @@ function cardStat(label, value, tone = 'zinc') {
   </div>`;
 }
 
+function nokoDownloadDataUrl(dataUrl, fileName, mimeType) {
+  const bridge = window.fenixAndroid || window.FenixNative || (window.parent && (window.parent.fenixAndroid || window.parent.FenixNative)) || null;
+  if (bridge && typeof bridge.downloadBase64File === 'function') {
+    bridge.downloadBase64File(fileName || 'arquivo', mimeType || 'application/octet-stream', dataUrl);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = fileName || 'arquivo';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 function emptyState(icon, title, subtitle) {
-  return `<div class="flex flex-col items-center justify-center px-6 py-12 text-center">
-    <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
-      <i data-lucide="${icon}" class="h-5 w-5"></i>
-    </div>
-    <p class="mt-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">${title}</p>
+  return `<div class="flex flex-col items-center justify-center px-6 py-10 text-center">
+    <img src="../../assets/noko/noko-confuso-dark.png" alt="Nada encontrado" class="block h-24 w-24 object-contain opacity-85 dark:hidden" draggable="false" />
+    <img src="../../assets/noko/noko-confuso-light.png" alt="Nada encontrado" class="hidden h-24 w-24 object-contain opacity-85 dark:block" draggable="false" />
+    <p class="mt-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">${title}</p>
     <p class="mt-1 max-w-xs text-xs text-zinc-500 dark:text-zinc-400">${subtitle}</p>
   </div>`;
 }
@@ -5831,10 +5845,7 @@ window.downloadMapaPng = function downloadMapaPng() {
   buildMapaCompositeDataUrl(draft, (dataUrl) => {
     if (!dataUrl) return;
     const safeName = (draft.patientName || 'paciente').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'paciente';
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `mapa-aplicacao-${safeName}-${draft.date || todayISO()}.png`;
-    a.click();
+    nokoDownloadDataUrl(dataUrl, `mapa-aplicacao-${safeName}-${draft.date || todayISO()}.png`, 'image/png');
   });
 };
 
@@ -5851,10 +5862,7 @@ window.downloadSavedMapaPng = function downloadSavedMapaPng(mapId) {
   buildMapaCompositeDataUrl(tempDraft, (dataUrl) => {
     if (!dataUrl) return;
     const safeName = (m.patientName || 'paciente').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'paciente';
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `mapa-aplicacao-${safeName}-${m.date || todayISO()}.png`;
-    a.click();
+    nokoDownloadDataUrl(dataUrl, `mapa-aplicacao-${safeName}-${m.date || todayISO()}.png`, 'image/png');
   });
 };
 

@@ -36,9 +36,9 @@
       </button>
 
       <div class="flex items-center gap-2">
-        <span class="inline-flex h-7 w-7 items-center justify-center">
-          <img src="../../assets/noko/icon-noko-dark.png" alt="Noko" class="block h-full w-full object-contain dark:hidden" />
-          <img src="../../assets/noko/icon-noko-light.png" alt="Noko" class="hidden h-full w-full object-contain dark:block" />
+        <span class="inline-flex h-8 w-8 items-center justify-center">
+          <img src="../../assets/noko/icon-financeiro-dark.png" alt="Financeiro" class="block h-full w-full object-contain dark:hidden" />
+          <img src="../../assets/noko/icon-financeiro-light.png" alt="Financeiro" class="hidden h-full w-full object-contain dark:block" />
         </span>
         <span class="text-sm font-bold tracking-tight">Financeiro</span>
       </div>
@@ -274,13 +274,24 @@
         ]);
       });
       const csv = rows.map(r => r.map(v => `"${v}"`).join(';')).join('\n');
+      const fileName = `financeiro-noko-${state.month || 'completo'}.csv`;
+      const bridge = window.fenixAndroid || window.FenixNative || (window.parent && (window.parent.fenixAndroid || window.parent.FenixNative)) || null;
+      if (bridge && typeof bridge.downloadBase64File === 'function') {
+        const b64 = btoa(unescape(encodeURIComponent('\uFEFF' + csv)));
+        bridge.downloadBase64File(fileName, 'text/csv;charset=utf-8;', 'data:text/csv;charset=utf-8;base64,' + b64);
+        toast('CSV salvo em Downloads!');
+        return;
+      }
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `financeiro-noko-${state.month || 'completo'}.csv`;
+      a.download = fileName;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 6000);
       toast('CSV exportado!');
     };
 
@@ -382,8 +393,10 @@
 
     function buildTxListHtml(list, masked) {
       if (!list.length) {
-        return `<div class="py-10 text-center text-xs text-zinc-400">
-          <p class="font-medium text-zinc-500">Nenhuma movimentação encontrada.</p>
+        return `<div class="flex flex-col items-center py-10 text-center text-xs text-zinc-400">
+          <img src="../../assets/noko/noko-confuso-dark.png" alt="Sem movimentações" class="block h-24 w-24 object-contain opacity-85 dark:hidden" draggable="false" />
+          <img src="../../assets/noko/noko-confuso-light.png" alt="Sem movimentações" class="hidden h-24 w-24 object-contain opacity-85 dark:block" draggable="false" />
+          <p class="mt-2 font-semibold text-zinc-700 dark:text-zinc-300">Nenhuma movimentação encontrada.</p>
           <p class="mt-1">Use os botões <strong>Entrada</strong> ou <strong>Saída</strong> acima para começar.</p>
         </div>`;
       }

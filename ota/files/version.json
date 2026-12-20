@@ -1,19 +1,31 @@
 {
-  "centralVersion": "0.2.4",
-  "buildNumber": 29,
+  "centralVersion": "0.2.5",
+  "buildNumber": 30,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Novo app Financeiro (categoria Gestão): interface moderna estilo InfinitePay em preto e branco, com saldo, entradas com descrição/método, saídas por categoria, resumo com gráfico e exportação CSV.",
-    "Catálogo limpo sem pacotes: agora com filtro Gestão (Estética e Financeiro) e Comunicação (Chat). Portal Cliente integrado de volta dentro do app Estética.",
-    "Estética v0.1.3: Mapa de Aplicação sem I.A. exibindo a quantidade digitada (ex.: 2 ou 0,5) direto dentro do ponto no rosto; bug de abrir Documentos ao criar Anamnese corrigido.",
-    "Visual Noko: logo corrigida sem cortes em cubo e tons amarelos removidos da tela Meu Plano e do selo da barra lateral."
+    "Novos ícones personalizados Noko Tech para Estética, Financeiro e Chat (tema claro e escuro).",
+    "Novo mascote Noko Confuso exibido em listas e telas vazias (e Noko Construtor salvo pronto para futuras telas em manutenção).",
+    "Downloads no celular e tablet corrigidos em todos os apps (Estética, Portal Cliente mesmo dentro de iframe e Financeiro via bridge nativo).",
+    "Logo Noko corrigida sem cortes em Portal Cliente, Chat e Estética; novos prints atualizados do Estética no menu de detalhes (3 pontinhos)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.5",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.5 Beta — Novos Ícones, Mascotes & Downloads Mobile",
+      "notes": [
+        "Ícones personalizados transparentes integrados para Estética, Financeiro e Chat (claro e escuro).",
+        "Mascote Noko Confuso nos estados vazios da Central, Estética e Financeiro; mascote Noko Construtor adicionado em public/assets/noko/ para futuras telas em construção.",
+        "Corrigidos downloads de PNG, CSV, APK e EXE no celular e tablet (bridge nativo fenixAndroid/FenixNative acessível também dentro de iframes).",
+        "Logo Noko corrigida sem cortes em Portal Cliente, Chat e Estética.",
+        "Adicionado filtro Gestão na Loja de Apps e prints do Estética atualizados no menu de detalhes."
+      ]
+    },
     {
       "version": "0.2.4",
       "date": "19/12/2026",

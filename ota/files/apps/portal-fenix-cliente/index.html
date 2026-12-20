@@ -40,7 +40,7 @@
 <!-- ================= SPLASH SCREEN ================= -->
 <div id="splashScreen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-zinc-50 px-6 text-zinc-900 transition-opacity duration-300 dark:bg-zinc-950 dark:text-zinc-100">
   <div class="flex flex-col items-center text-center">
-    <span class="relative inline-flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden sm:h-28 sm:w-44">
+    <span class="relative inline-flex h-20 w-52 shrink-0 items-center justify-center sm:h-24 sm:w-64">
       <img src="../../assets/noko/logo-noko-dark.png" alt="Portal Cliente" class="block h-full w-full object-contain dark:hidden" draggable="false" />
       <img src="../../assets/noko/logo-noko-light.png" alt="Portal Cliente" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
@@ -62,9 +62,9 @@
       <span class="hidden sm:inline">Voltar para Central</span>
     </button>
 
-    <span class="relative inline-flex h-8 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-      <img src="../../assets/noko/logo-noko-dark.png" alt="Portal Cliente" class="block h-full w-full scale-125 object-contain dark:hidden" draggable="false" />
-      <img src="../../assets/noko/logo-noko-light.png" alt="Portal Cliente" class="hidden h-full w-full scale-125 object-contain dark:block" draggable="false" />
+    <span class="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-800 dark:bg-zinc-950">
+      <img src="../../assets/noko/icon-noko-dark.png" alt="Portal Cliente" class="block h-full w-full object-contain dark:hidden" draggable="false" />
+      <img src="../../assets/noko/icon-noko-light.png" alt="Portal Cliente" class="hidden h-full w-full object-contain dark:block" draggable="false" />
     </span>
 
     <div class="min-w-0">
@@ -450,9 +450,10 @@ function uint8ToBase64(bytes) {
 }
 
 function downloadGeneratedBinary(bytes, fileName, mime) {
-  if (window.fenixAndroid && typeof window.fenixAndroid.downloadBase64File === 'function') {
+  const bridge = window.fenixAndroid || window.FenixNative || (window.parent && (window.parent.fenixAndroid || window.parent.FenixNative)) || null;
+  if (bridge && typeof bridge.downloadBase64File === 'function') {
     const b64 = uint8ToBase64(bytes);
-    window.fenixAndroid.downloadBase64File(fileName, mime, `data:${mime};base64,${b64}`);
+    bridge.downloadBase64File(fileName, mime, `data:${mime};base64,${b64}`);
     return;
   }
   const blob = new Blob([bytes], { type: mime });
@@ -460,10 +461,11 @@ function downloadGeneratedBinary(bytes, fileName, mime) {
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
+  a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 4000);
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 6000);
 }
 
 // ================= SEND WIZARD =================
