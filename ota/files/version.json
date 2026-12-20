@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.8",
-  "buildNumber": 33,
+  "centralVersion": "0.2.9",
+  "buildNumber": 34,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,10 +8,21 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Designer v0.0.3: renomeado para Designer com novo ícone personalizado (claro e escuro).",
-    "Designer v0.0.3: corrigida a proporção de todos os formatos (sem esticar 1:1, 9:16 ou 16:9), envio prévio obrigatório para Editar imagem / Vídeos, e exportação PNG fiel ao que aparece na tela."
+    "Designer v0.0.4: duplicar camadas, recortar imagem, tirar fundo automático e Biblioteca (10 formas + Pizza de Calabresa sem fundo).",
+    "Estética v0.1.7: modo Anatomia ao lado de Mover imagem (identifica regiões do pescoço ao rosto) + guia de Contorno e Noko Bot na barra lateral.",
+    "Novo app Noko Bot v0.0.1: mascote Felix com rastreamento ocular do mouse, saudação por horário e divisões automáticas por clínica."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.9",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.9 Beta — Noko Bot, Anatomia & Biblioteca Designer",
+      "notes": [
+        "Novo app Noko Bot (v0.0.1) com ícone personalizado (claro e escuro), mascote Felix animado que acompanha o mouse, saudação por horário e divisões automáticas por clínica.",
+        "Designer v0.0.4: duplicar camadas, recortar imagem, remover fundo com tolerância e Biblioteca pesquisável com 10 Formas + Objetos (Pizza de Calabresa sem fundo).",
+        "Estética v0.1.7: modo Anatomia no Mapa de Aplicação identificando áreas do pescoço ao rosto com alertas vasculares, guia de Contorno e Noko Bot integrado na barra lateral."
+      ]
+    },
     {
       "version": "0.2.8",
       "date": "20/12/2026",
@@ -295,10 +306,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.6",
+      "latestVersion": "0.1.7",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.1.7",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.7 Beta",
+          "notes": [
+            "Mapa de Aplicação: modo Anatomia ao lado de Mover imagem + guia de Contorno facial e cervical.",
+            "Noko Bot integrado na barra lateral criando divisão exclusiva da clínica automaticamente."
+          ]
+        },
         {
           "version": "0.1.6",
           "date": "20/12/2026",
@@ -389,6 +409,44 @@
           "title": "Lançamento v0.0.1 Beta",
           "notes": [
             "Versão inicial v0.0.1 Beta completa com gestão de clientes, pacotes, sessões avulsas, agenda, financeiro, catálogo, documentos, atestado, relatórios e Fênix Clients."
+          ]
+        }
+      ]
+    },
+    "noko-designer": {
+      "latestVersion": "0.0.4",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-20",
+      "versions": [
+        {
+          "version": "0.0.4",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.4 Beta",
+          "notes": [
+            "Duplicar camadas, recortar imagem, tirar fundo automático e Biblioteca (10 Formas + Pizza de Calabresa sem fundo)."
+          ]
+        },
+        {
+          "version": "0.0.3",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.3 Beta",
+          "notes": [
+            "Renomeado para Designer com novo ícone, proporções exatas, envio prévio para Editar imagem/Vídeos e exportação PNG fiel."
+          ]
+        }
+      ]
+    },
+    "noko-bot": {
+      "latestVersion": "0.0.1",
+      "releaseStage": "Beta",
+      "updatedAt": "2026-12-20",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "date": "20/12/2026",
+          "title": "Lançamento v0.0.1 Beta",
+          "notes": [
+            "Mascote Felix animado com rastreamento ocular do mouse, saudação por horário e divisões automáticas por clínica."
           ]
         }
       ]

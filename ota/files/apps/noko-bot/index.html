@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Noko Bot — Noko Tech</title>
+  <link rel="icon" type="image/png" href="../../favicon.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('noko_bot_theme') || localStorage.getItem('fenix_theme') || 'light';
+        if (t === 'dark') document.documentElement.classList.add('dark');
+      } catch {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    @keyframes floatFelix {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes orbitPulse {
+      0%, 100% { opacity: 0.85; transform: rotate(0deg); }
+      50% { opacity: 1; transform: rotate(2deg); }
+    }
+    @keyframes blinkEye {
+      0%, 94%, 100% { transform: scaleY(1); }
+      97% { transform: scaleY(0.12); }
+    }
+    .felix-float { animation: floatFelix 3.6s ease-in-out infinite; }
+    .felix-blink { animation: blinkEye 5.2s ease-in-out infinite; transform-origin: center; }
+    .pupil-smooth { transition: transform 0.08s ease-out; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+  <div class="flex h-full">
+    <!-- Sidebar: Divisions / Clinics -->
+    <aside id="sidebar" class="hidden w-64 shrink-0 flex-col border-r border-zinc-200 bg-white md:flex dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="flex h-14 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-7 w-7 items-center justify-center">
+            <img src="../../assets/noko/icon-bot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
+            <img src="../../assets/noko/icon-bot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
+          </span>
+          <span class="text-sm font-bold tracking-tight">Noko Bot</span>
+        </div>
+        <button type="button" onclick="createDivisionPrompt()" title="Nova divisão"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-1 overflow-y-auto p-3">
+        <p class="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Divisões</p>
+        <div id="divisionList" class="space-y-1"></div>
+      </div>
+
+      <div class="border-t border-zinc-200 p-3 dark:border-zinc-800">
+        <button type="button" onclick="goBackCentral()"
+          class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+          <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Voltar para Central</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar()" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 md:hidden dark:border-zinc-700">
+            <i data-lucide="menu" class="h-4 w-4"></i>
+          </button>
+          <span class="inline-flex h-7 w-7 items-center justify-center md:hidden">
+            <img src="../../assets/noko/icon-bot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
+            <img src="../../assets/noko/icon-bot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
+          </span>
+          <div class="min-w-0">
+            <p id="activeDivisionTitle" class="truncate text-sm font-bold">Geral</p>
+            <p id="activeDivisionSub" class="truncate text-[10px] text-zinc-500">Felix está pronto para ajudar</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="clearActiveChat()" title="Limpar conversa"
+            class="inline-flex h-8 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Limpar</span>
+          </button>
+          <button type="button" onclick="toggleTheme()" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+            <i data-lucide="moon" class="h-4 w-4 dark:hidden"></i>
+            <i data-lucide="sun" class="hidden h-4 w-4 dark:block"></i>
+          </button>
+        </div>
+      </header>
+
+      <main id="chatScroll" class="flex-1 overflow-y-auto px-4 py-6">
+        <div id="chatContainer" class="mx-auto max-w-3xl space-y-4"></div>
+      </main>
+
+      <footer class="shrink-0 border-t border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <form onsubmit="handleSend(event)" class="mx-auto flex max-w-3xl items-end gap-2">
+          <textarea id="msgInput" rows="1" placeholder="Pergunte qualquer coisa ao Felix..."
+            onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend(event);}"
+            class="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100"></textarea>
+          <button id="sendBtn" type="submit"
+            class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl bg-zinc-900 text-white transition hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="arrow-up" class="h-4 w-4"></i>
+          </button>
+        </form>
+        <p class="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-zinc-400">Noko Bot · Felix · v0.0.1 Beta</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile sidebar drawer -->
+  <div id="mobileDrawer" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs md:hidden" onclick="if(event.target===this)toggleMobileSidebar()">
+    <div class="flex h-full w-64 flex-col bg-white p-3 dark:bg-zinc-900">
+      <div class="mb-3 flex items-center justify-between">
+        <span class="text-sm font-bold">Divisões</span>
+        <button type="button" onclick="createDivisionPrompt()" class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 px-2 text-xs font-medium dark:border-zinc-700">+ Nova</button>
+      </div>
+      <div id="divisionListMobile" class="flex-1 space-y-1 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'noko_bot_db_v1';
+    const AI_ENDPOINT = 'https://fenix-social-ai.genigvmg.workers.dev/ai';
+    const isEmbedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
+
+    let state = {
+      db: { divisions: [] },
+      activeId: 'geral',
+      sending: false,
+    };
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function getGreeting() {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 12) return 'Bom dia';
+      if (h >= 12 && h < 18) return 'Boa tarde';
+      return 'Boa noite';
+    }
+    function loadDb() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DB_KEY) || 'null');
+        if (raw && Array.isArray(raw.divisions)) state.db = raw;
+      } catch {}
+      if (!state.db.divisions.find(d => d.id === 'geral')) {
+        state.db.divisions.unshift({ id: 'geral', name: 'Geral', kind: 'geral', messages: [], createdAt: Date.now() });
+      }
+    }
+    function saveDb() {
+      try { localStorage.setItem(DB_KEY, JSON.stringify(state.db)); } catch {}
+    }
+
+    function ensureClinicDivisionFromUrl() {
+      const p = new URLSearchParams(window.location.search);
+      const clinicKey = (p.get('clinic') || '').trim();
+      const clinicName = (p.get('name') || clinicKey || '').trim();
+      if (!clinicKey) return;
+      const divId = 'clinic_' + clinicKey.toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40);
+      let existing = state.db.divisions.find(d => d.id === divId);
+      if (!existing) {
+        existing = {
+          id: divId,
+          name: clinicName || 'Clínica',
+          kind: 'clinic',
+          messages: [],
+          createdAt: Date.now(),
+        };
+        state.db.divisions.push(existing);
+        saveDb();
+      }
+      state.activeId = existing.id;
+    }
+
+    function getActiveDivision() {
+      return state.db.divisions.find(d => d.id === state.activeId) || state.db.divisions[0];
+    }
+
+    window.toggleTheme = () => {
+      const d = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('noko_bot_theme', d ? 'dark' : 'light'); } catch {}
+    };
+    window.toggleMobileSidebar = () => {
+      document.getElementById('mobileDrawer').classList.toggle('hidden');
+    };
+    window.goBackCentral = () => {
+      if (isEmbedded) {
+        try { window.parent.location.href = '../../index.html'; return; } catch {}
+      }
+      try { if (window.FenixNative && window.FenixNative.closeAppWindow) { window.FenixNative.closeAppWindow(); return; } } catch {}
+      try { if (window.fenixAndroid && window.fenixAndroid.closeAppWindow) { window.fenixAndroid.closeAppWindow(); return; } } catch {}
+      window.location.href = '../../index.html';
+    };
+
+    window.selectDivision = (id) => {
+      state.activeId = id;
+      document.getElementById('mobileDrawer').classList.add('hidden');
+      render();
+    };
+
+    window.createDivisionPrompt = () => {
+      const name = prompt('Nome da nova divisão (ex.: Clínica Bella, Marketing, Atendimento):');
+      if (!name || !name.trim()) return;
+      const id = 'div_' + Date.now().toString(36);
+      state.db.divisions.push({ id, name: name.trim(), kind: 'custom', messages: [], createdAt: Date.now() });
+      state.activeId = id;
+      saveDb();
+      render();
+    };
+
+    window.deleteDivision = (id, ev) => {
+      if (ev) ev.stopPropagation();
+      if (id === 'geral') return;
+      if (!confirm('Excluir esta divisão e todo o histórico dela?')) return;
+      state.db.divisions = state.db.divisions.filter(d => d.id !== id);
+      if (state.activeId === id) state.activeId = 'geral';
+      saveDb();
+      render();
+    };
+
+    window.clearActiveChat = () => {
+      const div = getActiveDivision();
+      if (!div || !div.messages.length) return;
+      if (!confirm('Limpar as mensagens desta divisão?')) return;
+      div.messages = [];
+      saveDb();
+      render();
+    };
+
+    window.useQuickPrompt = (txt) => {
+      const el = document.getElementById('msgInput');
+      if (el) {
+        el.value = txt;
+        handleSend(new Event('submit'));
+      }
+    };
+
+    function renderFelixSvg() {
+      return `
+        <div class="felix-float relative mx-auto flex h-36 w-36 items-center justify-center select-none">
+          <svg id="felixMascot" viewBox="0 0 200 200" class="h-full w-full drop-shadow-sm">
+            <!-- Ears -->
+            <ellipse cx="78" cy="48" rx="16" ry="38" transform="rotate(-10 78 48)" class="fill-zinc-900 dark:fill-zinc-100" />
+            <ellipse cx="122" cy="48" rx="16" ry="38" transform="rotate(10 122 48)" class="fill-zinc-900 dark:fill-zinc-100" />
+            <!-- Back orbit ring -->
+            <ellipse cx="100" cy="118" rx="74" ry="26" transform="rotate(-18 100 118)" fill="none" stroke-width="6" class="stroke-zinc-900 dark:stroke-zinc-100" opacity="0.22" />
+            <!-- Head -->
+            <circle cx="100" cy="114" r="46" class="fill-zinc-900 dark:fill-zinc-100" />
+            <!-- Visor -->
+            <rect x="66" y="96" width="68" height="34" rx="17" class="fill-zinc-50 dark:fill-zinc-950" />
+            <!-- Eyes (tracked pupils) -->
+            <g class="felix-blink">
+              <circle cx="84" cy="113" r="10" class="fill-zinc-200 dark:fill-zinc-800" />
+              <circle cx="116" cy="113" r="10" class="fill-zinc-200 dark:fill-zinc-800" />
+              <circle id="pupilL" cx="84" cy="113" r="6" class="pupil-smooth fill-zinc-950 dark:fill-white" />
+              <circle id="pupilR" cx="116" cy="113" r="6" class="pupil-smooth fill-zinc-950 dark:fill-white" />
+              <circle id="glintL" cx="82" cy="111" r="2" class="pupil-smooth fill-white dark:fill-zinc-900" />
+              <circle id="glintR" cx="114" cy="111" r="2" class="pupil-smooth fill-white dark:fill-zinc-900" />
+            </g>
+            <!-- Front orbit arc -->
+            <path d="M 28 134 C 55 158, 145 140, 174 98" fill="none" stroke-width="6" stroke-linecap="round" class="stroke-zinc-900 dark:stroke-zinc-100" />
+            <!-- Sparkle star -->
+            <path d="M164 62 Q166 76 180 78 Q166 80 164 94 Q162 80 148 78 Q162 76 164 62 Z" class="fill-zinc-900 dark:fill-zinc-100" />
+          </svg>
+        </div>
+      `;
+    }
+
+    function updateFelixEyes(clientX, clientY) {
+      const svg = document.getElementById('felixMascot');
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height * 0.56;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const angle = Math.atan2(dy, dx);
+      const dist = Math.min(4.2, Math.hypot(dx, dy) / 55);
+      const ox = Math.cos(angle) * dist;
+      const oy = Math.sin(angle) * dist;
+      ['pupilL', 'pupilR', 'glintL', 'glintR'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.transform = `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px)`;
+      });
+    }
+    window.addEventListener('mousemove', (e) => updateFelixEyes(e.clientX, e.clientY));
+
+    function renderDivisionsInto(elId) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.innerHTML = state.db.divisions.map(d => {
+        const active = d.id === state.activeId;
+        const icon = d.kind === 'clinic' ? 'sparkles' : d.id === 'geral' ? 'message-square' : 'folder';
+        return `
+          <div onclick="selectDivision('${d.id}')"
+            class="group flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-medium transition ${active ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
+            <div class="flex min-w-0 items-center gap-2">
+              <i data-lucide="${icon}" class="h-3.5 w-3.5 shrink-0"></i>
+              <span class="truncate">${esc(d.name)}</span>
+            </div>
+            ${d.id !== 'geral' ? `<button type="button" onclick="deleteDivision('${d.id}', event)" class="rounded p-0.5 opacity-60 hover:opacity-100" title="Excluir divisão"><i data-lucide="x" class="h-3 w-3"></i></button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMessages() {
+      const div = getActiveDivision();
+      const box = document.getElementById('chatContainer');
+      if (!box) return;
+
+      if (!div.messages.length) {
+        const greet = getGreeting();
+        const ctxText = div.kind === 'clinic'
+          ? `Esta divisão é exclusiva para a clínica <strong>${esc(div.name)}</strong>.`
+          : 'Mova o mouse para ver o Felix acompanhar você!';
+        box.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-8 text-center">
+            ${renderFelixSvg()}
+            <h1 class="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">${greet}! Eu sou o Felix.</h1>
+            <p class="mt-1.5 max-w-md text-xs text-zinc-500 dark:text-zinc-400">${ctxText}</p>
+            <div class="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">
+              ${[
+                'Crie uma legenda para post de Instagram da clínica',
+                'Monte uma mensagem educada de confirmação de agenda',
+                'Ideias de promoção para fidelizar clientes',
+                'Explique cuidados pós-procedimento facial',
+              ].map(q => `<button type="button" onclick="useQuickPrompt('${q}')" class="rounded-2xl border border-zinc-200 bg-white px-3.5 py-2.5 text-left text-xs font-medium hover:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-100">${q}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = div.messages.map(m => {
+        if (m.role === 'user') {
+          return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap dark:bg-zinc-100 dark:text-zinc-950">${esc(m.text)}</div></div>`;
+        }
+        return `
+          <div class="flex items-start gap-2.5">
+            <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+              <img src="../../assets/noko/icon-bot-dark.png" alt="Felix" class="block h-5 w-5 object-contain dark:hidden" />
+              <img src="../../assets/noko/icon-bot-light.png" alt="Felix" class="hidden h-5 w-5 object-contain dark:block" />
+            </span>
+            <div class="max-w-[85%] rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap dark:border-zinc-800 dark:bg-zinc-900">${esc(m.text)}</div>
+          </div>
+        `;
+      }).join('') + (state.sending ? `
+        <div class="flex items-center gap-2.5 text-xs text-zinc-500">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+            <i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i>
+          </span>
+          <span>Felix está pensando...</span>
+        </div>
+      ` : '');
+
+      const sc = document.getElementById('chatScroll');
+      if (sc) sc.scrollTop = sc.scrollHeight;
+    }
+
+    window.handleSend = async (e) => {
+      if (e) e.preventDefault();
+      if (state.sending) return;
+      const input = document.getElementById('msgInput');
+      const txt = String(input.value || '').trim();
+      if (!txt) return;
+      input.value = '';
+
+      const div = getActiveDivision();
+      div.messages.push({ role: 'user', text: txt, at: Date.now() });
+      state.sending = true;
+      saveDb();
+      render();
+
+      const btn = document.getElementById('sendBtn');
+      if (btn) btn.disabled = true;
+
+      try {
+        const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Felix'}: ${m.text}`).join('\n');
+        const system = `Você é Felix, o assistente oficial da Noko Tech (Noko Bot), amigável, direto e inteligente, respondendo sempre em português do Brasil. Contexto atual: divisão "${div.name}".`;
+        const res = await fetch(AI_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: `${recent}\nFelix:`,
+            system,
+            maxTokens: 700,
+            temperature: 0.65,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const reply = (data && (data.text || data.response || data.result || (data.data && data.data.text))) || 'Desculpe, não consegui gerar uma resposta agora. Tente novamente!';
+        div.messages.push({ role: 'assistant', text: String(reply).trim(), at: Date.now() });
+      } catch (err) {
+        div.messages.push({ role: 'assistant', text: 'Não foi possível conectar ao servidor agora. Verifique sua internet e tente novamente.', at: Date.now() });
+      } finally {
+        state.sending = false;
+        if (btn) btn.disabled = false;
+        saveDb();
+        render();
+      }
+    };
+
+    function render() {
+      const div = getActiveDivision();
+      const titleEl = document.getElementById('activeDivisionTitle');
+      const subEl = document.getElementById('activeDivisionSub');
+      if (titleEl) titleEl.textContent = div.name;
+      if (subEl) subEl.textContent = div.kind === 'clinic' ? `Divisão exclusiva da clínica · ${getGreeting()}!` : `${getGreeting()}! Felix está pronto para ajudar.`;
+      renderDivisionsInto('divisionList');
+      renderDivisionsInto('divisionListMobile');
+      renderMessages();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    loadDb();
+    ensureClinicDivisionFromUrl();
+    render();
+  </script>
+</body>
+</html>

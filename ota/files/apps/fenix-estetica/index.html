@@ -243,6 +243,9 @@
             <button data-nav="portal" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="smartphone" class="h-4 w-4 shrink-0"></i><span class="nav-label">Portal Cliente</span>
             </button>
+            <button data-nav="bot" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
+              <i data-lucide="bot" class="h-4 w-4 shrink-0"></i><span class="nav-label">Noko Bot</span>
+            </button>
             <button data-nav="agenda" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="calendar" class="h-4 w-4 shrink-0"></i><span class="nav-label">Agenda</span>
             </button>
@@ -464,6 +467,8 @@ const state = {
   mapaPanX: 0,
   mapaPanY: 0,
   mapaPanMode: false,
+  mapaAnatomyMode: false,
+  mapaAnatomyGuide: false,
   mapaDefaultUnit: 'U',
   formMode: 'list',
   formAnswerId: null,
@@ -3658,11 +3663,34 @@ function renderPortalCliente() {
   `;
 }
 
+function renderNokoBot() {
+  const clinicKey = encodeURIComponent(String(currentKey || 'clinica-padrao'));
+  const clinicName = encodeURIComponent(String(currentKey || 'Sua Clínica'));
+  return `
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-semibold">Noko Bot</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Assistente exclusivo da clínica ${esc(currentKey || 'Sua Clínica')} — sua divisão dedicada foi criada automaticamente.</p>
+        </div>
+        <a href="../noko-bot/index.html?clinic=${clinicKey}&name=${clinicName}" target="_blank" rel="noopener"
+          class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+          <i data-lucide="external-link" class="h-3.5 w-3.5"></i><span>Abrir em tela cheia</span>
+        </a>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <iframe src="../noko-bot/index.html?clinic=${clinicKey}&name=${clinicName}" title="Noko Bot" class="h-[calc(100vh-11.5rem)] min-h-[620px] w-full border-0"></iframe>
+      </div>
+    </div>
+  `;
+}
+
 function renderApp() {
   const map = {
     inicio: renderInicio,
     clientes: renderClientes,
     portal: renderPortalCliente,
+    bot: renderNokoBot,
     agenda: renderAgenda,
     toxina: renderToxina,
     financeiro: renderFinanceiro,
@@ -5972,9 +6000,77 @@ function renderMapaCanvasNow(previewStroke) {
     if (!c) return;
     const ctx = c.getContext('2d');
     drawMapaBackgroundAndImage(ctx, img, c.width, c.height, 'dark');
+    if (state.mapaAnatomyGuide) drawAnatomyGuideOverlay(ctx, c.width, c.height);
     const list = previewStroke ? [...draft.items, previewStroke] : draft.items;
     drawMapaItems(ctx, list, c.width, c.height, c.width / 600);
   });
+}
+
+const ANATOMY_ZONES = [
+  { name: 'Testa / Músculo Frontal', x0: 0.25, x1: 0.75, y0: 0.14, y1: 0.27, info: 'Elevador da sobrancelha. Respeitar limite acima de 1,5–2 cm da sobrancelha para evitar ptose.', risk: 'baixo' },
+  { name: 'Glabela (Prócero e Corrugadores)', x0: 0.39, x1: 0.61, y0: 0.25, y1: 0.34, info: 'Área de atenção: artéria supratroclear e supraorbital passam próximas. Aplicação superficial/controlada.', risk: 'alto' },
+  { name: 'Têmpora', x0: 0.14, x1: 0.27, y0: 0.22, y1: 0.38, info: 'Zona de atenção vascular (artéria temporal superficial). Checar profundidade.', risk: 'alto' },
+  { name: 'Têmpora', x0: 0.73, x1: 0.86, y0: 0.22, y1: 0.38, info: 'Zona de atenção vascular (artéria temporal superficial). Checar profundidade.', risk: 'alto' },
+  { name: 'Orbicular dos Olhos / Pés de Galinha', x0: 0.20, x1: 0.35, y0: 0.32, y1: 0.43, info: 'Aplicação superficial na borda lateral da órbita para suavizar linhas periorbitais.', risk: 'medio' },
+  { name: 'Orbicular dos Olhos / Pés de Galinha', x0: 0.65, x1: 0.80, y0: 0.32, y1: 0.43, info: 'Aplicação superficial na borda lateral da órbita para suavizar linhas periorbitais.', risk: 'medio' },
+  { name: 'Região Infraorbital / Olheira', x0: 0.31, x1: 0.45, y0: 0.38, y1: 0.45, info: 'Área vascular delicada (forame infraorbital). Evitar compressão e excesso de volume.', risk: 'alto' },
+  { name: 'Região Infraorbital / Olheira', x0: 0.55, x1: 0.69, y0: 0.38, y1: 0.45, info: 'Área vascular delicada (forame infraorbital). Evitar compressão e excesso de volume.', risk: 'alto' },
+  { name: 'Dorso / Ponta Nasal', x0: 0.44, x1: 0.56, y0: 0.34, y1: 0.52, info: 'Zona de alto risco vascular (artéria dorsal do nariz e nasal lateral). Atenção redobrada.', risk: 'alto' },
+  { name: 'Zigomático / Malar', x0: 0.24, x1: 0.41, y0: 0.43, y1: 0.54, info: 'Sustentação do terço médio. Observar projeção óssea e simetria bilateral.', risk: 'baixo' },
+  { name: 'Zigomático / Malar', x0: 0.59, x1: 0.76, y0: 0.43, y1: 0.54, info: 'Sustentação do terço médio. Observar projeção óssea e simetria bilateral.', risk: 'baixo' },
+  { name: 'Sulco Nasolabial / Bigode Chinês', x0: 0.34, x1: 0.46, y0: 0.52, y1: 0.62, info: 'Atenção à artéria facial e angular nesta trajetória.', risk: 'alto' },
+  { name: 'Sulco Nasolabial / Bigode Chinês', x0: 0.54, x1: 0.66, y0: 0.52, y1: 0.62, info: 'Atenção à artéria facial e angular nesta trajetória.', risk: 'alto' },
+  { name: 'Lábios / Orbicular da Boca', x0: 0.39, x1: 0.61, y0: 0.55, y1: 0.64, info: 'Artérias labiais superior e inferior na face mucosa. Respeitar proporção e plano.', risk: 'alto' },
+  { name: 'Mento / Queixo', x0: 0.40, x1: 0.60, y0: 0.64, y1: 0.75, info: 'Músculo mentual e forame mentual lateralmente.', risk: 'baixo' },
+  { name: 'Masseter / Ângulo Mandibular', x0: 0.20, x1: 0.35, y0: 0.54, y1: 0.70, info: 'Palpar contração antes de marcar. Evitar trajeto da glândula parótida.', risk: 'medio' },
+  { name: 'Masseter / Ângulo Mandibular', x0: 0.65, x1: 0.80, y0: 0.54, y1: 0.70, info: 'Palpar contração antes de marcar. Evitar trajeto da glândula parótida.', risk: 'medio' },
+  { name: 'Contorno de Mandíbula', x0: 0.24, x1: 0.42, y0: 0.66, y1: 0.76, info: 'Atenção à artéria facial cruzando a borda anterior do masseter.', risk: 'medio' },
+  { name: 'Contorno de Mandíbula', x0: 0.58, x1: 0.76, y0: 0.66, y1: 0.76, info: 'Atenção à artéria facial cruzando a borda anterior do masseter.', risk: 'medio' },
+  { name: 'Pescoço / Platisma e Bandas', x0: 0.28, x1: 0.72, y0: 0.75, y1: 0.96, info: 'Aplicação superficial intradérmica/subcutânea nas bandas platismais. Evitar vasos profundos.', risk: 'medio' },
+];
+
+function detectAnatomyZone(nx, ny) {
+  for (const z of ANATOMY_ZONES) {
+    if (nx >= z.x0 && nx <= z.x1 && ny >= z.y0 && ny <= z.y1) return z;
+  }
+  if (ny < 0.76 && nx >= 0.16 && nx <= 0.84 && ny >= 0.12) {
+    return { name: 'Área Facial Geral', info: 'Mantenha avaliação palpatória e simetria bilateral antes da marcação.', risk: 'baixo' };
+  }
+  if (ny >= 0.76 && nx >= 0.20 && nx <= 0.80) {
+    return { name: 'Região Cervical / Pescoço', info: 'Plano superficial. Identificar bandas do platisma e trajeto vascular.', risk: 'medio' };
+  }
+  return null;
+}
+
+function drawAnatomyGuideOverlay(ctx, w, h) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = Math.max(1.2, w / 420);
+  ctx.setLineDash([5, 5]);
+  // Face oval contour
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h * 0.44, w * 0.27, h * 0.31, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // Midline
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, h * 0.13);
+  ctx.lineTo(w * 0.5, h * 0.94);
+  ctx.stroke();
+  // Horizontal thirds (brows, nose base, chin)
+  [0.29, 0.52, 0.64, 0.75].forEach(ry => {
+    ctx.beginPath();
+    ctx.moveTo(w * 0.22, h * ry);
+    ctx.lineTo(w * 0.78, h * ry);
+    ctx.stroke();
+  });
+  // Neck guide lines
+  ctx.beginPath();
+  ctx.moveTo(w * 0.36, h * 0.74);
+  ctx.lineTo(w * 0.31, h * 0.96);
+  ctx.moveTo(w * 0.64, h * 0.74);
+  ctx.lineTo(w * 0.69, h * 0.96);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function updateMapaLiveCounters() {
@@ -6634,15 +6730,34 @@ function renderToxina() {
                   <button type="button" id="mapaZoomLabel" onclick="resetMapaZoom()" class="h-7 min-w-[54px] rounded-lg border border-zinc-600 bg-zinc-900 px-2 font-mono text-[11px] font-semibold hover:bg-zinc-700" title="Voltar para 100%">100%</button>
                   <button type="button" onclick="adjustMapaZoom(0.35)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-600 bg-zinc-900 text-sm font-bold hover:bg-zinc-700" title="Aumentar zoom">+</button>
                 </div>
-                <button type="button" id="mapaPanModeBtn" onclick="toggleMapaPanMode()"
-                  class="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition ${state.mapaPanMode ? 'border-amber-400 bg-amber-500 text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}">
-                  <i data-lucide="move" class="h-3.5 w-3.5"></i><span>${state.mapaPanMode ? 'Movendo imagem' : 'Mover imagem'}</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="mapaPanModeBtn" onclick="toggleMapaPanMode()"
+                    class="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition ${state.mapaPanMode ? 'border-amber-400 bg-amber-500 text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}">
+                    <i data-lucide="move" class="h-3.5 w-3.5"></i><span>${state.mapaPanMode ? 'Movendo imagem' : 'Mover imagem'}</span>
+                  </button>
+                  <button type="button" id="mapaAnatomyModeBtn" onclick="toggleMapaAnatomyMode()"
+                    class="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition ${state.mapaAnatomyMode ? 'border-white bg-white text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}"
+                    title="Passar o dedo ou mouse para identificar regiões anatômicas do rosto ao pescoço">
+                    <i data-lucide="scan-face" class="h-3.5 w-3.5"></i><span>Anatomia</span>
+                  </button>
+                  <button type="button" id="mapaAnatomyGuideBtn" onclick="toggleMapaAnatomyGuide()"
+                    class="inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition ${state.mapaAnatomyGuide ? 'border-zinc-200 bg-zinc-200 text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}"
+                    title="Mostrar linhas de contorno anatômico do rosto e pescoço">
+                    <i data-lucide="grid" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Contorno</span>
+                  </button>
+                </div>
               </div>
               <div id="mapaViewport" class="relative w-full max-w-[540px] overflow-hidden rounded-xl bg-zinc-950 shadow-lg touch-none select-none">
                 <canvas id="mapaCanvas" width="600" height="800"
                   style="transform-origin: 0 0; will-change: transform;"
                   class="block h-auto w-full cursor-crosshair touch-none"></canvas>
+                <div id="mapaAnatomyTip" class="pointer-events-none hidden absolute bottom-3 left-3 right-3 z-20 rounded-xl border border-zinc-600/90 bg-zinc-950/92 px-3 py-2 text-left text-white shadow-xl backdrop-blur-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="mapaAnatomyTipTitle" class="text-xs font-bold"></span>
+                    <span id="mapaAnatomyTipRisk" class="rounded-full px-2 py-0.5 text-[10px] font-semibold"></span>
+                  </div>
+                  <p id="mapaAnatomyTipDesc" class="mt-0.5 text-[11px] leading-snug text-zinc-300"></p>
+                </div>
               </div>
               <p class="mt-2 text-center text-[11px] text-zinc-400">
                 Pinça (2 dedos) ou roda do mouse dá zoom. Clique/toque marca exatamente no ponto.
@@ -6718,7 +6833,29 @@ window.resetMapaZoom = function resetMapaZoom() {
 
 window.toggleMapaPanMode = function toggleMapaPanMode() {
   state.mapaPanMode = !state.mapaPanMode;
+  if (state.mapaPanMode) state.mapaAnatomyMode = false;
   applyMapaTransform();
+};
+
+window.toggleMapaAnatomyMode = function toggleMapaAnatomyMode() {
+  state.mapaAnatomyMode = !state.mapaAnatomyMode;
+  if (state.mapaAnatomyMode) state.mapaPanMode = false;
+  const btn = document.getElementById('mapaAnatomyModeBtn');
+  if (btn) {
+    btn.className = `inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition ${state.mapaAnatomyMode ? 'border-white bg-white text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}`;
+  }
+  const tip = document.getElementById('mapaAnatomyTip');
+  if (tip && !state.mapaAnatomyMode) tip.classList.add('hidden');
+  applyMapaTransform();
+};
+
+window.toggleMapaAnatomyGuide = function toggleMapaAnatomyGuide() {
+  state.mapaAnatomyGuide = !state.mapaAnatomyGuide;
+  const btn = document.getElementById('mapaAnatomyGuideBtn');
+  if (btn) {
+    btn.className = `inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition ${state.mapaAnatomyGuide ? 'border-zinc-200 bg-zinc-200 text-zinc-950' : 'border-zinc-600 bg-zinc-900 text-zinc-200 hover:bg-zinc-700'}`;
+  }
+  renderMapaCanvasNow();
 };
 
 window.setMapaDefaultUnit = function setMapaDefaultUnit(u) {
@@ -6786,6 +6923,21 @@ window.initToxinaPostRender = function initToxinaPostRender() {
       return;
     }
 
+    if (state.mapaAnatomyMode) {
+      const pt = getNormPt(e);
+      const z = detectAnatomyZone(pt.x, pt.y);
+      const tip = document.getElementById('mapaAnatomyTip');
+      if (tip && z) {
+        document.getElementById('mapaAnatomyTipTitle').textContent = z.name;
+        document.getElementById('mapaAnatomyTipDesc').textContent = z.info;
+        const rb = document.getElementById('mapaAnatomyTipRisk');
+        rb.textContent = z.risk === 'alto' ? 'Atenção vascular' : z.risk === 'medio' ? 'Cuidado moderado' : 'Área padrão';
+        rb.className = 'rounded-full px-2 py-0.5 text-[10px] font-semibold ' + (z.risk === 'alto' ? 'bg-red-500/25 text-red-200 border border-red-400/50' : z.risk === 'medio' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'bg-zinc-700 text-zinc-200');
+        tip.classList.remove('hidden');
+      }
+      return;
+    }
+
     const draft = ensureToxDraft();
     const pt = getNormPt(e);
 
@@ -6844,6 +6996,25 @@ window.initToxinaPostRender = function initToxinaPostRender() {
       state.mapaPanX = panDrag.startPanX + (e.clientX - panDrag.x);
       state.mapaPanY = panDrag.startPanY + (e.clientY - panDrag.y);
       applyMapaTransform();
+      return;
+    }
+
+    if (state.mapaAnatomyMode) {
+      const pt = getNormPt(e);
+      const z = detectAnatomyZone(pt.x, pt.y);
+      const tip = document.getElementById('mapaAnatomyTip');
+      if (tip) {
+        if (z) {
+          document.getElementById('mapaAnatomyTipTitle').textContent = z.name;
+          document.getElementById('mapaAnatomyTipDesc').textContent = z.info;
+          const rb = document.getElementById('mapaAnatomyTipRisk');
+          rb.textContent = z.risk === 'alto' ? 'Atenção vascular' : z.risk === 'medio' ? 'Cuidado moderado' : 'Área padrão';
+          rb.className = 'rounded-full px-2 py-0.5 text-[10px] font-semibold ' + (z.risk === 'alto' ? 'bg-red-500/25 text-red-200 border border-red-400/50' : z.risk === 'medio' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'bg-zinc-700 text-zinc-200');
+          tip.classList.remove('hidden');
+        } else {
+          tip.classList.add('hidden');
+        }
+      }
       return;
     }
 

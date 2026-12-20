@@ -18,11 +18,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;700;800&family=Playfair+Display:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <style>body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }</style>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .checker-bg {
+      background-image: linear-gradient(45deg, #e4e4e7 25%, transparent 25%),
+        linear-gradient(-45deg, #e4e4e7 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e4e4e7 75%),
+        linear-gradient(-45deg, transparent 75%, #e4e4e7 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+    .dark .checker-bg {
+      background-image: linear-gradient(45deg, #27272a 25%, transparent 25%),
+        linear-gradient(-45deg, #27272a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #27272a 75%),
+        linear-gradient(-45deg, transparent 75%, #27272a 75%);
+    }
+  </style>
 </head>
 <body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
   <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-    <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+    <div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
       <button type="button" onclick="handleHeaderBack()"
         class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800">
         <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
@@ -35,6 +51,7 @@
           <img src="../../assets/noko/icon-designer-light.png" alt="Designer" class="hidden h-full w-full object-contain dark:block" />
         </span>
         <span class="text-sm font-bold tracking-tight">Designer</span>
+        <span class="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">v0.0.4</span>
         <span id="saveStatusBadge" class="hidden rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline dark:bg-zinc-800 dark:text-zinc-400">Salvo</span>
       </div>
 
@@ -51,7 +68,7 @@
     </div>
   </header>
 
-  <main id="app" class="mx-auto max-w-6xl px-4 py-6"></main>
+  <main id="app" class="mx-auto max-w-7xl px-4 py-6"></main>
   <div id="toastEl" class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity dark:bg-zinc-100 dark:text-zinc-950"></div>
 
   <script>
@@ -85,6 +102,34 @@
       { id: 'Space Mono', label: 'Space Mono' },
     ];
 
+    const SHAPES_LIB = [
+      { id: 'quadrado', name: 'Quadrado', tags: 'quadrado box bloco', w: 300, h: 300, svg: '<rect x="10" y="10" width="80" height="80" rx="6" fill="FILL" />' },
+      { id: 'retangulo', name: 'Retângulo', tags: 'retangulo barra faixa', w: 420, h: 220, svg: '<rect x="5" y="18" width="90" height="64" rx="8" fill="FILL" />' },
+      { id: 'circulo', name: 'Círculo', tags: 'circulo bola redondo', w: 300, h: 300, svg: '<circle cx="50" cy="50" r="44" fill="FILL" />' },
+      { id: 'triangulo', name: 'Triângulo', tags: 'triangulo piramide seta', w: 320, h: 280, svg: '<polygon points="50,8 94,90 6,90" fill="FILL" />' },
+      { id: 'estrela', name: 'Estrela', tags: 'estrela destaque brilho', w: 320, h: 320, svg: '<polygon points="50,6 62,36 95,38 69,59 77,92 50,74 23,92 31,59 5,38 38,36" fill="FILL" />' },
+      { id: 'coracao', name: 'Coração', tags: 'coracao amor favorito', w: 320, h: 300, svg: '<path d="M50 88 C20 66 8 48 8 32 C8 18 19 8 32 8 C41 8 47 14 50 21 C53 14 59 8 68 8 C81 8 92 18 92 32 C92 48 80 66 50 88 Z" fill="FILL" />' },
+      { id: 'losango', name: 'Losango', tags: 'losango diamante geometrico', w: 300, h: 300, svg: '<polygon points="50,6 94,50 50,94 6,50" fill="FILL" />' },
+      { id: 'hexagono', name: 'Hexágono', tags: 'hexagono poligono 6 lados', w: 320, h: 290, svg: '<polygon points="28,8 72,8 94,50 72,92 28,92 6,50" fill="FILL" />' },
+      { id: 'seta', name: 'Seta', tags: 'seta direcao proximo direita', w: 380, h: 220, svg: '<path d="M6 34 H56 V14 L94 50 L56 86 V66 H6 Z" fill="FILL" />' },
+      { id: 'balao', name: 'Balão', tags: 'balao fala chat comentario', w: 360, h: 280, svg: '<path d="M12 14 H88 A8 8 0 0 1 96 22 V64 A8 8 0 0 1 88 72 H38 L18 90 V72 H12 A8 8 0 0 1 4 64 V22 A8 8 0 0 1 12 14 Z" fill="FILL" />' },
+    ];
+
+    const OBJECTS_LIB = [
+      {
+        id: 'pizza-calabresa',
+        name: 'Pizza de Calabresa',
+        tags: 'pizza calabresa comida alimento fatia restaurante delivery',
+        src: '../../assets/designer/pizza-calabresa.png',
+      },
+    ];
+
+    function makeShapeDataUrl(shape, fillColor) {
+      const fill = fillColor || '#18181b';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="400" height="400">${shape.svg.replace(/FILL/g, fill)}</svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
     let state = {
       view: 'home', // home | attach | editor
       pendingFormat: null,
@@ -99,6 +144,15 @@
       selectedId: null,
       palette: ['#ffffff', '#f4f4f5', '#18181b', '#09090b', '#e4e4e7', '#71717a'],
       projects: [],
+      sidebarTab: 'ferramentas', // ferramentas | biblioteca
+      libTab: 'formas', // formas | objetos
+      libSearch: '',
+      bgTolerance: 38,
+      cropOpen: false,
+      cropTop: 0,
+      cropRight: 0,
+      cropBottom: 0,
+      cropLeft: 0,
     };
 
     function uid() { return 'ly_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); }
@@ -159,10 +213,12 @@
         if (state.view === 'editor') autoSaveProject();
         state.view = 'home';
         state.pendingFormat = null;
+        state.cropOpen = false;
         render();
         return;
       }
       try { if (window.FenixNative && window.FenixNative.closeAppWindow) { window.FenixNative.closeAppWindow(); return; } } catch {}
+      try { if (window.fenixAndroid && window.fenixAndroid.closeAppWindow) { window.fenixAndroid.closeAppWindow(); return; } } catch {}
       try { window.close(); } catch {}
       setTimeout(() => { window.location.href = '../../index.html'; }, 150);
     };
@@ -183,6 +239,7 @@
       state.layers = [];
       state.selectedId = null;
       state.bgColor = '#ffffff';
+      state.cropOpen = false;
       state.view = 'editor';
       autoSaveProject();
       render();
@@ -212,7 +269,6 @@
         return;
       }
 
-      // Image editing mode: match canvas EXACTLY to the photo aspect ratio!
       const fr = new FileReader();
       fr.onload = () => {
         const img = new Image();
@@ -254,6 +310,7 @@
       state.bgColor = p.bgColor || '#ffffff';
       state.layers = Array.isArray(p.layers) ? JSON.parse(JSON.stringify(p.layers)) : [];
       state.selectedId = null;
+      state.cropOpen = false;
       state.view = 'editor';
       render();
     };
@@ -275,7 +332,13 @@
     window.applyPaletteColor = (hx) => {
       const sel = state.layers.find(l => l.id === state.selectedId);
       if (sel && sel.type === 'text') sel.color = hx;
-      else state.bgColor = hx;
+      else if (sel && sel.type === 'image' && sel.shapeId) {
+        const sh = SHAPES_LIB.find(s => s.id === sel.shapeId);
+        if (sh) {
+          sel.shapeColor = hx;
+          sel.dataUrl = makeShapeDataUrl(sh, hx);
+        }
+      } else state.bgColor = hx;
       autoSaveProject();
       render();
     };
@@ -293,8 +356,70 @@
         bold: true,
       });
       state.selectedId = id;
+      state.cropOpen = false;
       autoSaveProject();
       render();
+    };
+
+    window.addShapeToCanvas = (shapeId) => {
+      const sh = SHAPES_LIB.find(s => s.id === shapeId);
+      if (!sh) return;
+      const color = (state.bgColor === '#18181b' || state.bgColor === '#09090b') ? '#fafafa' : '#18181b';
+      const id = uid();
+      const sc = Math.min(state.canvasW, state.canvasH) / 1080;
+      const w = Math.round(sh.w * sc);
+      const h = Math.round(sh.h * sc);
+      state.layers.push({
+        id,
+        type: 'image',
+        shapeId: sh.id,
+        shapeColor: color,
+        dataUrl: makeShapeDataUrl(sh, color),
+        x: Math.round((state.canvasW - w) / 2),
+        y: Math.round((state.canvasH - h) / 2),
+        w, h,
+        filter: 'none',
+      });
+      state.selectedId = id;
+      state.cropOpen = false;
+      autoSaveProject();
+      render();
+      toast(`${sh.name} adicionado!`);
+    };
+
+    window.addObjectToCanvas = (objId) => {
+      const obj = OBJECTS_LIB.find(o => o.id === objId);
+      if (!obj) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        // Convert to dataUrl for clean export & persistence
+        let dataUrl = obj.src;
+        try {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          dataUrl = c.toDataURL('image/png');
+        } catch {}
+        const maxW = Math.round(Math.min(state.canvasW, state.canvasH) * 0.45);
+        const ratio = img.naturalHeight / Math.max(1, img.naturalWidth);
+        const w = maxW, h = Math.round(maxW * ratio);
+        const id = uid();
+        state.layers.push({
+          id, type: 'image', dataUrl,
+          label: obj.name,
+          x: Math.round((state.canvasW - w) / 2),
+          y: Math.round((state.canvasH - h) / 2),
+          w, h, filter: 'none',
+        });
+        state.selectedId = id;
+        state.cropOpen = false;
+        autoSaveProject();
+        render();
+        toast(`${obj.name} adicionado!`);
+      };
+      img.onerror = () => toast('Não foi possível carregar este objeto.');
+      img.src = obj.src;
     };
 
     window.handleUpload = (e) => {
@@ -353,6 +478,7 @@
           w, h, filter: 'none',
         });
         state.selectedId = id;
+        state.cropOpen = false;
         autoSaveProject();
         render();
         toast('Imagem adicionada!');
@@ -371,12 +497,153 @@
       placeUploadOnCanvas(upId, nx, ny);
     };
 
+    window.duplicateSelectedLayer = () => {
+      const sel = state.layers.find(l => l.id === state.selectedId);
+      if (!sel) return;
+      const clone = JSON.parse(JSON.stringify(sel));
+      clone.id = uid();
+      const offset = Math.round(Math.min(state.canvasW, state.canvasH) * 0.04);
+      clone.x = Math.min(state.canvasW - 40, (clone.x || 0) + offset);
+      clone.y = Math.min(state.canvasH - 40, (clone.y || 0) + offset);
+      state.layers.push(clone);
+      state.selectedId = clone.id;
+      autoSaveProject();
+      render();
+      toast('Camada duplicada!');
+    };
+
     window.deleteSelectedLayer = () => {
       if (!state.selectedId) return;
       state.layers = state.layers.filter(l => l.id !== state.selectedId);
       state.selectedId = null;
+      state.cropOpen = false;
       autoSaveProject();
       render();
+    };
+
+    window.toggleCropPanel = () => {
+      state.cropOpen = !state.cropOpen;
+      state.cropTop = 0; state.cropRight = 0; state.cropBottom = 0; state.cropLeft = 0;
+      render();
+    };
+
+    window.applyCropToSelected = () => {
+      const sel = state.layers.find(l => l.id === state.selectedId);
+      if (!sel || sel.type !== 'image') return;
+      const t = Math.max(0, Math.min(45, state.cropTop)) / 100;
+      const r = Math.max(0, Math.min(45, state.cropRight)) / 100;
+      const b = Math.max(0, Math.min(45, state.cropBottom)) / 100;
+      const l = Math.max(0, Math.min(45, state.cropLeft)) / 100;
+      if (t + b >= 0.9 || l + r >= 0.9) { toast('Recorte muito grande.'); return; }
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const sx = Math.round(img.naturalWidth * l);
+        const sy = Math.round(img.naturalHeight * t);
+        const sw = Math.max(10, Math.round(img.naturalWidth * (1 - l - r)));
+        const sh = Math.max(10, Math.round(img.naturalHeight * (1 - t - b)));
+        const c = document.createElement('canvas');
+        c.width = sw; c.height = sh;
+        c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        sel.dataUrl = c.toDataURL('image/png');
+        sel.shapeId = undefined;
+        const oldW = sel.w, oldH = sel.h;
+        sel.x = Math.round(sel.x + oldW * l);
+        sel.y = Math.round(sel.y + oldH * t);
+        sel.w = Math.max(30, Math.round(oldW * (1 - l - r)));
+        sel.h = Math.max(30, Math.round(oldH * (1 - t - b)));
+        state.cropOpen = false;
+        autoSaveProject();
+        render();
+        toast('Imagem recortada!');
+      };
+      img.onerror = () => toast('Erro ao recortar imagem.');
+      img.src = sel.dataUrl;
+    };
+
+    window.removeBackgroundMacro = () => {
+      const sel = state.layers.find(l => l.id === state.selectedId);
+      if (!sel || sel.type !== 'image') return;
+      const tol = Number(state.bgTolerance) || 38;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const maxSide = 1024;
+        const sc = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * sc));
+        const h = Math.max(1, Math.round(img.naturalHeight * sc));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h);
+        const d = id.data;
+
+        // Average color of the 4 corners as background reference
+        const samplePx = (x, y) => {
+          const i = (y * w + x) * 4;
+          return [d[i], d[i+1], d[i+2]];
+        };
+        const corners = [samplePx(0, 0), samplePx(w - 1, 0), samplePx(0, h - 1), samplePx(w - 1, h - 1)];
+        const bgR = (corners[0][0] + corners[1][0] + corners[2][0] + corners[3][0]) / 4;
+        const bgG = (corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) / 4;
+        const bgB = (corners[0][2] + corners[1][2] + corners[2][2] + corners[3][2]) / 4;
+
+        const distSq = (idx) => {
+          const i = idx * 4;
+          const dr = d[i] - bgR, dg = d[i+1] - bgG, db = d[i+2] - bgB;
+          return Math.sqrt(dr * dr + dg * dg + db * db);
+        };
+
+        const visited = new Uint8Array(w * h);
+        const queue = [];
+        const pushIf = (idx) => {
+          if (!visited[idx] && distSq(idx) <= tol) {
+            visited[idx] = 1;
+            queue.push(idx);
+          }
+        };
+
+        for (let x = 0; x < w; x++) { pushIf(x); pushIf((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { pushIf(y * w); pushIf(y * w + (w - 1)); }
+
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          const cx = cur % w, cy = (cur - cx) / w;
+          if (cx > 0) pushIf(cur - 1);
+          if (cx < w - 1) pushIf(cur + 1);
+          if (cy > 0) pushIf(cur - w);
+          if (cy < h - 1) pushIf(cur + w);
+        }
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const i = idx * 4;
+            if (visited[idx]) {
+              d[i+3] = 0;
+            } else {
+              const adjBg = (x > 0 && visited[idx-1]) || (x < w-1 && visited[idx+1]) || (y > 0 && visited[idx-w]) || (y < h-1 && visited[idx+w]);
+              if (adjBg) {
+                const dist = distSq(idx);
+                if (dist < tol * 1.4) {
+                  d[i+3] = Math.round(Math.min(255, ((dist - tol) / (tol * 0.4)) * 255));
+                }
+              }
+            }
+          }
+        }
+        ctx.putImageData(id, 0, 0);
+        sel.dataUrl = c.toDataURL('image/png');
+        sel.shapeId = undefined;
+        autoSaveProject();
+        render();
+        toast('Fundo removido!');
+      };
+      img.onerror = () => toast('Erro ao remover fundo.');
+      img.src = sel.dataUrl;
     };
 
     window.exportDesignPng = async () => {
@@ -394,11 +661,11 @@
         if (l.type === 'image') {
           await new Promise(resolve => {
             const img = new Image();
+            img.crossOrigin = 'anonymous';
             img.onload = () => {
               const fDef = FILTERS.find(f => f.id === l.filter) || FILTERS[0];
               ctx.save();
               ctx.filter = fDef.css;
-              // Draw matching exact bounding box preserving natural aspect ratio (object-contain)
               const natR = img.naturalWidth / Math.max(1, img.naturalHeight);
               const boxR = l.w / Math.max(1, l.h);
               let dw = l.w, dh = l.h, dx = l.x, dy = l.y;
@@ -425,7 +692,7 @@
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
           const lineH = fs * 1.18;
-          const optTop = fs * 0.09; // exact match to CSS line-height top offset
+          const optTop = fs * 0.09;
           String(l.text || '').split('\n').forEach((line, idx) => {
             ctx.fillText(line, l.x, l.y + optTop + idx * lineH);
           });
@@ -522,6 +789,59 @@
       `;
     }
 
+    function renderLibraryTab() {
+      const q = String(state.libSearch || '').trim().toLowerCase();
+      const filteredShapes = SHAPES_LIB.filter(s => !q || (s.name + ' ' + s.tags).toLowerCase().includes(q));
+      const filteredObjects = OBJECTS_LIB.filter(o => !q || (o.name + ' ' + o.tags).toLowerCase().includes(q));
+      const previewFill = document.documentElement.classList.contains('dark') ? '#f4f4f5' : '#18181b';
+
+      return `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
+            <button type="button" onclick="state.libTab='formas';render();"
+              class="rounded-lg py-1.5 text-[11px] font-bold transition ${state.libTab === 'formas' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-950 dark:text-zinc-100' : 'text-zinc-500'}">
+              Formas (${SHAPES_LIB.length})
+            </button>
+            <button type="button" onclick="state.libTab='objetos';render();"
+              class="rounded-lg py-1.5 text-[11px] font-bold transition ${state.libTab === 'objetos' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-950 dark:text-zinc-100' : 'text-zinc-500'}">
+              Objetos (${OBJECTS_LIB.length})
+            </button>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-zinc-400"></i>
+            <input type="text" value="${esc(state.libSearch)}" oninput="state.libSearch=this.value;render();"
+              placeholder="Buscar na biblioteca..."
+              class="h-8 w-full rounded-xl border border-zinc-200 bg-zinc-50 pr-3 pl-8 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+          </div>
+
+          ${state.libTab === 'formas' ? `
+            <div class="grid max-h-[360px] grid-cols-2 gap-2 overflow-y-auto pr-0.5">
+              ${filteredShapes.length ? filteredShapes.map(s => `
+                <button type="button" onclick="addShapeToCanvas('${s.id}')"
+                  class="flex flex-col items-center rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 text-center transition hover:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-100">
+                  <svg viewBox="0 0 100 100" class="h-11 w-11">${s.svg.replace(/FILL/g, previewFill)}</svg>
+                  <span class="mt-1.5 text-[11px] font-semibold">${s.name}</span>
+                </button>
+              `).join('') : `<p class="col-span-2 py-6 text-center text-[11px] text-zinc-400">Nenhuma forma encontrada.</p>`}
+            </div>
+          ` : `
+            <div class="grid max-h-[360px] grid-cols-2 gap-2 overflow-y-auto pr-0.5">
+              ${filteredObjects.length ? filteredObjects.map(o => `
+                <button type="button" onclick="addObjectToCanvas('${o.id}')"
+                  class="flex flex-col items-center rounded-xl border border-zinc-200 bg-zinc-50 p-2 text-center transition hover:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-zinc-100">
+                  <div class="checker-bg flex h-20 w-full items-center justify-center overflow-hidden rounded-lg p-1">
+                    <img src="${o.src}" alt="${esc(o.name)}" class="h-full w-full object-contain" />
+                  </div>
+                  <span class="mt-1.5 line-clamp-1 text-[11px] font-semibold">${esc(o.name)}</span>
+                </button>
+              `).join('') : `<p class="col-span-2 py-6 text-center text-[11px] text-zinc-400">Nenhum objeto encontrado.</p>`}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
     function renderEditor() {
       const sel = state.layers.find(l => l.id === state.selectedId) || null;
       const acceptAttr = state.format.acceptVideo ? 'image/*,video/*' : 'image/*';
@@ -531,54 +851,72 @@
       const maxW = isTall ? '320px' : isWide ? '640px' : '460px';
 
       return `
-        <div class="grid gap-5 lg:grid-cols-[290px_1fr] lg:items-start">
+        <div class="grid gap-5 lg:grid-cols-[310px_1fr] lg:items-start">
           <aside class="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
             <input type="text" value="${esc(state.title)}" oninput="state.title=this.value;autoSaveProject();"
               placeholder="Nome do design" class="h-9 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold dark:border-zinc-700 dark:bg-zinc-950" />
 
-            <div class="space-y-2">
-              <button type="button" onclick="addTextLayer()" class="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
-                <i data-lucide="type" class="h-4 w-4"></i><span>Adicionar texto</span>
+            <div class="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
+              <button type="button" onclick="state.sidebarTab='ferramentas';render();"
+                class="rounded-lg py-1.5 text-xs font-bold transition ${state.sidebarTab === 'ferramentas' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-950 dark:text-zinc-100' : 'text-zinc-500'}">
+                Ferramentas
               </button>
-              <label class="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-zinc-50 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
-                <i data-lucide="upload" class="h-4 w-4"></i><span>${state.format.acceptVideo ? 'Colocar vídeo ou foto' : 'Colocar arquivo / foto'}</span>
-                <input type="file" accept="${acceptAttr}" multiple onchange="handleUpload(event)" class="hidden" />
-              </label>
+              <button type="button" onclick="state.sidebarTab='biblioteca';render();"
+                class="rounded-lg py-1.5 text-xs font-bold transition ${state.sidebarTab === 'biblioteca' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-950 dark:text-zinc-100' : 'text-zinc-500'}">
+                Biblioteca
+              </button>
             </div>
 
-            <div class="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-              <div class="flex items-center justify-between">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Paleta de cores</p>
-                <label class="cursor-pointer text-[10px] font-semibold underline">+ cor<input type="color" onchange="addPaletteColor(this.value)" class="hidden" /></label>
+            ${state.sidebarTab === 'biblioteca' ? renderLibraryTab() : `
+              <div class="space-y-2">
+                <button type="button" onclick="addTextLayer()" class="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                  <i data-lucide="type" class="h-4 w-4"></i><span>Adicionar texto</span>
+                </button>
+                <label class="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-zinc-50 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+                  <i data-lucide="upload" class="h-4 w-4"></i><span>${state.format.acceptVideo ? 'Colocar vídeo ou foto' : 'Colocar arquivo / foto'}</span>
+                  <input type="file" accept="${acceptAttr}" multiple onchange="handleUpload(event)" class="hidden" />
+                </label>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                ${state.palette.map(hx => `<button type="button" onclick="applyPaletteColor('${hx}')" title="Aplicar ${hx}" class="h-6 w-6 rounded-full border ${(sel && sel.type === 'text' ? sel.color : state.bgColor) === hx ? 'border-zinc-900 ring-2 ring-zinc-400' : 'border-zinc-300'}" style="background:${hx}"></button>`).join('')}
-              </div>
-            </div>
 
-            <div class="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Seus arquivos (${state.uploads.length})</p>
-              <p class="text-[10px] text-zinc-400">Segure e arraste para o design, ou clique para lançar.</p>
-              <div class="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto">
-                ${state.uploads.length ? state.uploads.map(u => `
-                  <div draggable="true" ondragstart="onUploadDragStart(event,'${u.id}')" onclick="placeUploadOnCanvas('${u.id}')"
-                    class="group relative cursor-grab overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950">
-                    ${u.kind === 'video'
-                      ? `<video src="${u.dataUrl}" class="aspect-square w-full object-cover" muted></video><span class="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] font-bold text-white">VÍDEO</span>`
-                      : `<img src="${u.dataUrl}" alt="" class="aspect-square w-full object-cover" />`}
-                    <button type="button" onclick="deleteUpload('${u.id}', event)" title="Apagar arquivo"
-                      class="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/75 text-[11px] font-bold text-white hover:bg-red-600">×</button>
-                  </div>
-                `).join('') : `<div class="col-span-2 py-3 text-center"><img src="../../assets/noko/noko-confuso-dark.png" class="mx-auto block h-12 w-12 opacity-70 dark:hidden" /><img src="../../assets/noko/noko-confuso-light.png" class="mx-auto hidden h-12 w-12 opacity-70 dark:block" /><p class="mt-1 text-[10px] text-zinc-400">Nenhum arquivo enviado.</p></div>`}
+              <div class="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Paleta de cores</p>
+                  <label class="cursor-pointer text-[10px] font-semibold underline">+ cor<input type="color" onchange="addPaletteColor(this.value)" class="hidden" /></label>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${state.palette.map(hx => `<button type="button" onclick="applyPaletteColor('${hx}')" title="Aplicar ${hx}" class="h-6 w-6 rounded-full border ${(sel && sel.type === 'text' ? sel.color : state.bgColor) === hx ? 'border-zinc-900 ring-2 ring-zinc-400' : 'border-zinc-300'}" style="background:${hx}"></button>`).join('')}
+                </div>
               </div>
-            </div>
+
+              <div class="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Seus arquivos (${state.uploads.length})</p>
+                <div class="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto">
+                  ${state.uploads.length ? state.uploads.map(u => `
+                    <div draggable="true" ondragstart="onUploadDragStart(event,'${u.id}')" onclick="placeUploadOnCanvas('${u.id}')"
+                      class="group relative cursor-grab overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950">
+                      ${u.kind === 'video'
+                        ? `<video src="${u.dataUrl}" class="aspect-square w-full object-cover" muted></video><span class="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] font-bold text-white">VÍDEO</span>`
+                        : `<img src="${u.dataUrl}" alt="" class="aspect-square w-full object-cover" />`}
+                      <button type="button" onclick="deleteUpload('${u.id}', event)" title="Apagar arquivo"
+                        class="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/75 text-[11px] font-bold text-white hover:bg-red-600">×</button>
+                    </div>
+                  `).join('') : `<div class="col-span-2 py-2 text-center"><p class="text-[10px] text-zinc-400">Nenhum arquivo enviado.</p></div>`}
+                </div>
+              </div>
+            `}
 
             ${sel ? `
               <div class="space-y-2.5 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-                <div class="flex items-center justify-between">
-                  <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Editar camada</p>
-                  <button type="button" onclick="deleteSelectedLayer()" class="text-[11px] font-semibold text-red-600 hover:underline">Excluir</button>
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Camada</p>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="duplicateSelectedLayer()" class="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-50 px-2 py-1 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+                      <i data-lucide="copy" class="h-3 w-3"></i>Duplicar
+                    </button>
+                    <button type="button" onclick="deleteSelectedLayer()" class="rounded-lg px-1.5 py-1 text-[10px] font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">Excluir</button>
+                  </div>
                 </div>
+
                 ${sel.type === 'text' ? `
                   <textarea rows="2" oninput="const l=state.layers.find(x=>x.id==='${sel.id}');if(l){l.text=this.value;autoSaveProject();renderStageOnly();}" class="w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(sel.text)}</textarea>
                   <select onchange="const l=state.layers.find(x=>x.id==='${sel.id}');if(l){l.fontFamily=this.value;autoSaveProject();renderStageOnly();}" class="h-8 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">
@@ -590,7 +928,37 @@
                   </div>
                 ` : `
                   <label class="block text-[11px] text-zinc-500">Tamanho</label>
-                  <input type="range" min="100" max="${Math.round(state.canvasW * 1.3)}" value="${sel.w}" oninput="const l=state.layers.find(x=>x.id==='${sel.id}');if(l){const r=l.h/Math.max(1,l.w);l.w=Number(this.value);l.h=Math.round(l.w*r);autoSaveProject();renderStageOnly();}" class="w-full accent-zinc-900 dark:accent-zinc-100" />
+                  <input type="range" min="80" max="${Math.round(state.canvasW * 1.4)}" value="${sel.w}" oninput="const l=state.layers.find(x=>x.id==='${sel.id}');if(l){const r=l.h/Math.max(1,l.w);l.w=Number(this.value);l.h=Math.round(l.w*r);autoSaveProject();renderStageOnly();}" class="w-full accent-zinc-900 dark:accent-zinc-100" />
+
+                  ${sel.type === 'image' ? `
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                      <button type="button" onclick="toggleCropPanel()"
+                        class="inline-flex h-8 items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition ${state.cropOpen ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' : 'border-zinc-300 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950'}">
+                        <i data-lucide="crop" class="h-3.5 w-3.5"></i>Recortar
+                      </button>
+                      <button type="button" onclick="removeBackgroundMacro()"
+                        class="inline-flex h-8 items-center justify-center gap-1 rounded-xl border border-zinc-300 bg-zinc-50 text-[11px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+                        <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>Tirar fundo
+                      </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+                      <span>Tolerância fundo</span>
+                      <input type="range" min="10" max="110" value="${state.bgTolerance}" oninput="state.bgTolerance=Number(this.value);" class="w-28 accent-zinc-900 dark:accent-zinc-100" />
+                    </div>
+
+                    ${state.cropOpen ? `
+                      <div class="space-y-1.5 rounded-xl border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-700 dark:bg-zinc-950">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Ajustar recorte (%)</p>
+                        <label class="flex items-center justify-between text-[10px]"><span>Topo</span><input type="range" min="0" max="40" value="${state.cropTop}" oninput="state.cropTop=Number(this.value);renderStageOnly();" class="w-32 accent-zinc-900" /></label>
+                        <label class="flex items-center justify-between text-[10px]"><span>Baixo</span><input type="range" min="0" max="40" value="${state.cropBottom}" oninput="state.cropBottom=Number(this.value);renderStageOnly();" class="w-32 accent-zinc-900" /></label>
+                        <label class="flex items-center justify-between text-[10px]"><span>Esquerda</span><input type="range" min="0" max="40" value="${state.cropLeft}" oninput="state.cropLeft=Number(this.value);renderStageOnly();" class="w-32 accent-zinc-900" /></label>
+                        <label class="flex items-center justify-between text-[10px]"><span>Direita</span><input type="range" min="0" max="40" value="${state.cropRight}" oninput="state.cropRight=Number(this.value);renderStageOnly();" class="w-32 accent-zinc-900" /></label>
+                        <button type="button" onclick="applyCropToSelected()" class="mt-1 h-7 w-full rounded-lg bg-zinc-900 text-[11px] font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">Aplicar recorte</button>
+                      </div>
+                    ` : ''}
+                  ` : ''}
+
                   <p class="pt-1 text-[11px] font-semibold text-zinc-500">Filtros</p>
                   <div class="grid grid-cols-3 gap-1.5">
                     ${FILTERS.map(f => `<button type="button" onclick="const l=state.layers.find(x=>x.id==='${sel.id}');if(l){l.filter='${f.id}';autoSaveProject();render();}"
@@ -630,8 +998,9 @@
         }
         if (l.type === 'image') {
           const w = (l.w / state.canvasW) * 100, h = (l.h / state.canvasH) * 100;
+          const clip = (isSel && state.cropOpen) ? `clip-path:inset(${state.cropTop}% ${state.cropRight}% ${state.cropBottom}% ${state.cropLeft}%);` : '';
           return `<img src="${l.dataUrl}" data-lid="${l.id}" draggable="false"
-            style="left:${left}%;top:${top}%;width:${w}%;height:${h}%;filter:${fDef.css};"
+            style="left:${left}%;top:${top}%;width:${w}%;height:${h}%;filter:${fDef.css};${clip}"
             class="absolute cursor-move touch-none object-contain ${isSel ? 'ring-2 ring-zinc-900 dark:ring-zinc-100' : ''}" />`;
         }
         return `<div data-lid="${l.id}"
