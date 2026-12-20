@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.13",
-  "buildNumber": 38,
+  "centralVersion": "0.2.14",
+  "buildNumber": 39,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,10 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.10: Contorno do Mapa de Aplicação agora marca em vermelho as áreas perigosas e proibidas (zonas vasculares, pálpebra e tireoide) + janelinha lateral do Noko Bot que marca pontos editáveis (U/mL), linhas e procedimentos por texto ou voz.",
-    "Noko Bot v0.0.4: gravação de áudio com transcrição em texto, edição de protocolos durante a conversa, UI Inteligente variada (tabelas, checklists, citações, passos, grade), aviso do @ apenas 5s na primeira vez (sem @ui), e conhecimento completo de Estética, Anatomia, Saúde Integrativa e todos os apps Noko."
+    "Estética v0.1.11: removidas as áreas vermelhas do Contorno (deixando apenas o contorno limpo) e removida a janelinha do Noko Bot dentro do Mapa de Aplicação.",
+    "Noko Bot v0.0.5: título automático inteligente em cada protocolo (e atualizado ao editar), conversa natural fora da caixa do protocolo (@protocolos apenas ativa o modo protocolo), e treinamento reforçado anti-alucinação com temperatura reduzida para respostas muito mais precisas."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.14",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.14 Beta — Mapa Limpo, Título Automático & I.A. Treinada",
+      "notes": [
+        "Estética v0.1.11: removidas as áreas vermelhas proibidas do Contorno e a integração do Noko Bot no Mapa de Aplicação (mantendo apenas o contorno anatômico limpo).",
+        "Noko Bot v0.0.5: título dos protocolos gerado e atualizado automaticamente conforme o procedimento; Noko conversa fora da caixa do protocolo e só abre protocolo quando @protocolos é ativado.",
+        "Noko Bot v0.0.5: treinamento anti-alucinação, base clínica/apps Noko precisa e temperatura reduzida (0.35) para evitar respostas erradas."
+      ]
+    },
     {
       "version": "0.2.13",
       "date": "20/12/2026",
@@ -347,10 +357,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.10",
+      "latestVersion": "0.1.11",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.1.11",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.11 Beta",
+          "notes": [
+            "Removidas as marcações vermelhas de áreas proibidas do Contorno no Mapa de Aplicação, deixando apenas o contorno anatômico limpo.",
+            "Removida a janelinha do Noko Bot dentro do Mapa de Aplicação (Noko Bot continua acessível na barra lateral em nova aba)."
+          ]
+        },
         {
           "version": "0.1.10",
           "date": "20/12/2026",
@@ -481,10 +500,20 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.4",
+      "latestVersion": "0.0.5",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.0.5",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.5 Beta",
+          "notes": [
+            "Título automático específico para cada protocolo (e atualizado automaticamente ao editar).",
+            "Conversa natural fora da caixa do protocolo; @protocolos ativa a geração/edição sem invadir o chat comum.",
+            "Treinamento reforçado anti-alucinação, base factual exata de Estética, Saúde Integrativa e apps Noko, e temperatura calibrada (0.35)."
+          ]
+        },
         {
           "version": "0.0.4",
           "date": "20/12/2026",
@@ -504,10 +533,20 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.4",
+      "latestVersion": "0.0.5",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.0.5",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.5 Beta",
+          "notes": [
+            "Título automático específico para cada protocolo (e atualizado automaticamente ao editar).",
+            "Conversa natural fora da caixa do protocolo; @protocolos ativa a geração/edição sem invadir o chat comum.",
+            "Treinamento reforçado anti-alucinação, base factual exata de Estética, Saúde Integrativa e apps Noko, e temperatura calibrada (0.35)."
+          ]
+        },
         {
           "version": "0.0.4",
           "date": "20/12/2026",

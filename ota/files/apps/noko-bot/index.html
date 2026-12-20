@@ -112,7 +112,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.4 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.5 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -1066,10 +1066,26 @@
 
     function extractProtocolTitle(replyText, fallbackPrompt) {
       const m = String(replyText || '').match(/:::protocol\[([^\]]+)\]/i);
-      if (m && m[1] && m[1].trim()) return m[1].trim().slice(0, 90);
+      if (m && m[1]) {
+        const cleaned = m[1].replace(/[*#`]/g, '').trim();
+        if (cleaned && !/^(protocolo|protocolo estruturado|nome do protocolo|t[ií]tulo)$/i.test(cleaned)) {
+          return cleaned.slice(0, 90);
+        }
+      }
       const h = String(replyText || '').match(/^#{1,3}\s+(.+)$/m);
-      if (h && h[1]) return h[1].replace(/\*\*/g, '').trim().slice(0, 90);
-      return ('Protocolo — ' + String(fallbackPrompt || 'Personalizado')).slice(0, 90);
+      if (h && h[1]) {
+        const cleaned = h[1].replace(/[*#`]/g, '').trim();
+        if (cleaned) return cleaned.slice(0, 90);
+      }
+      const cleanPrompt = String(fallbackPrompt || '')
+        .replace(/@protocolos/gi, '')
+        .replace(/^(monte|crie|fa[çc]a|gere|elabore|quero)\s+(um|uma)?\s*(protocolo)?\s*(de|para)?\s*/i, '')
+        .trim();
+      if (cleanPrompt) {
+        const cap = cleanPrompt.charAt(0).toUpperCase() + cleanPrompt.slice(1);
+        return ('Protocolo de ' + cap).slice(0, 90);
+      }
+      return 'Protocolo Estético Personalizado';
     }
 
     // ---- Rendering Sidebar ----
@@ -1520,47 +1536,64 @@
           : null;
         const isEditingExistingProto = Boolean(activeProto) && (
           isProtocolRequest ||
-          /\b(edita|editar|altera|alterar|muda|mudar|troca|trocar|ajusta|ajustar|adiciona|adicionar|remove|remover|coloca|colocar|inclui|incluir|protocolo)\b/i.test(txt)
+          /\b(edita|editar|altera|alterar|muda|mudar|troca|trocar|ajusta|ajustar|adiciona|adicionar|remove|remover|coloca|colocar|inclui|incluir|atualiza|atualizar|protocolo)\b/i.test(txt)
         );
         const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Noko'}: ${m.text}`).join('\n');
 
+        const antiHallucinationRules = `
+REGRAS DE PRECISÃO E CONFIABILIDADE (OBRIGATÓRIAS):
+1. NUNCA invente informações, estudos, nomes de medicamentos, concentrações perigosas, leis, preços ou recursos de aplicativos que você não tem certeza.
+2. Responda sempre em português do Brasil claro, natural, bem escrito e direto ao ponto.
+3. Em saúde e estética, dê orientações seguras e baseadas em evidências; jamais prescreva medicamentos controlados sem avaliação presencial e sempre destaque contraindicações reais (gestação, lactação, infecção ativa no local, alergia aos componentes).
+4. Se o usuário fizer uma pergunta simples ou objetiva, responda diretamente sem inventar fatos extras.`;
+
         const nokoAppsKnowledge = `
-ECOSSISTEMA NOKO TECH (você conhece todos os aplicativos da Noko Tech e pode orientar o usuário sobre qualquer um deles):
-- Central de Apps (Noko Tech): hub central com loja de apps, passaportes/planos, temas claro/escuro e atualizações automáticas OTA.
-- Estética: gestão completa para clínicas (clientes, pacotes/avulsas, agenda, caixa/financeiro, Mapa de Aplicação facial/cervical com U/mL, contorno + áreas vermelhas de risco, anatomia e Noko Bot lateral, Anamnese em tela inteira com assinatura digital e link online, Galeria de Arquivos com Antes & Depois, Portal Cliente).
-- Financeiro: controle de entradas, saídas, métodos de pagamento e resumo financeiro.
-- Designer: estúdio visual para criar posts 1:1, 9:16, 16:9, Colagem, Vídeo Vertical/Horizontal, Editar Imagem, filtros, fontes, paleta personalizada, recortar, remover fundo e Biblioteca de Formas/Objetos.
-- Noko Bot: assistente inteligente com Projetos, Conversas, UI Inteligente, gravação/transcrição de voz e módulo de Protocolos no modo Estética.
-- Chat: mensagens em tempo real por Gmail, contatos, grupos e notificações.
-- Social: criação de posts, cards I.A. e biblioteca de saúde integrativa.`;
+CONHECIMENTO EXATO DOS APPS NOKO TECH (não invente telas ou funções inexistentes):
+- Central de Apps (Noko Tech): tela inicial com apps obtidos, Loja de Apps, Meu Plano/Passaportes, Configurações (tema claro/escuro e atualizações OTA).
+- Estética: Início (resumo e próximos na agenda), Clientes (ficha, pacotes/avulsas, Arquivos em galeria com Antes & Depois, Portal Cliente), Agenda, Mapa de Aplicação (modelos por idade 18–80 ou foto real, marcação em U/mL, modo Anatomia e Contorno), Caixa & Pagamentos, Catálogo, Documentos & Anamnese (tela inteira, assinatura digital, link público online e filtro por ficha), Planilha e botão Noko Bot (abre em outra aba).
+- Financeiro: lançamentos de entradas, saídas, métodos de pagamento e resumo do saldo.
+- Designer: formatos Post 1:1, Post 9:16, Colagem, Vídeo Vertical 9:16, Vídeo Horizontal 16:9 e Editar Imagem; textos, fontes, filtros, paleta de cores, duplicar, recortar, remover fundo e Biblioteca de Formas/Objetos.
+- Noko Bot: Projetos (criar chats dentro), Conversas, gravação de áudio para texto, UI Inteligente e Protocolos (no modo Estética usando @protocolos).
+- Chat: conversas em tempo real por Gmail, contatos, grupos e notificações.`;
+
+        const clinicalTraining = isEsteticaMode ? `
+BASE CLÍNICA E SAÚDE INTEGRATIVA (conhecimento técnico preciso):
+- Anatomia facial: músculo frontal (eleva sobrancelha), prócero e corrugadores (glabela), orbicular dos olhos (pés de galinha), orbicular da boca, mentual, masseter, platisma (pescoço). Principais vasos de atenção: artérias supratroclear, supraorbital, angular/dorsal nasal, facial e temporal superficial.
+- Cosmetologia e estética: hidratação (ácido hialurônico, pantenol/B5, niacinamida, ceramidas, esqualano), clareamento/melasma (ácido tranexâmico, ácido azelaico, niacinamida, ácido kójico, vitamina C + fotoproteção FPS 50+ com cor), rejuvenescimento (peelings, microagulhamento, bioestimuladores PLLA/CaHA, LEDterapia), acne (ácido salicílico, mandélico, limpeza de pele suave sem trauma).
+- Saúde Integrativa: sono reparador (7–9h), hidratação (~35 mL/kg/dia), eixo intestino-pele (fibras, alimentos in natura, menos açúcar e ultraprocessados), controle de estresse/cortisol, hábitos anti-inflamatórios e acompanhamento nutricional/médico para suplementação (vitamina D, ômega-3, zinco, magnésio).` : '';
 
         const smartUiInstructions = `
-UI INTELIGENTE NATIVA (já ativada automaticamente em todas as conversas):
-Você pode variar livremente entre texto fluido e estes blocos visuais programados (NUNCA repita o mesmo esqueleto rígido em toda resposta — varie conforme o contexto!):
-- :::card[Título] ... ::: (quadro organizado)
-- :::grid[Título] (linhas "Rótulo: Valor", cards em 2 colunas) ... :::
-- :::steps[Título] (passos numerados "1. ...") ... :::
-- :::checklist[Título] (itens com check "- ...") ... :::
-- :::table[Título] (tabela com colunas separadas por "|", ex.: Sessão | Foco | Ativos) ... :::
-- :::quote[Título] (destaque editorial / frase pronta / pérola clínica) ... :::
-- :::tip[Título] (quadro verde de cuidados / dica prática) ... :::
-- :::alert[Título] (quadro âmbar de contraindicações / segurança) ... :::
-Destaque palavras-chave com cor de forma natural: {azul:texto}, {verde:texto}, {roxo:texto}, {ambar:texto}, {rosa:texto}, {vermelho:texto} ou ==destaque==.`;
+UI INTELIGENTE NATIVA:
+Quando fizer sentido organizar a resposta, você pode combinar texto natural com blocos visuais variados (varie conforme o assunto, sem repetir sempre o mesmo modelo):
+- :::card[Título] ... :::
+- :::grid[Título] (linhas "Rótulo: Valor") ... :::
+- :::steps[Título] (passos "1. ...") ... :::
+- :::checklist[Título] (itens "- ...") ... :::
+- :::table[Título] (colunas separadas por "|") ... :::
+- :::quote[Título] ... :::
+- :::tip[Título] ... :::
+- :::alert[Título] ... :::
+Destaques coloridos opcionais em palavras-chave: {azul:texto}, {verde:texto}, {roxo:texto}, {ambar:texto}, {rosa:texto}, {vermelho:texto} ou ==destaque==.`;
 
         const protocolInstructions = (isProtocolRequest || isEditingExistingProto)
           ? `
-MODO PROTOCOLOS ATIVO!
+MODO @PROTOCOLOS ATIVADO!
+REGRA OBRIGATÓRIA DE FORMATO:
+1. PRIMEIRO, escreva 1 a 2 frases conversando normalmente com o profissional FORA da caixa do protocolo (explicando brevemente o que preparou ou o que ajustou).
+2. EM SEGUIDA, coloque o protocolo completo DENTRO de :::protocol[Título Específico e Descritivo do Protocolo] ... :::.
+3. O título dentro de :::protocol[...] DEVE ser criado e atualizado automaticamente de acordo com o procedimento real (ex.: "Protocolo de Hidratação Profunda para Pele Sensível", "Protocolo Clareador Anti-Melasma"). NUNCA use títulos genéricos como "Protocolo" ou "Protocolo Estruturado".
+4. Varie os blocos internos (:::grid, :::table, :::steps, :::checklist, :::tip, :::alert, :::quote) conforme o tipo de protocolo — não repita sempre o mesmo layout.
 ${activeProto && isEditingExistingProto
-  ? `O usuário está EDITANDO o protocolo existente "${activeProto.title}". Conteúdo atual:\n---\n${activeProto.rawContent}\n---\nAplique EXATAMENTE as alterações pedidas pelo usuário mantendo a qualidade clínica e retorne a versão atualizada completa dentro de :::protocol[Título do Protocolo] ... :::.`
-  : `Crie um PROTOCOLO ESTÉTICO PERSONALIZADO envolvendo o protocolo completo dentro de :::protocol[Nome do Protocolo] ... :::. VARIE a estrutura visual a cada protocolo (por exemplo, combine :::table para cronograma de sessões, :::checklist para preparo/home care, :::steps para execução, :::quote para explicação à cliente, :::grid para ficha técnica, :::tip e :::alert) — NÃO use sempre o mesmo modelo fixo!`}
-Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicações claras.`
-          : '';
+  ? `VOCÊ ESTÁ EDITANDO O PROTOCOLO EXISTENTE "${activeProto.title}". Conteúdo atual:\n---\n${activeProto.rawContent}\n---\nAplique as alterações solicitadas, atualize o título em :::protocol[...] se o tema/foco mudou, explique brevemente fora da caixa o que foi alterado e retorne a versão completa atualizada.`
+  : ''}`
+          : `
+ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmente em conversa natural (usando texto e, se útil, quadros leves), SEM abrir bloco :::protocol[...].`;
 
         const roleContext = isEsteticaMode
-          ? `Você é Noko, especialista sênior em Estética Avançada, Anatomia Facial e Cervical, Segurança Vascular (artérias supratroclear, supraorbital, angular, facial, temporal superficial, região periocular e tireoide/traqueia), Harmonização, Cosmetologia e Saúde Integrativa (nutrição funcional, eixo intestino-pele, suplementação integrativa, fitoterapia, sono, controle do estresse/cortisol, inflamação silenciosa e longevidade) da clínica "${clinicNameParam}". Responda sempre em português do Brasil com autoridade clínica, clareza e empatia.`
-          : `Você é Noko, o assistente inteligente da Noko Tech com amplo conhecimento geral (produtividade, escrita, negócios, tecnologia, estudos, criatividade, saúde integrativa e bem-estar geral). Responda sempre em português do Brasil com clareza, objetividade e inteligência.`;
+          ? `Você é Noko, especialista em Estética Avançada, Anatomia Facial/Cervical e Saúde Integrativa da clínica "${clinicNameParam}".`
+          : `Você é Noko, assistente inteligente da Noko Tech com conhecimento geral confiável (produtividade, escrita, negócios, estudos, tecnologia e bem-estar/saúde integrativa).`;
 
-        const system = `${roleContext}\n${nokoAppsKnowledge}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}`;
+        const system = `${roleContext}\n${antiHallucinationRules}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}`;
 
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
@@ -1568,8 +1601,8 @@ Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicaç
           body: JSON.stringify({
             prompt: `${recent}\nNoko:`,
             system,
-            maxTokens: (isProtocolRequest || isEditingExistingProto) ? 1600 : 1200,
-            temperature: 0.72,
+            maxTokens: (isProtocolRequest || isEditingExistingProto) ? 1600 : 1100,
+            temperature: (isProtocolRequest || isEditingExistingProto) ? 0.42 : 0.35,
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -1581,12 +1614,17 @@ Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicaç
         const hasProtoBlock = /:::protocol\[/i.test(reply);
 
         if (isEsteticaMode && (isProtocolRequest || (isEditingExistingProto && hasProtoBlock))) {
-          if (!hasProtoBlock) {
-            const titleGuess = activeProto ? activeProto.title : extractProtocolTitle(reply, txt);
-            reply = `:::protocol[${titleGuess}]\n${reply}\n:::`;
-          }
           const title = extractProtocolTitle(reply, txt);
-          const summary = reply
+          if (!hasProtoBlock) {
+            reply = `Preparei o protocolo completo conforme você pediu:\n\n:::protocol[${title}]\n${reply}\n:::`;
+          } else {
+            // Ensure the protocol header uses the cleaned/automatic title
+            reply = reply.replace(/:::protocol\[[^\]]*\]/i, `:::protocol[${title}]`);
+          }
+          // Extract only the protocol box content for saving in Protocolos library
+          const protoBoxMatch = reply.match(/:::protocol\[[^\]]*\][\s\S]*:::/i);
+          const protoOnlyContent = protoBoxMatch ? protoBoxMatch[0] : reply;
+          const summary = protoOnlyContent
             .replace(/:::[a-z]+(?:\[[^\]]*\])?/gi, ' ')
             .replace(/:::/g, ' ')
             .replace(/\{[a-z]+:([^}]+)\}/gi, '$1')
@@ -1598,7 +1636,7 @@ Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicaç
           if (activeProto && isEditingExistingProto) {
             activeProto.title = title;
             activeProto.summary = summary;
-            activeProto.rawContent = reply;
+            activeProto.rawContent = protoOnlyContent;
             activeProto.updatedAt = Date.now();
             activeProto.revision = (activeProto.revision || 1) + 1;
             savedProtocolId = activeProto.id;
@@ -1611,7 +1649,7 @@ Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicaç
               clinicId: activeClinicKey,
               title,
               summary,
-              rawContent: reply,
+              rawContent: protoOnlyContent,
               chatId: div.id,
               revision: 1,
               createdAt: Date.now(),
@@ -1619,6 +1657,8 @@ Inclua sempre segurança clínica, ativos/dosagens orientativas e contraindicaç
             });
             div.activeProtocolId = savedProtocolId;
           }
+          // Auto-unpin @protocolos after creating so follow-up casual chat stays outside unless editing/re-triggered
+          state.activeTools = state.activeTools.filter(t => t !== 'protocolos');
         }
 
         div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, at: Date.now() });
