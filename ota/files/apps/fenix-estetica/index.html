@@ -243,8 +243,9 @@
             <button data-nav="portal" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="smartphone" class="h-4 w-4 shrink-0"></i><span class="nav-label">Portal Cliente</span>
             </button>
-            <button data-nav="bot" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
-              <i data-lucide="bot" class="h-4 w-4 shrink-0"></i><span class="nav-label">Noko Bot</span>
+            <button data-nav="bot" class="nav-item flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 font-medium transition">
+              <span class="flex items-center gap-2.5 min-w-0"><i data-lucide="bot" class="h-4 w-4 shrink-0"></i><span class="nav-label truncate">Noko Bot</span></span>
+              <i data-lucide="external-link" class="nav-label h-3 w-3 shrink-0 opacity-60"></i>
             </button>
             <button data-nav="agenda" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="calendar" class="h-4 w-4 shrink-0"></i><span class="nav-label">Agenda</span>
@@ -1266,6 +1267,15 @@ function setNav(navId) {
 }
 
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.dataset.nav === 'bot') {
+    const clinicKey = encodeURIComponent(CLINIC_ID || currentKey || 'clinica');
+    const clinicName = encodeURIComponent(currentKey || 'Minha Clínica');
+    const botUrl = `../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}`;
+    window.open(botUrl, '_blank', 'noopener,noreferrer');
+    $('sidebar').classList.add('-translate-x-full');
+    $('mobileBackdrop').classList.add('hidden');
+    return;
+  }
   if (btn.dataset.nav === 'toxina') state.mapaView = 'list';
   setNav(btn.dataset.nav);
 }));
@@ -3768,13 +3778,13 @@ function renderNokoBot() {
           <h2 class="text-xl font-semibold">Noko Bot</h2>
           <p class="text-xs text-zinc-500 dark:text-zinc-400">Assistente exclusivo da clínica ${esc(currentKey || 'Sua Clínica')} — sua divisão dedicada foi criada automaticamente.</p>
         </div>
-        <a href="../noko-bot/index.html?clinic=${clinicKey}&name=${clinicName}" target="_blank" rel="noopener"
+        <a href="../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}" target="_blank" rel="noopener"
           class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-          <i data-lucide="external-link" class="h-3.5 w-3.5"></i><span>Abrir em tela cheia</span>
+          <i data-lucide="external-link" class="h-3.5 w-3.5"></i><span>Abrir em outra aba</span>
         </a>
       </div>
       <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-        <iframe src="../noko-bot/index.html?clinic=${clinicKey}&name=${clinicName}" title="Noko Bot" class="h-[calc(100vh-11.5rem)] min-h-[620px] w-full border-0"></iframe>
+        <iframe src="../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}" title="Noko Bot" class="h-[calc(100vh-11.5rem)] min-h-[620px] w-full border-0"></iframe>
       </div>
     </div>
   `;

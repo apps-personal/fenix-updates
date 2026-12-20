@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.11",
-  "buildNumber": 36,
+  "centralVersion": "0.2.12",
+  "buildNumber": 37,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,21 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Corrigido o sistema de atualização da Central de Apps (OTA, Windows, Android e Web): eliminados o loop de atualização presa na v0.2.8, conflito de versão com Firestore antigo e cache de arquivos antigos após atualizar."
+    "Noko Bot v0.0.3: Projetos na barra lateral (com chats dentro), perguntas iniciais separadas (gerais no Noko Bot e estética no modo Estética), menu @ com @protocolos, biblioteca de Protocolos feitos e UI Inteligente com quadros estruturados e palavras destacadas em cores.",
+    "Estética v0.1.9: Noko Bot agora abre em outra aba já no modo Estética com acesso a Protocolos."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.12",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.12 Beta — Projetos, @protocolos & UI Inteligente",
+      "notes": [
+        "Noko Bot v0.0.3: nova seção Projetos no topo da barra lateral para organizar e criar chats dentro.",
+        "Noko Bot v0.0.3: perguntas iniciais corrigidas (assuntos gerais no Noko Bot e estética apenas quando aberto pelo Estética em outra aba).",
+        "Noko Bot v0.0.3: menu flutuante ao digitar @ com @protocolos (marca o chip, estrutura o protocolo e salva automaticamente na aba Protocolos da barra lateral).",
+        "Noko Bot v0.0.3: UI Inteligente com quadros separados (cards, grade técnica, passos, dicas e alertas) e destaque colorido de palavras em qualquer conversa."
+      ]
+    },
     {
       "version": "0.2.11",
       "date": "20/12/2026",
@@ -324,10 +336,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.8",
+      "latestVersion": "0.1.9",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.1.9",
+          "date": "20/12/2026",
+          "title": "Atualização v0.1.9 Beta",
+          "notes": [
+            "Botão Noko Bot na barra lateral agora abre em outra aba no modo Estética, com Projetos, menu @protocolos, biblioteca de Protocolos feitos e UI Inteligente."
+          ]
+        },
         {
           "version": "0.1.8",
           "date": "20/12/2026",
@@ -464,10 +484,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.2",
+      "latestVersion": "0.0.3",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
+        {
+          "version": "0.0.3",
+          "date": "20/12/2026",
+          "title": "Atualização v0.0.3 Beta",
+          "notes": [
+            "Seção Projetos no topo da barra lateral para organizar e criar chats dentro.",
+            "Perguntas iniciais separadas: temas gerais no Noko Bot e estética apenas quando aberto pelo Estética.",
+            "Menu @ no chat com @protocolos (chip fixado, geração estruturada e salvamento automático na aba Protocolos da barra lateral).",
+            "UI Inteligente com quadros bonitos (cards, grade, passos, dicas e alertas) e destaque colorido de palavras em qualquer conversa."
+          ]
+        },
         {
           "version": "0.0.2",
           "date": "20/12/2026",
