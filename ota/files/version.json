@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.10",
-  "buildNumber": 35,
+  "centralVersion": "0.2.11",
+  "buildNumber": 36,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,10 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.2: visual fiel com mascote Noko, remoção do nome Felix, criação de novas conversas e renomeação com ícone de lápis.",
-    "Estética v0.1.8: Anamnese online corrigida (sincronização real na nuvem entre abas/dispositivos sem erro 401, com suporte a edição) e detecção facial real (468 pontos) no Contorno e Anatomia do Mapa de Aplicação."
+    "Corrigido o sistema de atualização da Central de Apps (OTA, Windows, Android e Web): eliminados o loop de atualização presa na v0.2.8, conflito de versão com Firestore antigo e cache de arquivos antigos após atualizar."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.11",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.11 Beta — Correção Definitiva de Atualizações OTA",
+      "notes": [
+        "Versão e buildNumber agora sincronizados automaticamente com version.json (elimina loop de atualização infinita).",
+        "Corrigido listener do Firestore que sobrescrevia o manifesto OTA mais recente.",
+        "Adicionados cabeçalhos anti-cache (no-store) e limpeza automática de cache + reinício limpo no Desktop, Android e Web."
+      ]
+    },
     {
       "version": "0.2.10",
       "date": "20/12/2026",

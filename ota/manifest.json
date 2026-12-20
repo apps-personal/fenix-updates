@@ -1,12 +1,11 @@
 {
-  "centralVersion": "0.2.10",
-  "buildNumber": 35,
+  "centralVersion": "0.2.11",
+  "buildNumber": 36,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
-  "title": "Atualização v0.2.10 Beta — Noko Bot, Contorno Real & Anamnese Online",
+  "title": "Atualização v0.2.11 Beta — Correção Definitiva de Atualizações OTA",
   "notes": [
-    "Noko Bot v0.0.2: visual fiel com mascote Noko, remoção do nome Felix, criação de novas conversas e renomeação com ícone de lápis.",
-    "Estética v0.1.8: Anamnese online corrigida (sincronização real na nuvem entre abas/dispositivos sem erro 401, com suporte a edição) e detecção facial real (468 pontos) no Contorno e Anatomia do Mapa de Aplicação."
+    "Corrigido o sistema de atualização da Central de Apps (OTA, Windows, Android e Web): eliminados o loop de atualização presa na v0.2.8, conflito de versão com Firestore antigo e cache de arquivos antigos após atualizar."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -20,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 30231
+      "size": 30625
     },
     {
       "path": "assets/index-BWjbcNWq.css",
       "size": 163045
     },
     {
-      "path": "assets/index-DEtr1kwW.js",
-      "size": 1162125
+      "path": "assets/index-DC1FjI6Q.js",
+      "size": 1187166
     },
     {
       "path": "apps/fenix-chat/index.html",
