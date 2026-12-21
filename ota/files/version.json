@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.21",
-  "buildNumber": 46,
+  "centralVersion": "0.2.22",
+  "buildNumber": 47,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,18 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.12: nova plataforma de Anamnese com link limpo (/anamnese/CODIGO) 100% sincronizada com o banco de dados (carrega perguntas e envia respostas direto pelo banco) + botão Criar com I.A. para gerar fichas completas automaticamente."
+    "Estética v0.1.13: corrigida a cópia do link limpo da Anamnese (cópia imediata + janela com status de sincronização no banco, botão Copiar, WhatsApp e Abrir) e adicionado modelo pronto de Anamnese de Ozonioterapia."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.22",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.22 Beta — Correção Copiar Link Anamnese & Modelo Ozonioterapia",
+      "notes": [
+        "Estética v0.1.13: corrigido o botão Copiar link da Anamnese (agora copia instantaneamente no clique no Windows, Android e navegador, e abre a janela com o link limpo, status de sincronização no banco, WhatsApp e Abrir).",
+        "Estética v0.1.13: novo modelo pronto de Anamnese de Ozonioterapia (com G6PD, contraindicações, histórico clínico, escala de dor e assinatura digital) em Modelos rápidos."
+      ]
+    },
     {
       "version": "0.2.21",
       "date": "21/12/2026",
@@ -426,10 +435,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.12",
+      "latestVersion": "0.1.13",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.13",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.13 Beta",
+          "notes": [
+            "Corrigido o botão Copiar link da Anamnese para copiar instantaneamente no clique (Windows, Android e Web) e abrir janela com o link limpo, status de sincronização no banco, WhatsApp e Abrir.",
+            "Adicionado modelo rápido pronto de Anamnese de Ozonioterapia (G6PD, contraindicações, medicamentos, escala de dor e assinatura digital)."
+          ]
+        },
         {
           "version": "0.1.12",
           "date": "21/12/2026",
