@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.24",
-  "buildNumber": 49,
+  "centralVersion": "0.2.25",
+  "buildNumber": 50,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,17 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.15: corrigida a exibição e sincronização das respostas da Anamnese online (fim da colisão de ID na tabela formulario_respostas, atualização automática da interface e exibição do nome preenchido na lista de respostas)."
+    "Estética v0.1.16: corrigido ReferenceError (getDeletedIds ausente) que impedia o carregamento das respostas online da Anamnese na interface — agora todas as respostas chegam e aparecem imediatamente."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.25",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.25 Beta — Correção Definitiva de Carregamento das Respostas da Anamnese",
+      "notes": [
+        "Estética v0.1.16: adicionada a função getDeletedIds() que faltava em refreshOnlineResps() e impedia as respostas online da Anamnese de aparecerem na lista da clínica."
+      ]
+    },
     {
       "version": "0.2.24",
       "date": "21/12/2026",
@@ -453,10 +461,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.15",
+      "latestVersion": "0.1.16",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.16",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.16 Beta",
+          "notes": [
+            "Corrigido erro silencioso (getDeletedIds is not defined) em refreshOnlineResps() que impedia as respostas enviadas pelo link limpo de aparecerem na lista da clínica."
+          ]
+        },
         {
           "version": "0.1.15",
           "date": "21/12/2026",

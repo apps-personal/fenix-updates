@@ -721,6 +721,10 @@ function loadDeletedIds() {
     return (o && typeof o === 'object') ? o : {};
   } catch { return {}; }
 }
+function getDeletedIds(tableName) {
+  const o = loadDeletedIds();
+  return new Set(Array.isArray(o[tableName]) ? o[tableName] : []);
+}
 function saveDeletedIds(o) {
   try { localStorage.setItem(getDeletedIdsKey(), JSON.stringify(o)); } catch {}
 }
