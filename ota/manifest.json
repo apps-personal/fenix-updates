@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.25",
-  "buildNumber": 50,
+  "centralVersion": "0.2.26",
+  "buildNumber": 51,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.25 Beta — Correção Definitiva de Carregamento das Respostas da Anamnese",
+  "title": "Atualização v0.2.26 Beta — Envio de Arquivos no Noko Bot, Áudio com Ondas Sonoras & Chat Limpo",
   "notes": [
-    "Estética v0.1.16: corrigido ReferenceError (getDeletedIds ausente) que impedia o carregamento das respostas online da Anamnese na interface — agora todas as respostas chegam e aparecem imediatamente."
+    "Noko Bot v0.0.10 (envio de arquivos/imagens + leitura em voz alta das respostas com barra superior de áudio, pausa e ondas sonoras progressivas), Chat v0.0.8 (player de áudio com ondas sonoras progressivas, barra superior e remoção do texto 'arquivo de áudio') e Estética v0.1.17 (removido gerador de I.A. da Anamnese)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,19 +19,19 @@
     },
     {
       "path": "version.json",
-      "size": 48656
+      "size": 50930
     },
     {
       "path": "assets/app.css",
-      "size": 176057
+      "size": 176759
     },
     {
       "path": "assets/app.js",
-      "size": 1212557
+      "size": 1215271
     },
     {
       "path": "apps/fenix-chat/index.html",
-      "size": 134634
+      "size": 143806
     },
     {
       "path": "apps/fenix-chat/sw.js",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 440529
+      "size": 436862
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -79,7 +79,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 172307
+      "size": 186489
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -264,10 +264,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.16",
+      "latestVersion": "0.1.17",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.17",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.17 Beta",
+          "notes": [
+            "Removida a integração do Noko Bot / gerador de I.A. do criador de Anamnese."
+          ]
+        },
         {
           "version": "0.1.16",
           "date": "21/12/2026",
@@ -483,10 +491,19 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.9",
+      "latestVersion": "0.0.10",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.10",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.10 Beta",
+          "notes": [
+            "Envio de arquivos e imagens (clipe no campo de mensagem) com leitura automática de conteúdo e prévia antes de enviar.",
+            "Novo botão 'Ouvir' em todas as respostas da I.A.: leitura em voz alta (PT-BR) com barra superior contendo Pausar/Retomar, tempo estimado e ondas sonoras dinâmicas com efeito de progresso passando."
+          ]
+        },
         {
           "version": "0.0.9",
           "date": "21/12/2026",
@@ -594,10 +611,19 @@
       ]
     },
     "fenix-chat": {
-      "latestVersion": "0.0.6",
+      "latestVersion": "0.0.8",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.8",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.8 Beta",
+          "notes": [
+            "Novo player de áudio com ondas sonoras proporcionais à duração e efeito progressivo passando na mensagem e na barra superior (com botão Pausar e clique para avançar).",
+            "Removido o texto técnico 'arquivo de áudio / tamanho' que aparecia embaixo das mensagens de áudio."
+          ]
+        },
         {
           "version": "0.0.6",
           "date": "14/12/2026",

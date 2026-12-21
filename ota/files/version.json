@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.25",
-  "buildNumber": 50,
+  "centralVersion": "0.2.26",
+  "buildNumber": 51,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.16: corrigido ReferenceError (getDeletedIds ausente) que impedia o carregamento das respostas online da Anamnese na interface — agora todas as respostas chegam e aparecem imediatamente."
+    "Noko Bot v0.0.10 (envio de arquivos/imagens + leitura em voz alta das respostas com barra superior de áudio, pausa e ondas sonoras progressivas), Chat v0.0.8 (player de áudio com ondas sonoras progressivas, barra superior e remoção do texto 'arquivo de áudio') e Estética v0.1.17 (removido gerador de I.A. da Anamnese)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.26",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.26 Beta — Envio de Arquivos no Noko Bot, Áudio com Ondas Sonoras & Chat Limpo",
+      "notes": [
+        "Noko Bot v0.0.10: botão de clipe para anexar arquivos e imagens (TXT, CSV, JSON, PDF, DOC e fotos) com leitura automática do conteúdo no chat.",
+        "Noko Bot v0.0.10: novo botão 'Ouvir' em cada resposta da I.A., com leitura em voz alta (PT-BR) e barra superior com Pausar/Retomar, ondas sonoras proporcionais à duração e efeito de progresso passando.",
+        "Chat v0.0.8: novo player de áudio com ondas sonoras dinâmicas e efeito passando na bolha e na barra superior (com Pausar/Fechar e clique para avançar), removendo o texto técnico de 'arquivo de áudio' embaixo.",
+        "Estética v0.1.17: removido o botão de gerar perguntas por I.A. do criador de Anamnese."
+      ]
+    },
     {
       "version": "0.2.25",
       "date": "21/12/2026",
@@ -461,10 +472,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.16",
+      "latestVersion": "0.1.17",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.17",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.17 Beta",
+          "notes": [
+            "Removida a integração do Noko Bot / gerador de I.A. do criador de Anamnese."
+          ]
+        },
         {
           "version": "0.1.16",
           "date": "21/12/2026",
@@ -680,10 +699,19 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.9",
+      "latestVersion": "0.0.10",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.10",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.10 Beta",
+          "notes": [
+            "Envio de arquivos e imagens (clipe no campo de mensagem) com leitura automática de conteúdo e prévia antes de enviar.",
+            "Novo botão 'Ouvir' em todas as respostas da I.A.: leitura em voz alta (PT-BR) com barra superior contendo Pausar/Retomar, tempo estimado e ondas sonoras dinâmicas com efeito de progresso passando."
+          ]
+        },
         {
           "version": "0.0.9",
           "date": "21/12/2026",
@@ -791,10 +819,19 @@
       ]
     },
     "fenix-chat": {
-      "latestVersion": "0.0.6",
+      "latestVersion": "0.0.8",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-14",
+      "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.8",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.8 Beta",
+          "notes": [
+            "Novo player de áudio com ondas sonoras proporcionais à duração e efeito progressivo passando na mensagem e na barra superior (com botão Pausar e clique para avançar).",
+            "Removido o texto técnico 'arquivo de áudio / tamanho' que aparecia embaixo das mensagens de áudio."
+          ]
+        },
         {
           "version": "0.0.6",
           "date": "14/12/2026",

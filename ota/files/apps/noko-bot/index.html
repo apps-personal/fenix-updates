@@ -101,6 +101,25 @@
         </div>
       </header>
 
+      <!-- Top Spoken Audio Player Bar (with dynamic waveform & passing sweep) -->
+      <div id="nokoAudioPlayerBar" class="hidden shrink-0 items-center gap-2.5 border-b border-zinc-200 bg-zinc-100/95 px-3 py-2 backdrop-blur-xs sm:px-4 dark:border-zinc-800 dark:bg-zinc-900/95">
+        <button id="nokoAudioToggleBtn" type="button" onclick="toggleNokoSpeechPause()" title="Pausar / Retomar"
+          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+          <i data-lucide="pause" class="h-3.5 w-3.5"></i>
+        </button>
+        <div class="min-w-0 flex-1">
+          <div class="mb-1 flex items-center justify-between gap-2 text-[10px]">
+            <span id="nokoAudioLabel" class="truncate font-semibold text-zinc-700 dark:text-zinc-200">Noko falando...</span>
+            <span id="nokoAudioTime" class="shrink-0 font-mono text-zinc-500">0:00 / 0:00</span>
+          </div>
+          <div id="nokoAudioWave" class="flex h-5 items-center gap-[2px] overflow-hidden"></div>
+        </div>
+        <button type="button" onclick="stopNokoSpeech()" title="Parar áudio"
+          class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
       <main id="chatScroll" class="flex-1 overflow-y-auto px-4 py-6">
         <div id="chatContainer" class="mx-auto max-w-3xl space-y-4"></div>
       </main>
@@ -113,11 +132,19 @@
           <!-- Active Pinned Tools Bar (e.g. @protocolos) -->
           <div id="activeToolsBar" class="mb-2 hidden flex-wrap items-center gap-1.5"></div>
 
-          <form onsubmit="handleSend(event)" class="flex items-end gap-2">
+          <!-- Pending Attached File Preview -->
+          <div id="pendingFileBar" class="mb-2 hidden items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950"></div>
+
+          <form onsubmit="handleSend(event)" class="flex items-end gap-1.5 sm:gap-2">
+            <input id="nokoFileInput" type="file" accept="image/*,.txt,.md,.csv,.json,.pdf,.doc,.docx,.html,.css,.js,.xml" class="hidden" onchange="handleNokoFileSelect(event)" />
+            <button id="attachFileBtn" type="button" onclick="document.getElementById('nokoFileInput').click()" title="Enviar arquivo ou imagem para o Noko"
+              class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
+              <i data-lucide="paperclip" class="h-4 w-4"></i>
+            </button>
             <textarea id="msgInput" rows="1" placeholder="Pergunte qualquer coisa ao Noko..."
               oninput="handleComposerInput(this)"
               onkeydown="handleComposerKeydown(event)"
-              class="max-h-36 min-h-[44px] flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100"></textarea>
+              class="max-h-36 min-h-[44px] min-w-0 flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 sm:px-4 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100"></textarea>
             <button id="micBtn" type="button" onclick="toggleVoiceRecording()" title="Gravar áudio e transcrever"
               class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
               <i data-lucide="mic" class="h-4 w-4"></i>
@@ -131,7 +158,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.9 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.10 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -2202,7 +2229,12 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           const tagsHtml = Array.isArray(m.tools) && m.tools.length
             ? `<div class="mb-1.5 flex flex-wrap justify-end gap-1">${m.tools.map(t => `<span class="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold dark:bg-black/15">@${esc(t)}</span>`).join('')}</div>`
             : '';
-          return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap dark:bg-zinc-100 dark:text-zinc-950">${tagsHtml}${esc(m.text)}</div></div>`;
+          const attHtml = m.attachment
+            ? (m.attachment.isImage && m.attachment.previewUrl
+              ? `<div class="mb-2 overflow-hidden rounded-xl border border-white/20 dark:border-zinc-900/20"><img src="${esc(m.attachment.previewUrl)}" alt="${esc(m.attachment.name)}" class="max-h-48 w-full object-cover" /><p class="bg-black/20 px-2 py-1 text-[10px]">${esc(m.attachment.name)}</p></div>`
+              : `<div class="mb-2 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-[11px] dark:border-zinc-900/20 dark:bg-zinc-900/10"><i data-lucide="file-text" class="h-3.5 w-3.5 shrink-0"></i><span class="truncate font-medium">${esc(m.attachment.name)}</span><span class="shrink-0 opacity-70">(${esc(m.attachment.sizeLabel || '')})</span></div>`)
+            : '';
+          return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap dark:bg-zinc-100 dark:text-zinc-950">${tagsHtml}${attHtml}${esc(m.text)}</div></div>`;
         }
         const rendered = renderSmartUI(m.text, { protocolId: m.protocolId || '', protocolRev: m.protocolRev || 1, campaignId: m.campaignId || '', campaignRev: m.campaignRev || 1 });
         const msgKey = `${div.id}::${msgIdx}`;
@@ -2243,6 +2275,10 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
                 <button type="button" onclick="rateMessage(${msgIdx}, 'dislike')" title="Não gostei (ensina o Noko a melhorar)"
                   class="inline-flex h-6 items-center gap-1 rounded-lg border px-2 text-[10px] font-medium transition ${fbVote === 'dislike' ? 'border-red-400 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300' : 'border-transparent text-zinc-400 hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200'}">
                   <i data-lucide="thumbs-down" class="h-3 w-3"></i>${fbVote === 'dislike' ? '<span>Melhorar</span>' : ''}
+                </button>
+                <button type="button" onclick="speakAssistantMessage(${msgIdx})" title="Ouvir resposta em áudio"
+                  class="inline-flex h-6 items-center gap-1 rounded-lg border border-transparent px-2 text-[10px] font-medium text-zinc-400 transition hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200">
+                  <i data-lucide="volume-2" class="h-3 w-3"></i><span>Ouvir</span>
                 </button>
                 <button type="button" onclick="copyMessagePlain(${msgIdx}, this)" title="Copiar resposta"
                   class="inline-flex h-6 items-center gap-1 rounded-lg border border-transparent px-2 text-[10px] font-medium text-zinc-400 transition hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200">
@@ -2622,13 +2658,264 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
       `;
     }
 
+    // ---- File Attachment & Spoken Audio Player (TTS + Passing Waveform) ----
+    state.pendingFile = null;
+
+    function formatFileSize(bytes) {
+      const b = Number(bytes || 0);
+      if (b < 1024) return b + ' B';
+      if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+      return (b / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function renderPendingFileBar() {
+      const bar = document.getElementById('pendingFileBar');
+      if (!bar) return;
+      if (!state.pendingFile) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        bar.innerHTML = '';
+        return;
+      }
+      const f = state.pendingFile;
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      bar.innerHTML = `
+        <div class="flex min-w-0 items-center gap-2.5">
+          ${f.isImage && f.previewUrl
+            ? `<img src="${esc(f.previewUrl)}" alt="" class="h-9 w-9 shrink-0 rounded-lg border border-zinc-200 object-cover dark:border-zinc-700" />`
+            : `<span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900"><i data-lucide="file-text" class="h-4 w-4"></i></span>`}
+          <div class="min-w-0">
+            <p class="truncate text-xs font-semibold">${esc(f.name)}</p>
+            <p class="text-[10px] text-zinc-500">${esc(f.sizeLabel)}${f.extractedText ? ' · conteúdo lido' : ''}</p>
+          </div>
+        </div>
+        <button type="button" onclick="clearPendingNokoFile()" class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800">
+          <i data-lucide="x" class="h-3.5 w-3.5"></i>
+        </button>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.clearPendingNokoFile = () => {
+      state.pendingFile = null;
+      const inp = document.getElementById('nokoFileInput');
+      if (inp) inp.value = '';
+      renderPendingFileBar();
+    };
+
+    window.handleNokoFileSelect = (ev) => {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      if (file.size > 8 * 1024 * 1024) {
+        alert('Arquivo muito grande (máximo 8 MB).');
+        ev.target.value = '';
+        return;
+      }
+      const isImage = /^image\//i.test(file.type || '');
+      const isTextLike = /^text\/|json|xml|csv|javascript|markdown/i.test(file.type || '') || /\.(txt|md|csv|json|html|css|js|ts|xml|log)$/i.test(file.name || '');
+      const rec = {
+        name: file.name || 'arquivo',
+        type: file.type || 'application/octet-stream',
+        size: file.size || 0,
+        sizeLabel: formatFileSize(file.size),
+        isImage,
+        previewUrl: '',
+        extractedText: '',
+      };
+      if (isImage) {
+        const rd = new FileReader();
+        rd.onload = () => {
+          rec.previewUrl = String(rd.result || '');
+          state.pendingFile = rec;
+          renderPendingFileBar();
+        };
+        rd.readAsDataURL(file);
+      } else if (isTextLike) {
+        const rd = new FileReader();
+        rd.onload = () => {
+          rec.extractedText = String(rd.result || '').slice(0, 6500);
+          state.pendingFile = rec;
+          renderPendingFileBar();
+        };
+        rd.readAsText(file);
+      } else {
+        // Attempt lightweight readable ASCII/UTF-8 extraction for PDFs/docs
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const raw = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(rd.result));
+            const readable = (raw.match(/[A-Za-zÀ-ÿ0-9.,;:!?()%\-\s]{14,}/g) || []).join(' ').replace(/\s+/g, ' ').trim();
+            rec.extractedText = readable.slice(0, 4500);
+          } catch {}
+          state.pendingFile = rec;
+          renderPendingFileBar();
+        };
+        rd.readAsArrayBuffer(file);
+      }
+    };
+
+    const nokoTts = {
+      active: false,
+      paused: false,
+      text: '',
+      totalSec: 0,
+      elapsedSec: 0,
+      bars: [],
+      timerId: null,
+      utter: null,
+    };
+
+    function fmtAudioTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
+    function cleanSpeechText(raw) {
+      return String(raw || '')
+        .replace(/:::[a-z_]+(?:\[[^\]]*\])?/gi, ' ')
+        .replace(/:::/g, ' ')
+        .replace(/\{[a-z]+:([^}]+)\}/gi, '$1')
+        .replace(/==([^=]+)==/g, '$1')
+        .replace(/[#*_`~>|]/g, ' ')
+        .replace(/https?:\/\/\S+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function buildWaveHeights(seedText, count) {
+      const out = [];
+      let h = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        h ^= seedText.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      for (let i = 0; i < count; i++) {
+        h ^= (i + 1) * 2654435761;
+        h = Math.imul(h, 16777619);
+        const norm = (Math.abs(h) % 100) / 100;
+        const env = Math.sin(((i + 0.5) / count) * Math.PI);
+        const pct = Math.round(24 + (norm * 58 + env * 18));
+        out.push(Math.min(100, Math.max(22, pct)));
+      }
+      return out;
+    }
+
+    function renderNokoAudioBar() {
+      const bar = document.getElementById('nokoAudioPlayerBar');
+      const wave = document.getElementById('nokoAudioWave');
+      const timeEl = document.getElementById('nokoAudioTime');
+      const labelEl = document.getElementById('nokoAudioLabel');
+      const toggleBtn = document.getElementById('nokoAudioToggleBtn');
+      if (!bar || !wave) return;
+      if (!nokoTts.active) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      const progress = nokoTts.totalSec > 0 ? Math.min(1, nokoTts.elapsedSec / nokoTts.totalSec) : 0;
+      const passedCount = Math.floor(progress * nokoTts.bars.length);
+      if (timeEl) timeEl.textContent = `${fmtAudioTime(nokoTts.elapsedSec)} / ${fmtAudioTime(nokoTts.totalSec)}`;
+      if (labelEl) labelEl.textContent = nokoTts.paused ? 'Áudio pausado' : 'Noko falando...';
+      if (toggleBtn) {
+        toggleBtn.innerHTML = `<i data-lucide="${nokoTts.paused ? 'play' : 'pause'}" class="h-3.5 w-3.5"></i>`;
+        if (window.lucide) lucide.createIcons();
+      }
+      wave.innerHTML = nokoTts.bars.map((pct, i) => {
+        const isPassed = i < passedCount;
+        const isCurrent = i === passedCount && !nokoTts.paused;
+        const liveH = isCurrent ? Math.min(100, pct + 18) : pct;
+        const cls = isPassed || isCurrent
+          ? 'bg-zinc-900 dark:bg-zinc-100'
+          : 'bg-zinc-300 dark:bg-zinc-700';
+        return `<span class="flex-1 rounded-full transition-all duration-150 ${cls}" style="height:${liveH}%;min-width:2px;"></span>`;
+      }).join('');
+    }
+
+    window.stopNokoSpeech = () => {
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch {}
+      if (nokoTts.timerId) { clearInterval(nokoTts.timerId); nokoTts.timerId = null; }
+      nokoTts.active = false;
+      nokoTts.paused = false;
+      nokoTts.utter = null;
+      renderNokoAudioBar();
+    };
+
+    window.toggleNokoSpeechPause = () => {
+      if (!nokoTts.active) return;
+      try {
+        if (nokoTts.paused) {
+          if (window.speechSynthesis) window.speechSynthesis.resume();
+          nokoTts.paused = false;
+        } else {
+          if (window.speechSynthesis) window.speechSynthesis.pause();
+          nokoTts.paused = true;
+        }
+      } catch {
+        nokoTts.paused = !nokoTts.paused;
+      }
+      renderNokoAudioBar();
+    };
+
+    window.speakAssistantMessage = (msgIdx) => {
+      const div = getActiveDivision();
+      const m = div && div.messages[msgIdx];
+      if (!m || !m.text) return;
+      const clean = cleanSpeechText(m.text);
+      if (!clean) return;
+      if (!('speechSynthesis' in window)) {
+        alert('Seu navegador não suporta leitura em voz alta.');
+        return;
+      }
+      stopNokoSpeech();
+      const words = clean.split(/\s+/).filter(Boolean).length;
+      const estSec = Math.max(3, Math.round(words / 2.65));
+      const barCount = Math.max(20, Math.min(54, Math.round(estSec * 2.2)));
+      nokoTts.active = true;
+      nokoTts.paused = false;
+      nokoTts.text = clean;
+      nokoTts.totalSec = estSec;
+      nokoTts.elapsedSec = 0;
+      nokoTts.bars = buildWaveHeights(clean, barCount);
+
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'pt-BR';
+      u.rate = 1.03;
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const ptVoice = voices.find(v => /pt[-_]?BR/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang));
+      if (ptVoice) u.voice = ptVoice;
+      u.onboundary = (ev) => {
+        if (ev && typeof ev.charIndex === 'number' && clean.length > 0) {
+          nokoTts.elapsedSec = Math.min(nokoTts.totalSec, (ev.charIndex / clean.length) * nokoTts.totalSec);
+          renderNokoAudioBar();
+        }
+      };
+      u.onend = () => stopNokoSpeech();
+      u.onerror = () => stopNokoSpeech();
+      nokoTts.utter = u;
+      window.speechSynthesis.speak(u);
+
+      renderNokoAudioBar();
+      nokoTts.timerId = setInterval(() => {
+        if (!nokoTts.active || nokoTts.paused) return;
+        nokoTts.elapsedSec = Math.min(nokoTts.totalSec, nokoTts.elapsedSec + 0.15);
+        renderNokoAudioBar();
+      }, 150);
+    };
+
     // ---- Send Message ----
     window.handleSend = async (e) => {
       if (e) e.preventDefault();
       if (state.sending) return;
       const input = document.getElementById('msgInput');
-      const txt = String(input.value || '').trim();
-      if (!txt) return;
+      let txt = String(input.value || '').trim();
+      const attached = state.pendingFile ? { ...state.pendingFile } : null;
+      if (!txt && !attached) return;
+      if (!txt && attached) txt = `Analise este arquivo enviado: ${attached.name}`;
 
       const usedTools = [...state.activeTools];
       if (isEsteticaMode && /(?:^|\s)@protocolos\b/i.test(txt) && !usedTools.includes('protocolos')) {
@@ -2649,9 +2936,14 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
       input.style.height = 'auto';
       state.mentionOpen = false;
       renderMentionPopover();
+      clearPendingNokoFile();
 
       const div = getActiveDivision();
-      div.messages.push({ role: 'user', text: txt, tools: usedTools, at: Date.now() });
+      const attContext = attached
+        ? `\n[ARQUIVO ANEXADO PELO USUÁRIO: "${attached.name}" (${attached.type}, ${attached.sizeLabel})${attached.extractedText ? `\nCONTEÚDO DO ARQUIVO:\n${attached.extractedText}` : (attached.isImage ? '\n(Imagem anexada pelo usuário; responda com base na solicitação e oriente se precisar de descrição adicional.)' : '\n(Arquivo binário anexado.)')}]`
+        : '';
+      const storedAtt = attached ? { name: attached.name, type: attached.type, sizeLabel: attached.sizeLabel, isImage: attached.isImage, previewUrl: attached.isImage ? attached.previewUrl : '' } : null;
+      div.messages.push({ role: 'user', text: txt, tools: usedTools, attachment: storedAtt, aiExtra: attContext, at: Date.now() });
       state.sending = true;
       saveDb();
       render();
@@ -2690,7 +2982,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           isProtocolRequest ||
           /\b(edita|editar|altera|alterar|muda|mudar|troca|trocar|ajusta|ajustar|adiciona|adicionar|remove|remover|coloca|colocar|inclui|incluir|atualiza|atualizar|protocolo)\b/i.test(txt)
         );
-        const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Noko'}: ${m.text}`).join('\n');
+        const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Noko'}: ${m.text}${m.aiExtra || ''}`).join('\n');
 
         const cognitiveContext = `
 ANÁLISE DE LINGUAGEM NATURAL (PLN) E REDE NEURAL DA MENSAGEM ATUAL:

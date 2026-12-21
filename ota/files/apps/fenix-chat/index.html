@@ -252,6 +252,25 @@
           </div>
         </div>
 
+        <!-- Top Playing Audio Bar (Pause + Dynamic Passing Waveform) -->
+        <div id="chatTopAudioBar" class="hidden shrink-0 items-center gap-2.5 border-b border-zinc-200 bg-zinc-100/95 px-3 py-2 backdrop-blur-xs sm:px-4 dark:border-zinc-800 dark:bg-zinc-900/95">
+          <button id="chatTopAudioToggle" type="button" title="Pausar / Retomar"
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="pause" class="h-3.5 w-3.5"></i>
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="mb-1 flex items-center justify-between gap-2 text-[10px]">
+              <span id="chatTopAudioTitle" class="truncate font-semibold text-zinc-700 dark:text-zinc-200">Reproduzindo áudio</span>
+              <span id="chatTopAudioTime" class="shrink-0 font-mono text-zinc-500">0:00 / 0:00</span>
+            </div>
+            <div id="chatTopAudioWave" class="flex h-5 cursor-pointer items-center gap-[2px] overflow-hidden"></div>
+          </div>
+          <button id="chatTopAudioClose" type="button" title="Fechar player"
+            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+
         <div id="messagesList" class="min-h-0 flex-1 overflow-y-auto p-4 space-y-2.5"></div>
 
         <!-- Chat Feedback / Attachment Preview -->
@@ -1750,17 +1769,30 @@ function renderAttachmentHtml(att, mine, msgId) {
     `;
   }
   if (isAudio) {
+    const safeId = esc(msgId || ('aud_' + Math.random().toString(36).slice(2, 8)));
+    const estSec = Math.max(2, Math.round((Number(att.size || 12000) / 4200)));
+    const barCount = Math.max(16, Math.min(34, Math.round(14 + estSec * 1.1)));
+    const heights = chatBuildWaveHeights(String(msgId || att.name || 'audio'), barCount);
+    const barsHtml = heights.map((h, idx) => `<span data-bar-idx="${idx}" class="flex-1 rounded-full transition-colors duration-100 ${mine ? 'bg-white/35 dark:bg-zinc-900/35' : 'bg-zinc-300 dark:bg-zinc-600'}" style="height:${h}%;min-width:2px;"></span>`).join('');
     return `
-      <div class="mb-1.5 flex flex-col gap-1 rounded-xl border px-3 py-2 ${
+      <div class="chat-audio-bubble mb-1 flex w-60 max-w-full items-center gap-2.5 rounded-xl px-2.5 py-2 ${
         mine
-          ? 'border-white/20 bg-white/10 text-white dark:border-zinc-900/20 dark:bg-zinc-900/10 dark:text-zinc-950'
-          : 'border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-100'
-      }">
-        <div class="flex items-center gap-2">
-          <i data-lucide="mic" class="h-4 w-4 shrink-0 opacity-80"></i>
-          <audio controls preload="metadata" src="${esc(att.dataUrl)}" class="h-9 w-56 max-w-full"></audio>
+          ? 'bg-white/10 text-white dark:bg-zinc-900/10 dark:text-zinc-950'
+          : 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-100'
+      }" data-audio-id="${safeId}" data-audio-src="${esc(att.dataUrl)}" data-audio-mine="${mine ? '1' : '0'}" data-audio-bars="${barCount}">
+        <button type="button" class="chat-audio-play inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${
+          mine
+            ? 'bg-white text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-white'
+            : 'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950'
+        }" title="Ouvir / Pausar">
+          <i data-lucide="play" class="h-4 w-4"></i>
+        </button>
+        <div class="min-w-0 flex-1">
+          <div class="chat-audio-wave flex h-7 cursor-pointer items-center gap-[2px] overflow-hidden">${barsHtml}</div>
+          <div class="mt-0.5 flex items-center justify-end">
+            <span class="chat-audio-dur font-mono text-[10px] opacity-75">0:00</span>
+          </div>
         </div>
-        <p class="truncate text-[10px] opacity-70">${esc(att.name || 'Áudio')} · ${esc(formatBytes(att.size))}</p>
       </div>
     `;
   }
@@ -2974,6 +3006,174 @@ $('formMessage').addEventListener('submit', async (e) => {
   $('msgInput').value = '';
   setPendingAttachment(null);
   await sendChatMessage(text, att);
+});
+
+// ================= CUSTOM WAVEFORM AUDIO PLAYER (BUBBLE + TOP BAR) =================
+function chatFmtAudioTime(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
+  const s = Math.floor(sec);
+  return `${Math.floor(s / 60)}:${s % 60 < 10 ? '0' : ''}${s % 60}`;
+}
+
+function chatBuildWaveHeights(seed, count) {
+  const out = [];
+  let h = 2166136261;
+  const str = String(seed || 'audio');
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  for (let i = 0; i < count; i++) {
+    h ^= (i + 1) * 2654435761;
+    h = Math.imul(h, 16777619);
+    const norm = (Math.abs(h) % 100) / 100;
+    const env = Math.sin(((i + 0.5) / count) * Math.PI);
+    out.push(Math.min(100, Math.max(22, Math.round(24 + norm * 56 + env * 20))));
+  }
+  return out;
+}
+
+const chatAudioPlayer = {
+  audio: new Audio(),
+  activeId: null,
+  activeSrc: '',
+  topBars: [],
+};
+
+function updateChatAudioVisuals() {
+  const aud = chatAudioPlayer.audio;
+  const dur = Number.isFinite(aud.duration) && aud.duration > 0 ? aud.duration : 0;
+  const cur = Number.isFinite(aud.currentTime) ? aud.currentTime : 0;
+  const prog = dur > 0 ? Math.min(1, cur / dur) : 0;
+  const playing = !aud.paused && !aud.ended;
+
+  // Update top bar
+  const topBar = $('chatTopAudioBar');
+  const topWave = $('chatTopAudioWave');
+  const topTime = $('chatTopAudioTime');
+  const topToggle = $('chatTopAudioToggle');
+  const topTitle = $('chatTopAudioTitle');
+  if (topBar) {
+    if (!chatAudioPlayer.activeId) {
+      topBar.classList.add('hidden');
+      topBar.classList.remove('flex');
+    } else {
+      topBar.classList.remove('hidden');
+      topBar.classList.add('flex');
+      if (topTime) topTime.textContent = `${chatFmtAudioTime(cur)} / ${chatFmtAudioTime(dur)}`;
+      if (topTitle) topTitle.textContent = playing ? 'Reproduzindo áudio' : 'Áudio pausado';
+      if (topToggle) {
+        topToggle.innerHTML = `<i data-lucide="${playing ? 'pause' : 'play'}" class="h-3.5 w-3.5"></i>`;
+      }
+      if (topWave) {
+        const barCount = Math.max(22, Math.min(54, Math.round((dur || 6) * 2.4)));
+        if (chatAudioPlayer.topBars.length !== barCount) {
+          chatAudioPlayer.topBars = chatBuildWaveHeights(chatAudioPlayer.activeId, barCount);
+        }
+        const passed = Math.floor(prog * chatAudioPlayer.topBars.length);
+        topWave.innerHTML = chatAudioPlayer.topBars.map((pct, i) => {
+          const isPassed = i < passed;
+          const isCur = i === passed && playing;
+          const cls = isPassed || isCur ? 'bg-zinc-900 dark:bg-zinc-100' : 'bg-zinc-300 dark:bg-zinc-700';
+          return `<span class="flex-1 rounded-full transition-all duration-100 ${cls}" style="height:${isCur ? Math.min(100, pct + 18) : pct}%;min-width:2px;"></span>`;
+        }).join('');
+      }
+    }
+  }
+
+  // Update active bubble waveform + button
+  document.querySelectorAll('.chat-audio-bubble').forEach((el) => {
+    const id = el.dataset.audioId;
+    const mine = el.dataset.audioMine === '1';
+    const isThis = id === chatAudioPlayer.activeId;
+    const playBtn = el.querySelector('.chat-audio-play');
+    const durEl = el.querySelector('.chat-audio-dur');
+    const bars = el.querySelectorAll('.chat-audio-wave span');
+    if (playBtn) {
+      playBtn.innerHTML = `<i data-lucide="${isThis && playing ? 'pause' : 'play'}" class="h-4 w-4"></i>`;
+    }
+    if (isThis && durEl) {
+      durEl.textContent = playing || cur > 0 ? chatFmtAudioTime(cur) : chatFmtAudioTime(dur);
+    }
+    if (bars.length) {
+      const passed = isThis ? Math.floor(prog * bars.length) : 0;
+      bars.forEach((b, i) => {
+        const lit = isThis && i <= passed && (playing || cur > 0);
+        b.className = `flex-1 rounded-full transition-colors duration-100 ${
+          lit
+            ? (mine ? 'bg-white dark:bg-zinc-950' : 'bg-zinc-900 dark:bg-zinc-100')
+            : (mine ? 'bg-white/35 dark:bg-zinc-900/35' : 'bg-zinc-300 dark:bg-zinc-600')
+        }`;
+      });
+    }
+  });
+  refreshIcons();
+}
+
+function stopChatAudioPlayer() {
+  chatAudioPlayer.audio.pause();
+  chatAudioPlayer.audio.currentTime = 0;
+  chatAudioPlayer.activeId = null;
+  chatAudioPlayer.activeSrc = '';
+  chatAudioPlayer.topBars = [];
+  updateChatAudioVisuals();
+}
+
+chatAudioPlayer.audio.addEventListener('timeupdate', updateChatAudioVisuals);
+chatAudioPlayer.audio.addEventListener('loadedmetadata', updateChatAudioVisuals);
+chatAudioPlayer.audio.addEventListener('play', updateChatAudioVisuals);
+chatAudioPlayer.audio.addEventListener('pause', updateChatAudioVisuals);
+chatAudioPlayer.audio.addEventListener('ended', () => {
+  chatAudioPlayer.audio.currentTime = 0;
+  updateChatAudioVisuals();
+});
+
+$('chatTopAudioToggle')?.addEventListener('click', () => {
+  if (!chatAudioPlayer.activeId) return;
+  if (chatAudioPlayer.audio.paused) chatAudioPlayer.audio.play().catch(() => {});
+  else chatAudioPlayer.audio.pause();
+});
+$('chatTopAudioClose')?.addEventListener('click', stopChatAudioPlayer);
+$('chatTopAudioWave')?.addEventListener('click', (ev) => {
+  const dur = chatAudioPlayer.audio.duration;
+  if (!Number.isFinite(dur) || dur <= 0) return;
+  const r = ev.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width)));
+  chatAudioPlayer.audio.currentTime = ratio * dur;
+  updateChatAudioVisuals();
+});
+
+$('messagesList')?.addEventListener('click', (ev) => {
+  const playBtn = ev.target.closest('.chat-audio-play');
+  const waveEl = ev.target.closest('.chat-audio-wave');
+  const bubble = ev.target.closest('.chat-audio-bubble');
+  if (!bubble || (!playBtn && !waveEl)) return;
+  const id = bubble.dataset.audioId;
+  const src = bubble.dataset.audioSrc;
+  if (!id || !src) return;
+
+  if (chatAudioPlayer.activeId !== id) {
+    chatAudioPlayer.activeId = id;
+    chatAudioPlayer.activeSrc = src;
+    chatAudioPlayer.topBars = [];
+    chatAudioPlayer.audio.src = src;
+    chatAudioPlayer.audio.play().catch(() => {});
+    updateChatAudioVisuals();
+    return;
+  }
+  if (waveEl) {
+    const dur = chatAudioPlayer.audio.duration;
+    if (Number.isFinite(dur) && dur > 0) {
+      const r = waveEl.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width)));
+      chatAudioPlayer.audio.currentTime = ratio * dur;
+      if (chatAudioPlayer.audio.paused) chatAudioPlayer.audio.play().catch(() => {});
+      updateChatAudioVisuals();
+    }
+    return;
+  }
+  if (chatAudioPlayer.audio.paused) chatAudioPlayer.audio.play().catch(() => {});
+  else chatAudioPlayer.audio.pause();
 });
 
 (function boot() {
