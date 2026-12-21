@@ -1,17 +1,17 @@
 {
-  "centralVersion": "0.2.19",
-  "buildNumber": 44,
+  "centralVersion": "0.2.20",
+  "buildNumber": 45,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.19 Beta — Mídia, @campanha & Geração de Imagens Cloudflare AI",
+  "title": "Atualização v0.2.20 Beta — Zoom Global, Designer Canva Mobile & Ajustes para Celular",
   "notes": [
-    "Noko Bot v0.0.8: aba Protocolos na barra lateral unificada em Mídia (Campanhas, Protocolos e Imagens), nova função @campanha para planejar e editar campanhas completas (posts, vídeos, stories) e geração real de imagens via Cloudflare Workers AI (Flux-1-Schnell / SDXL)."
+    "Novo controle global de Zoom da Interface em Configurações (75% a 125%) sincronizado automaticamente na Central e em todos os apps; Designer redesenhado para celular no estilo Canva (barra inferior fixa + gavetas deslizantes) e ajustes gerais de responsividade mobile no Noko Bot e demais apps."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
     {
       "path": "index.html",
-      "size": 2386
+      "size": 2817
     },
     {
       "path": "favicon.png",
@@ -19,19 +19,19 @@
     },
     {
       "path": "version.json",
-      "size": 41574
+      "size": 43506
     },
     {
       "path": "assets/app.css",
-      "size": 174812
+      "size": 175957
     },
     {
       "path": "assets/app.js",
-      "size": 1200675
+      "size": 1206707
     },
     {
       "path": "apps/fenix-chat/index.html",
-      "size": 134232
+      "size": 134634
     },
     {
       "path": "apps/fenix-chat/sw.js",
@@ -39,11 +39,11 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 426950
+      "size": 427352
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
-      "size": 19857
+      "size": 20339
     },
     {
       "path": "apps/fenix-estetica/clients/index.html",
@@ -71,15 +71,15 @@
     },
     {
       "path": "apps/noko-financeiro/index.html",
-      "size": 30265
+      "size": 30651
     },
     {
       "path": "apps/noko-designer/index.html",
-      "size": 57148
+      "size": 67378
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 171977
+      "size": 172307
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -407,10 +407,19 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.4",
+      "latestVersion": "0.0.5",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-20",
+      "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.5",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.5 Beta",
+          "notes": [
+            "Novo modo celular no estilo Canva: canvas sempre visível no topo/centro, barra inferior fixa (Texto, Arquivos, Elementos, Cores, Editar), barra flutuante de ações rápidas (Editar, Duplicar, Excluir) e gaveta deslizante.",
+            "Cabeçalho compacto no celular sem cortar botões e suporte ao Zoom Global da Central."
+          ]
+        },
         {
           "version": "0.0.4",
           "date": "20/12/2026",
@@ -430,10 +439,19 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.8",
+      "latestVersion": "0.0.9",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.9",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.9 Beta",
+          "notes": [
+            "Cabeçalho e seletor de modelos (Flash / Bot) otimizados para telas de celular sem espremer nem cortar botões.",
+            "Suporte ao Zoom Global configurado na Central e popover @ ajustado para nunca vazar da tela no celular."
+          ]
+        },
         {
           "version": "0.0.8",
           "date": "21/12/2026",
