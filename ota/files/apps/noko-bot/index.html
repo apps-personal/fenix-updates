@@ -6,7 +6,13 @@
   <title>Noko Bot — Noko Tech</title>
   <link rel="icon" type="image/png" href="../../favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Skill Permission Modal (IDE-style) -->
+  <div id="skillPermModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"></div>
+
   <script>tailwind.config = { darkMode: 'class' };</script>
+  <!-- Skill Permission Modal (IDE-style) -->
+  <div id="skillPermModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"></div>
+
   <script>
     (function () {
       try {
@@ -158,7 +164,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.10 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.11 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -189,6 +195,9 @@
     </div>
   </div>
 
+  <!-- Skill Permission Modal (IDE-style) -->
+  <div id="skillPermModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"></div>
+
   <script>
     const DB_KEY = 'noko_bot_db_v2';
     const LEGACY_DB_KEY = 'noko_bot_db_v1';
@@ -209,14 +218,21 @@
         protocols: [],
         campaigns: [],
         images: [],
+        videos: [],
+        skills: [],
+        agents: [],
         memories: [],
         feedbackLessons: [],
         settings: { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true, model: 'noko-flash' },
         neuralNet: null,
       },
-      view: 'chat', // 'chat' | 'midia' | 'settings'
-      midiaTab: 'campaigns', // 'campaigns' | 'protocols' | 'images'
+      view: 'chat', // 'chat' | 'midia' | 'skills' | 'agents' | 'settings'
+      midiaTab: 'campaigns', // 'campaigns' | 'protocols' | 'images' | 'videos'
       settingsTab: 'home', // 'home' | 'memory' | 'feedback'
+      editingSkillId: null,
+      skillDraft: null,
+      editingAgentId: null,
+      agentDraft: null,
       activeId: 'geral',
       selectedProtocolId: null,
       selectedCampaignId: null,
@@ -272,6 +288,9 @@
           state.db.protocols = Array.isArray(raw.protocols) ? raw.protocols : [];
           state.db.campaigns = Array.isArray(raw.campaigns) ? raw.campaigns : [];
           state.db.images = Array.isArray(raw.images) ? raw.images : [];
+          state.db.videos = Array.isArray(raw.videos) ? raw.videos : [];
+          state.db.skills = Array.isArray(raw.skills) ? raw.skills : [];
+          state.db.agents = Array.isArray(raw.agents) ? raw.agents : [];
           state.db.memories = Array.isArray(raw.memories) ? raw.memories : [];
           state.db.feedbackLessons = Array.isArray(raw.feedbackLessons) ? raw.feedbackLessons : [];
           state.db.settings = {
@@ -688,7 +707,10 @@
           </div>
           <div class="space-y-3">${htmlBody}</div>
         </div>
-        <script>setTimeout(()=>window.print(),450);<\/script></body></html>`);
+        <!-- Skill Permission Modal (IDE-style) -->
+  <div id="skillPermModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/60 p-4 backdrop-blur-xs"></div>
+
+  <script>setTimeout(()=>window.print(),450);<\/script></body></html>`);
       win.document.close();
     };
 
@@ -875,6 +897,19 @@
         desc: 'Pesquisa na internet e mostra as fontes clicáveis para abrir no seu navegador',
         icon: 'globe',
         badge: 'Web',
+      });
+      // Every created Skill appears directly in @ by its own name (no generic @skill button)
+      (state.db.skills || []).forEach(sk => {
+        const slug = sk.slug || slugifySkillName(sk.name);
+        list.push({
+          id: 'skill:' + sk.id,
+          label: '@' + slug,
+          title: sk.name,
+          desc: sk.description || (sk.files && sk.files.length ? `Skill com ${sk.files.length} arquivo(s) anexado(s)` : 'Skill personalizada'),
+          icon: 'book-open',
+          badge: 'Skill',
+          skillId: sk.id,
+        });
       });
       return list;
     }
@@ -1528,6 +1563,10 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
               `}
             </div>
           `;
+        } else if (kind === 'video_motion') {
+          const parsedVid = parseMotionVideoSpec(title, body);
+          const vKey = parsedVid.id;
+          out += renderMotionVideoCardHtml(parsedVid, vKey);
         } else if (kind === 'copy') {
           const copyId = 'cp_' + Math.random().toString(36).slice(2, 9);
           const cleanBody = body.replace(/\{(?:azul|verde|roxo|ambar|laranja|rosa|vermelho|accent):([^}]+)\}/gi, '$1').replace(/==([^=]+)==/g, '$1');
@@ -1839,11 +1878,13 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         </section>
       `;
 
-      // 2. MÍDIA (Campanhas, Protocolos no Estética e Imagens geradas)
-      const totalMidia = getClinicCampaigns().length + (isEsteticaMode ? protocols.length : 0) + getClinicImages().length;
+      // 2. FUNÇÕES (Mídia, Skills e Agentes)
+      const totalMidia = getClinicCampaigns().length + (isEsteticaMode ? protocols.length : 0) + getClinicImages().length + getClinicVideos().length;
+      const totalSkills = (state.db.skills || []).length;
+      const totalAgents = getNokoAgents().filter(a => a.enabled !== false).length;
       const protocolsHtml = `
-        <section class="border-t border-zinc-200 pt-3 space-y-1.5 dark:border-zinc-800">
-          <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Mídia</p>
+        <section class="border-t border-zinc-200 pt-3 space-y-1 dark:border-zinc-800">
+          <p class="px-2 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Funções</p>
           <button type="button" onclick="openMidiaView()"
             class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${state.view === 'midia' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
             <span class="flex items-center gap-2">
@@ -1851,6 +1892,22 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
               <span>Mídia</span>
             </span>
             <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${state.view === 'midia' ? 'bg-white/20 dark:bg-black/15' : 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${totalMidia}</span>
+          </button>
+          <button type="button" onclick="openSkillsView()"
+            class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${state.view === 'skills' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
+            <span class="flex items-center gap-2">
+              <i data-lucide="book-open" class="h-3.5 w-3.5"></i>
+              <span>Skills</span>
+            </span>
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${state.view === 'skills' ? 'bg-white/20 dark:bg-black/15' : 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${totalSkills}</span>
+          </button>
+          <button type="button" onclick="openAgentsView()"
+            class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${state.view === 'agents' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
+            <span class="flex items-center gap-2">
+              <i data-lucide="bot" class="h-3.5 w-3.5"></i>
+              <span>Agentes</span>
+            </span>
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${state.view === 'agents' ? 'bg-white/20 dark:bg-black/15' : 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${totalAgents}</span>
           </button>
         </section>
       `;
@@ -1923,6 +1980,10 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
               class="rounded-lg px-3 py-1.5 font-semibold transition ${state.midiaTab === 'images' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}">
               Imagens (${imgs.length})
             </button>
+            <button type="button" onclick="openMidiaView('videos')"
+              class="rounded-lg px-3 py-1.5 font-semibold transition ${state.midiaTab === 'videos' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}">
+              Vídeos (${getClinicVideos().length})
+            </button>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="startNewCampaignInChat()"
@@ -1942,6 +2003,26 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
       if (state.midiaTab === 'protocols' && isEsteticaMode) {
         renderProtocolsMain();
         box.innerHTML = tabsHtml + box.innerHTML;
+        return;
+      }
+
+      if (state.midiaTab === 'videos') {
+        const vids = getClinicVideos();
+        box.innerHTML = tabsHtml + `
+          <div class="space-y-4">
+            ${vids.length ? `
+              <div class="grid gap-4">
+                ${vids.map(v => renderMotionVideoCardHtml(v, v.id, true)).join('')}
+              </div>
+            ` : `
+              <div class="rounded-2xl border border-dashed border-zinc-300 bg-white/70 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
+                <i data-lucide="film" class="mx-auto h-8 w-8 text-zinc-400"></i>
+                <p class="mt-2 text-sm font-bold">Nenhum vídeo gerado ainda</p>
+                <p class="mt-1 text-xs text-zinc-500">Peça no chat para o Noko criar um vídeo (ex.: "crie um vídeo vertical sobre limpeza de pele com música suave").</p>
+              </div>
+            `}
+          </div>
+        `;
         return;
       }
 
@@ -2259,6 +2340,10 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
             </div>
           `
           : '';
+        const metaBadges = [
+          ...(Array.isArray(m.agentsUsed) && m.agentsUsed.length ? [`<span class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300"><i data-lucide="bot" class="h-3 w-3"></i>Agentes: ${esc(m.agentsUsed.join(' · '))}</span>`] : []),
+          ...(Array.isArray(m.skillsUsed) && m.skillsUsed.length ? [`<span class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300"><i data-lucide="book-open" class="h-3 w-3"></i>Skill: ${esc(m.skillsUsed.join(', '))}</span>`] : []),
+        ].join('');
         return `
           <div class="flex items-start gap-2.5">
             <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
@@ -2266,6 +2351,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
               <img src="../../assets/noko/mascot-light.png" alt="Noko" class="hidden h-6 w-6 object-contain dark:block" />
             </span>
             <div class="min-w-0 max-w-[88%] flex-1">
+              ${metaBadges ? `<div class="mb-1.5 flex flex-wrap items-center gap-1.5">${metaBadges}</div>` : ''}
               <div class="rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-3 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900">${rendered}${sourcesHtml}</div>
               <div class="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
                 <button type="button" onclick="rateMessage(${msgIdx}, 'like')" title="Gostei (ensina o Noko)"
@@ -3065,30 +3151,77 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
           /\b(campanha|post|v[ií]deo|reels|stor|edita|altera|muda|troca|adiciona|ajusta)\b/i.test(txt)
         );
 
+        // ---- Skills, Agentes, Multi-Image, Motion Graphics Video + 3 Internal Music Tracks ----
+        const activeAgentsList = isAdvancedModel ? getNokoAgents().filter(a => a.enabled !== false) : [];
+        const agentsDirective = activeAgentsList.length
+          ? `\nEQUIPE DE AGENTES DO NOKO BOT (divida mentalmente a tarefa entre estes especialistas e entregue um resultado unificado e impecável):\n${activeAgentsList.map(a => `- ${a.name} (${a.role}): ${a.instructions}`).join('\n')}`
+          : '';
+
+        // Resolve requested Skills (from @slug chips or text) with IDE-style permission prompt
+        const requestedSkillIds = [];
+        usedTools.forEach(t => {
+          if (String(t).startsWith('skill:')) requestedSkillIds.push(t.slice(6));
+        });
+        (state.db.skills || []).forEach(sk => {
+          const slug = sk.slug || slugifySkillName(sk.name);
+          if (slug && new RegExp('(?:^|\\s)@' + slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(txt)) {
+            if (!requestedSkillIds.includes(sk.id)) requestedSkillIds.push(sk.id);
+          }
+        });
+        let approvedSkillsBlock = '';
+        const approvedSkillNames = [];
+        for (const skId of requestedSkillIds) {
+          const sk = (state.db.skills || []).find(s => s.id === skId);
+          if (!sk) continue;
+          const allowed = await resolveSkillPermission(sk);
+          if (allowed) {
+            approvedSkillNames.push(sk.name);
+            const filesTxt = (sk.files || []).map((fl, fi) => `[Arquivo ${fi + 1}: ${fl.name}]\n${fl.extractedText || '(arquivo anexado)'}`).join('\n\n');
+            approvedSkillsBlock += `\n\n=== SKILL AUTORIZADA: ${sk.name} ===\nInstruções da Skill:\n${sk.text || ''}${filesTxt ? '\n\nArquivos da Skill:\n' + filesTxt : ''}\n=== FIM DA SKILL ===`;
+          }
+        }
+        // Clean used skill chips from activeTools
+        state.activeTools = state.activeTools.filter(t => !String(t).startsWith('skill:'));
+        renderActiveToolsBar();
+
         const campaignInstructions = (isCampaignRequest || isEditingExistingCamp)
           ? `
 MODO @CAMPANHA ATIVADO!
-REGRA OBRIGATÓRIA DE FORMATO:
-1. PRIMEIRO, converse brevemente com o usuário FORA da caixa (1–2 frases sobre a estratégia da campanha ou ajustes feitos).
-2. EM SEGUIDA, estruture a campanha completa DENTRO de :::campaign[Nome Criativo da Campanha] ... ::: contendo:
-   - :::grid[Visão Geral] com Objetivo, Público, Período e Entregáveis (ex.: 2 Posts, 2 Vídeos/Reels, 1 Story).
-   - Cronograma em :::table[Calendário de Publicações] (Dia | Formato | Tema | Objetivo).
-   - Legendas prontas para copiar em :::copy[Legenda — Post 1] ... ::: e roteiros de vídeo/stories em :::steps[...] ou :::checklist[...].
-   - Para 1 ou 2 peças visuais da campanha, inclua blocos :::image_prompt[Título da Arte] com um prompt fotográfico detalhado em INGLÊS (descrevendo iluminação, cenário, estética e composição — SEM texto escrito dentro da imagem) para gerar a imagem real direto na Cloudflare AI!
+REGRA OBRIGATÓRIA DE FORMATO (PROIBIDO TEXTO DESORGANIZADO OU PAREDÃO DE TEXTO!):
+1. PRIMEIRO, escreva 1–2 frases curtas fora da caixa explicando a estratégia.
+2. EM SEGUIDA, organize TODA a campanha DENTRO de :::campaign[Nome Criativo da Campanha] ... ::: usando obrigatoriamente blocos da UI Inteligente divididos por tópicos claros:
+   - :::grid[Resumo da Campanha] (Objetivo, Público-Alvo, Duração, Entregáveis ex.: 2 Posts, 2 Vídeos, 1 Story).
+   - :::steps[Cronograma de Postagens] (1. Dia 1 — ..., 2. Dia 2 — ..., etc.).
+   - Para CADA post, vídeo e story, crie blocos separados :::copy[Legenda — Post 1], :::copy[Legenda — Post 2], :::copy[Roteiro — Story 1] prontos para copiar em 1 clique!
+   - Para TODAS as imagens da campanha (pode emitir 2 a 4 blocos se a campanha tiver vários posts!), emita blocos :::image_prompt[Arte — Post 1], :::image_prompt[Arte — Post 2] com prompt fotográfico detalhado em INGLÊS (sem texto dentro da imagem).
+   - Se a campanha incluir vídeo/reels, emita também um bloco :::video_motion[Vídeo — Título] com 4 a 5 cenas curtas!
 ${activeCamp && isEditingExistingCamp
   ? `VOCÊ ESTÁ EDITANDO A CAMPANHA EXISTENTE "${activeCamp.title}". Conteúdo atual:\n---\n${activeCamp.rawContent}\n---\nAplique as alterações pedidas e retorne a campanha atualizada dentro de :::campaign[Título] ... :::.`
   : ''}`
           : '';
 
         const imagePromptInstruction = `
-GERAÇÃO DE IMAGENS REAIS (Cloudflare AI Flux):
-Sempre que o usuário pedir para gerar/criar uma imagem ou foto, emita um bloco:
-:::image_prompt[Título da Imagem]
-<prompt visual detalhado em INGLÊS descrevendo sujeito, luz, câmera, cores, ambiente e estilo fotográfico, sem texto na imagem>
+GERAÇÃO DE IMAGENS REAIS (múltiplas imagens suportadas):
+Sempre que o usuário pedir 1 ou VÁRIAS imagens (ex.: "gere 3 imagens", "2 posts", "carrossel"), emita UM bloco :::image_prompt[Título] para CADA imagem solicitada (até 4 por resposta):
+:::image_prompt[Título da Imagem 1]
+<prompt visual detalhado em INGLÊS descrevendo sujeito, iluminação, câmera, cores e cenário, sem texto na imagem>
 :::
-O app gera e exibe a imagem real automaticamente (sem cards ou recortes)!`;
+Todas as imagens emitidas são geradas automaticamente na tela!
 
-        const system = `${roleContext}\n${modelDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
+GERAÇÃO DE VÍDEO MOTION GRAPHICS INTERNO (com 3 trilhas musicais nativas):
+Sempre que o usuário pedir para criar/gerar um vídeo, reels ou motion graphics, emita um bloco:
+:::video_motion[Título do Vídeo]
+formato: 9:16
+musica: suave
+tema: escuro
+cena: Frase Curta 1 | Subtítulo direto
+cena: Frase Curta 2 | Benefício principal
+cena: Frase Curta 3 | Detalhe marcante
+cena: Chamada Final | Agende hoje mesmo
+:::
+Opções válidas: formato (9:16, 1:1 ou 16:9), musica (suave, moderna ou cinema), tema (escuro ou claro). Use 4 a 6 cenas com títulos de 2 a 5 palavras de alto impacto visual. Nunca cite nomes de ferramentas externas de vídeo.`;
+
+        const system = `${roleContext}\n${modelDirective}${agentsDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}${approvedSkillsBlock}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
 
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
@@ -3243,17 +3376,33 @@ O app gera e exibe a imagem real automaticamente (sem cards ou recortes)!`;
           state.activeTools = state.activeTools.filter(t => t !== 'pesquisa');
         }
 
-        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, campaignId: savedCampaignId, campaignRev: savedCampaignRev, sources: searchSources, nlpFeatures: nlp.features, at: Date.now() });
+        const agentUsedNames = activeAgentsList.length ? activeAgentsList.map(a => a.name) : [];
+        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, campaignId: savedCampaignId, campaignRev: savedCampaignRev, sources: searchSources, nlpFeatures: nlp.features, agentsUsed: agentUsedNames, skillsUsed: approvedSkillNames, at: Date.now() });
 
-        // Se o usuário pediu diretamente para gerar uma imagem, já dispara o gerador da Cloudflare automaticamente!
-        if (isDirectImageRequest) {
-          const imMatch = reply.match(/:::image_prompt\[([^\]]*)\]\s*\n([\s\S]*?)\n?:::/i);
-          if (imMatch && imMatch[2]) {
-            const iTitle = (imMatch[1] || 'Imagem Noko').trim();
-            const iPrompt = imMatch[2].replace(/\s+/g, ' ').trim();
-            const pKey = 'pk_' + btoa(unescape(encodeURIComponent((iTitle + '|' + iPrompt).slice(0, 80)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
-            setTimeout(() => generateCloudflareImage(pKey, encodeURIComponent(iTitle), encodeURIComponent(iPrompt)), 80);
+        // Auto-save any :::video_motion[...] blocks into Mídia → Vídeos
+        const vidMatches = [...reply.matchAll(/:::video_motion\[([^\]]*)\]\s*\n([\s\S]*?)\n?:::/gi)];
+        vidMatches.forEach(vm => {
+          const parsedV = parseMotionVideoSpec(vm[1] || 'Vídeo Motion', vm[2] || '');
+          if (parsedV.scenes.length) {
+            if (!Array.isArray(state.db.videos)) state.db.videos = [];
+            if (!state.db.videos.some(x => x.id === parsedV.id)) {
+              state.db.videos.unshift({ ...parsedV, clinicId: activeClinicKey, createdAt: Date.now() });
+              if (state.db.videos.length > 24) state.db.videos = state.db.videos.slice(0, 24);
+            }
           }
+        });
+
+        // Auto-trigger ALL :::image_prompt[...] blocks (supports multiple images up to 4 at once!)
+        const allImgMatches = [...reply.matchAll(/:::image_prompt\[([^\]]*)\]\s*\n([\s\S]*?)\n?:::/gi)];
+        if (allImgMatches.length && (isDirectImageRequest || isCampaignRequest || allImgMatches.length > 1)) {
+          allImgMatches.slice(0, 4).forEach((imMatch, idx) => {
+            if (imMatch && imMatch[2]) {
+              const iTitle = (imMatch[1] || `Imagem ${idx + 1}`).trim();
+              const iPrompt = imMatch[2].replace(/\s+/g, ' ').trim();
+              const pKey = 'pk_' + btoa(unescape(encodeURIComponent((iTitle + '|' + iPrompt).slice(0, 80)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
+              setTimeout(() => generateCloudflareImage(pKey, encodeURIComponent(iTitle), encodeURIComponent(iPrompt)), 80 + idx * 350);
+            }
+          });
         }
       } catch (err) {
         div.messages.push({ role: 'assistant', text: 'Não foi possível conectar ao servidor agora. Verifique sua internet e tente novamente.', at: Date.now() });
@@ -3263,6 +3412,755 @@ O app gera e exibe a imagem real automaticamente (sem cards ou recortes)!`;
         saveDb();
         render();
       }
+    };
+
+    // =========================================================================
+    // SKILLS (up to 5 files + IDE-style Permission Modal), AGENTES & MOTION VIDEO
+    // =========================================================================
+    function slugifySkillName(name) {
+      return String(name || 'skill')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 32) || 'skill';
+    }
+
+    function getClinicVideos() {
+      return (state.db.videos || []).filter(v => !isEsteticaMode || !v.clinicId || v.clinicId === activeClinicKey);
+    }
+
+    const DEFAULT_NOKO_AGENTS = [
+      { id: 'ag_estrategista', name: 'Estrategista', role: 'Planejamento e Estrutura', instructions: 'Divide objetivos complexos em etapas claras, públicos, cronogramas e metas mensuráveis.', enabled: true, builtIn: true },
+      { id: 'ag_redator', name: 'Redator', role: 'Textos, Legendas e Roteiros', instructions: 'Escreve copy clara, persuasiva e natural em português do Brasil usando blocos :::copy[...] prontos para usar.', enabled: true, builtIn: true },
+      { id: 'ag_visual', name: 'Visual & Motion', role: 'Imagens e Vídeos', instructions: 'Cria prompts fotográficos detalhados para múltiplas imagens e roteiros visuais de vídeos Motion Graphics com trilha musical.', enabled: true, builtIn: true },
+    ];
+
+    function getNokoAgents() {
+      if (!Array.isArray(state.db.agents) || !state.db.agents.length) {
+        state.db.agents = DEFAULT_NOKO_AGENTS.map(a => ({ ...a }));
+      }
+      return state.db.agents;
+    }
+
+    // ---- IDE-Style Skill Permission Modal ----
+    let _skillPermResolve = null;
+
+    window.answerSkillPermission = (choice) => {
+      const modal = document.getElementById('skillPermModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); modal.innerHTML = ''; }
+      const fn = _skillPermResolve;
+      _skillPermResolve = null;
+      if (fn) fn(choice);
+    };
+
+    function resolveSkillPermission(skill) {
+      if (!skill) return Promise.resolve(false);
+      if (skill.permission === 'always') return Promise.resolve(true);
+      if (skill.permission === 'never') return Promise.resolve(false);
+      return new Promise((resolve) => {
+        _skillPermResolve = (choice) => {
+          if (choice === 'always') { skill.permission = 'always'; saveDb(); resolve(true); }
+          else if (choice === 'never') { skill.permission = 'never'; saveDb(); resolve(false); }
+          else if (choice === 'yes') { resolve(true); }
+          else { resolve(false); }
+        };
+        const modal = document.getElementById('skillPermModal');
+        if (!modal) { resolve(true); return; }
+        const fCount = (skill.files || []).length;
+        modal.innerHTML = `
+          <div class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex items-start gap-3">
+              <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="shield-check" class="h-5 w-5"></i>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Permissão de acesso</p>
+                <h3 class="mt-0.5 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  Deseja permitir que o Noko acesse a skill "${esc(skill.name)}"?
+                </h3>
+                <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  Esta skill contém instruções de texto${fCount ? ` e ${fCount} arquivo(s) anexado(s)` : ''}.
+                </p>
+              </div>
+            </div>
+            <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button type="button" onclick="answerSkillPermission('yes')"
+                class="h-10 rounded-xl bg-zinc-900 px-3 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                Sim
+              </button>
+              <button type="button" onclick="answerSkillPermission('no')"
+                class="h-10 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
+                Não
+              </button>
+              <button type="button" onclick="answerSkillPermission('always')"
+                class="h-10 rounded-xl border border-zinc-900 bg-zinc-50 px-3 text-xs font-semibold text-zinc-900 hover:bg-zinc-100 dark:border-zinc-200 dark:bg-zinc-800 dark:text-zinc-100">
+                Sim, não pergunte novamente
+              </button>
+              <button type="button" onclick="answerSkillPermission('never')"
+                class="h-10 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                Não, não pergunte novamente
+              </button>
+            </div>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+
+    // ---- Skills Management View ----
+    window.openSkillsView = () => {
+      state.view = 'skills';
+      state.editingSkillId = null;
+      state.skillDraft = null;
+      const d = document.getElementById('mobileDrawer');
+      if (d) d.classList.add('hidden');
+      render();
+    };
+
+    window.startNewSkill = () => {
+      state.editingSkillId = 'new';
+      state.skillDraft = { name: '', description: '', text: '', files: [], permission: 'ask' };
+      render();
+    };
+
+    window.editSkillById = (id) => {
+      const sk = (state.db.skills || []).find(s => s.id === id);
+      if (!sk) return;
+      state.editingSkillId = id;
+      state.skillDraft = {
+        name: sk.name || '',
+        description: sk.description || '',
+        text: sk.text || '',
+        files: (sk.files || []).map(f => ({ ...f })),
+        permission: sk.permission || 'ask',
+      };
+      render();
+    };
+
+    window.cancelSkillEdit = () => {
+      state.editingSkillId = null;
+      state.skillDraft = null;
+      render();
+    };
+
+    window.handleSkillFilesUpload = (ev) => {
+      if (!state.skillDraft) return;
+      const chosen = Array.from(ev.target.files || []);
+      const remaining = Math.max(0, 5 - (state.skillDraft.files || []).length);
+      if (!remaining) { alert('Cada skill pode ter no máximo 5 arquivos anexados.'); ev.target.value = ''; return; }
+      const batch = chosen.slice(0, remaining);
+      let pending = batch.length;
+      batch.forEach(file => {
+        const isText = /^text\/|json|xml|csv|javascript|markdown/i.test(file.type || '') || /\.(txt|md|csv|json|html|css|js|ts|xml|log)$/i.test(file.name || '');
+        const rec = {
+          id: 'sf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          name: file.name || 'arquivo',
+          type: file.type || 'application/octet-stream',
+          sizeLabel: formatFileSize(file.size),
+          extractedText: '',
+        };
+        const rd = new FileReader();
+        rd.onload = () => {
+          if (isText) {
+            rec.extractedText = String(rd.result || '').slice(0, 5000);
+          } else {
+            try {
+              const raw = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(rd.result));
+              rec.extractedText = (raw.match(/[A-Za-zÀ-ÿ0-9.,;:!?()%\-\s]{14,}/g) || []).join(' ').replace(/\s+/g, ' ').trim().slice(0, 3500);
+            } catch {}
+          }
+          state.skillDraft.files.push(rec);
+          pending--;
+          if (pending <= 0) render();
+        };
+        if (isText) rd.readAsText(file);
+        else rd.readAsArrayBuffer(file);
+      });
+      ev.target.value = '';
+    };
+
+    window.removeSkillDraftFile = (fid) => {
+      if (!state.skillDraft) return;
+      state.skillDraft.files = (state.skillDraft.files || []).filter(f => f.id !== fid);
+      render();
+    };
+
+    window.saveSkillDraft = (e) => {
+      if (e) e.preventDefault();
+      if (!state.skillDraft) return;
+      const name = String(state.skillDraft.name || '').trim();
+      const text = String(state.skillDraft.text || '').trim();
+      if (!name) { alert('Digite o nome da skill.'); return; }
+      const slug = slugifySkillName(name);
+      if (state.editingSkillId === 'new') {
+        state.db.skills.unshift({
+          id: 'sk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          slug,
+          name,
+          description: String(state.skillDraft.description || '').trim(),
+          text,
+          files: (state.skillDraft.files || []).slice(0, 5),
+          permission: state.skillDraft.permission || 'ask',
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        });
+      } else {
+        const sk = state.db.skills.find(s => s.id === state.editingSkillId);
+        if (sk) {
+          sk.slug = slug;
+          sk.name = name;
+          sk.description = String(state.skillDraft.description || '').trim();
+          sk.text = text;
+          sk.files = (state.skillDraft.files || []).slice(0, 5);
+          sk.permission = state.skillDraft.permission || 'ask';
+          sk.updatedAt = Date.now();
+        }
+      }
+      state.editingSkillId = null;
+      state.skillDraft = null;
+      saveDb();
+      render();
+    };
+
+    window.deleteSkillById = (id) => {
+      state.db.skills = (state.db.skills || []).filter(s => s.id !== id);
+      saveDb();
+      render();
+    };
+
+    window.resetSkillPerm = (id, perm) => {
+      const sk = (state.db.skills || []).find(s => s.id === id);
+      if (!sk) return;
+      sk.permission = perm;
+      saveDb();
+      render();
+    };
+
+    function renderSkillsMain() {
+      const box = document.getElementById('chatContainer');
+      if (!box) return;
+      const skills = state.db.skills || [];
+      if (state.editingSkillId && state.skillDraft) {
+        const d = state.skillDraft;
+        const slugPrev = slugifySkillName(d.name || 'minha-skill');
+        box.innerHTML = `
+          <form onsubmit="saveSkillDraft(event)" class="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold">${state.editingSkillId === 'new' ? 'Nova Skill' : 'Editar Skill'}</h2>
+                <p class="text-[11px] text-zinc-500">Aparecerá no chat como <span class="font-mono font-semibold">@${esc(slugPrev)}</span></p>
+              </div>
+              <button type="button" onclick="cancelSkillEdit()" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Voltar</button>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-[11px] font-semibold text-zinc-500">Nome da Skill *</label>
+                <input type="text" required value="${esc(d.name)}" oninput="state.skillDraft.name=this.value" placeholder="Ex.: Atendimento VIP, Manual Ozônio..."
+                  class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] font-semibold text-zinc-500">Descrição curta</label>
+                <input type="text" value="${esc(d.description)}" oninput="state.skillDraft.description=this.value" placeholder="Quando usar esta skill..."
+                  class="h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950" />
+              </div>
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold text-zinc-500">Instruções e Conhecimento (texto)</label>
+              <textarea rows="6" oninput="state.skillDraft.text=this.value" placeholder="Escreva as regras, passos, tom de voz ou conhecimento que o Noko deve seguir ao usar esta skill..."
+                class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950">${esc(d.text)}</textarea>
+            </div>
+            <div class="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold">Arquivos anexados (${(d.files || []).length}/5)</span>
+                ${(d.files || []).length < 5 ? `
+                  <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                    <i data-lucide="paperclip" class="h-3.5 w-3.5"></i><span>Anexar arquivo</span>
+                    <input type="file" multiple accept=".txt,.md,.csv,.json,.pdf,.doc,.docx,.html,.xml" onchange="handleSkillFilesUpload(event)" class="hidden" />
+                  </label>
+                ` : `<span class="text-[10px] font-semibold text-zinc-400">Limite de 5 arquivos atingido</span>`}
+              </div>
+              ${(d.files || []).length ? `
+                <div class="space-y-1.5">
+                  ${d.files.map(fl => `
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                      <span class="truncate font-medium">${esc(fl.name)} <span class="text-[10px] text-zinc-400">(${esc(fl.sizeLabel)})</span></span>
+                      <button type="button" onclick="removeSkillDraftFile('${fl.id}')" class="rounded p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<p class="text-[11px] text-zinc-400">Opcional: anexe até 5 arquivos (PDF, TXT, CSV, DOC, etc.) para o Noko consultar.</p>`}
+            </div>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="cancelSkillEdit()" class="h-10 rounded-xl border border-zinc-200 px-4 text-xs font-semibold dark:border-zinc-700">Cancelar</button>
+              <button type="submit" class="h-10 rounded-xl bg-zinc-900 px-5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Salvar Skill</button>
+            </div>
+          </form>
+        `;
+        return;
+      }
+
+      const permLabels = { ask: 'Perguntar sempre', always: 'Sempre permitido', never: 'Bloqueada' };
+      box.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">Skills (${skills.length})</h2>
+              <p class="text-xs text-zinc-500">Cada skill criada aparece diretamente pelo nome ao digitar <span class="font-mono font-bold">@</span> no chat.</p>
+            </div>
+            <button type="button" onclick="startNewSkill()"
+              class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Nova Skill</span>
+            </button>
+          </div>
+          ${skills.length ? `
+            <div class="space-y-3">
+              ${skills.map(sk => `
+                <div class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-bold">${esc(sk.name)}</span>
+                        <span class="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">@${esc(sk.slug || slugifySkillName(sk.name))}</span>
+                        <span class="rounded-full border border-zinc-200 px-2 py-0.5 text-[10px] text-zinc-500 dark:border-zinc-700">${permLabels[sk.permission || 'ask']}</span>
+                      </div>
+                      ${sk.description ? `<p class="mt-1 text-xs text-zinc-500">${esc(sk.description)}</p>` : ''}
+                      <p class="mt-1 text-[11px] text-zinc-400">${(sk.files || []).length}/5 arquivo(s) anexado(s)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${sk.permission && sk.permission !== 'ask' ? `<button type="button" onclick="resetSkillPerm('${sk.id}', 'ask')" class="rounded-lg border border-zinc-200 px-2 py-1 text-[10px] font-semibold hover:bg-zinc-50 dark:border-zinc-700">Redefinir permissão</button>` : ''}
+                      <button type="button" onclick="editSkillById('${sk.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium hover:bg-zinc-50 dark:border-zinc-700">Editar</button>
+                      <button type="button" onclick="deleteSkillById('${sk.id}')" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="rounded-2xl border border-dashed border-zinc-300 bg-white/70 p-8 text-center dark:border-zinc-700 dark:bg-zinc-900/50">
+              <i data-lucide="book-open" class="mx-auto h-8 w-8 text-zinc-400"></i>
+              <p class="mt-2 text-sm font-bold">Nenhuma skill criada ainda</p>
+              <p class="mt-1 text-xs text-zinc-500">Crie uma skill com texto e até 5 arquivos. Depois é só digitar @ e escolher a skill pelo nome!</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ---- Agentes Management View (Noko Bot Multi-Agent Task Division) ----
+    window.openAgentsView = () => {
+      state.view = 'agents';
+      state.editingAgentId = null;
+      state.agentDraft = null;
+      const d = document.getElementById('mobileDrawer');
+      if (d) d.classList.add('hidden');
+      render();
+    };
+
+    window.toggleAgentEnabled = (id) => {
+      const a = getNokoAgents().find(x => x.id === id);
+      if (!a) return;
+      a.enabled = a.enabled === false ? true : false;
+      saveDb();
+      render();
+    };
+
+    window.startNewAgent = () => {
+      state.editingAgentId = 'new';
+      state.agentDraft = { name: '', role: '', instructions: '', enabled: true };
+      render();
+    };
+
+    window.saveAgentDraft = (e) => {
+      if (e) e.preventDefault();
+      if (!state.agentDraft) return;
+      const name = String(state.agentDraft.name || '').trim();
+      if (!name) { alert('Digite o nome do agente.'); return; }
+      const list = getNokoAgents();
+      list.push({
+        id: 'ag_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        name,
+        role: String(state.agentDraft.role || 'Especialista').trim(),
+        instructions: String(state.agentDraft.instructions || '').trim(),
+        enabled: true,
+        builtIn: false,
+      });
+      state.editingAgentId = null;
+      state.agentDraft = null;
+      saveDb();
+      render();
+    };
+
+    window.deleteAgentById = (id) => {
+      state.db.agents = getNokoAgents().filter(a => a.id !== id);
+      saveDb();
+      render();
+    };
+
+    function renderAgentsMain() {
+      const box = document.getElementById('chatContainer');
+      if (!box) return;
+      const list = getNokoAgents();
+      const isPro = (state.db.settings?.model || 'noko-flash') === 'noko-bot';
+      box.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">Agentes do Noko Bot (${list.filter(a => a.enabled !== false).length} ativos)</h2>
+              <p class="text-xs text-zinc-500">Quando o modelo <strong>Noko Bot</strong> está selecionado no topo, estes agentes dividem tarefas complexas automaticamente.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${!isPro ? `<button type="button" onclick="setActiveModel('noko-bot')" class="h-9 rounded-xl border border-zinc-300 bg-white px-3 text-xs font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">Ativar Noko Bot</button>` : ''}
+              <button type="button" onclick="startNewAgent()" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Novo Agente</span>
+              </button>
+            </div>
+          </div>
+
+          ${state.editingAgentId === 'new' && state.agentDraft ? `
+            <form onsubmit="saveAgentDraft(event)" class="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <input type="text" required value="${esc(state.agentDraft.name)}" oninput="state.agentDraft.name=this.value" placeholder="Nome do agente (ex.: Financeiro, Vendas) *"
+                  class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+                <input type="text" value="${esc(state.agentDraft.role)}" oninput="state.agentDraft.role=this.value" placeholder="Função / Especialidade"
+                  class="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+              </div>
+              <textarea rows="3" oninput="state.agentDraft.instructions=this.value" placeholder="O que este agente deve fazer quando o Noko Bot dividir uma tarefa?"
+                class="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(state.agentDraft.instructions)}</textarea>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="state.editingAgentId=null;state.agentDraft=null;render();" class="h-9 rounded-xl border border-zinc-200 px-3 text-xs font-semibold dark:border-zinc-700">Cancelar</button>
+                <button type="submit" class="h-9 rounded-xl bg-zinc-900 px-4 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Criar Agente</button>
+              </div>
+            </form>
+          ` : ''}
+
+          <div class="space-y-2.5">
+            ${list.map(a => `
+              <div class="flex items-start justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold">${esc(a.name)}</span>
+                    <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">${esc(a.role)}</span>
+                  </div>
+                  <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">${esc(a.instructions)}</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  <button type="button" onclick="toggleAgentEnabled('${a.id}')"
+                    class="rounded-xl px-3 py-1.5 text-[11px] font-semibold transition ${a.enabled !== false ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-300 text-zinc-500 dark:border-zinc-700'}">
+                    ${a.enabled !== false ? 'Ativo' : 'Pausado'}
+                  </button>
+                  ${!a.builtIn ? `<button type="button" onclick="deleteAgentById('${a.id}')" class="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- Internal Motion Graphics Video Engine + 3 Built-in Music Tracks ----
+    const MOTION_MUSIC_TRACKS = [
+      { id: 'suave', label: 'Suave & Elegante' },
+      { id: 'moderna', label: 'Batida Moderna' },
+      { id: 'cinema', label: 'Cinematográfico' },
+      { id: 'mudo', label: 'Sem música' },
+    ];
+    const _motionRegistry = {};
+    const _motionRunners = {};
+
+    function parseMotionVideoSpec(title, body) {
+      const lines = String(body || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let format = '9:16';
+      let music = 'suave';
+      let theme = 'escuro';
+      const scenes = [];
+      lines.forEach(l => {
+        const fm = l.match(/^formato\s*:\s*(9:16|1:1|16:9)/i);
+        if (fm) { format = fm[1]; return; }
+        const mm = l.match(/^m[uú]sica\s*:\s*(suave|moderna|cinema|mudo)/i);
+        if (mm) { music = mm[1].toLowerCase(); return; }
+        const tm = l.match(/^tema\s*:\s*(escuro|claro)/i);
+        if (tm) { theme = tm[1].toLowerCase(); return; }
+        const cm = l.match(/^cena\s*\d*\s*:\s*(.+)$/i);
+        if (cm) {
+          const parts = cm[1].split('|').map(s => s.trim());
+          scenes.push({ headline: parts[0] || '', sub: parts[1] || '' });
+        }
+      });
+      if (!scenes.length) {
+        scenes.push({ headline: title || 'Noko Motion', sub: 'Apresentação em movimento' });
+      }
+      const id = 'vid_' + btoa(unescape(encodeURIComponent((title + '|' + scenes.map(s => s.headline).join(',')).slice(0, 70)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
+      const spec = { id, title: title || 'Vídeo Motion', format, music, theme, scenes };
+      _motionRegistry[id] = spec;
+      return spec;
+    }
+
+    function renderMotionVideoCardHtml(spec, vKey, showDelete = false) {
+      _motionRegistry[vKey] = spec;
+      const dims = spec.format === '16:9' ? { w: 640, h: 360, cls: 'aspect-video max-w-lg' }
+        : spec.format === '1:1' ? { w: 480, h: 480, cls: 'aspect-square max-w-[340px]' }
+        : { w: 360, h: 640, cls: 'aspect-[9/16] max-w-[230px]' };
+      setTimeout(() => drawMotionFrame(vKey, 0), 30);
+      return `
+        <div class="my-2.5 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3.5 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <span class="flex items-center gap-1.5 text-[11px] font-bold">
+              <i data-lucide="film" class="h-3.5 w-3.5"></i>
+              <span>${esc(spec.title)}</span>
+              <span class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 dark:bg-zinc-800">${esc(spec.format)}</span>
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select onchange="changeMotionMusic('${vKey}', this.value)" class="h-7 rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-[10px] font-semibold dark:border-zinc-700 dark:bg-zinc-950">
+                ${MOTION_MUSIC_TRACKS.map(tr => `<option value="${tr.id}" ${spec.music === tr.id ? 'selected' : ''}>♪ ${tr.label}</option>`).join('')}
+              </select>
+              <button id="btnPlayVid_${vKey}" type="button" onclick="toggleMotionPreview('${vKey}')"
+                class="inline-flex h-7 items-center gap-1 rounded-lg bg-zinc-900 px-2.5 text-[10px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="play" class="h-3 w-3"></i><span>Reproduzir</span>
+              </button>
+              <button id="btnExpVid_${vKey}" type="button" onclick="exportMotionVideo('${vKey}')"
+                class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                <i data-lucide="download" class="h-3 w-3"></i><span>Baixar Vídeo</span>
+              </button>
+              ${showDelete ? `<button type="button" onclick="deleteMotionVideo('${vKey}')" class="rounded-lg p-1 text-red-500 hover:bg-red-50"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>` : ''}
+            </div>
+          </div>
+          <div class="flex flex-col items-center justify-center p-3">
+            <canvas id="motionCanvas_${vKey}" width="${dims.w}" height="${dims.h}" class="w-full ${dims.cls} rounded-xl shadow-lg"></canvas>
+            <p class="mt-2 text-[10px] text-zinc-400">${spec.scenes.length} cenas · ${(spec.scenes.length * 2.4).toFixed(1)}s · Motion Graphics</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawMotionFrame(vKey, elapsedSec) {
+      const spec = _motionRegistry[vKey];
+      const canvas = document.getElementById('motionCanvas_' + vKey);
+      if (!spec || !canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const sceneDur = 2.4;
+      const totalDur = Math.max(sceneDur, spec.scenes.length * sceneDur);
+      const t = Math.min(totalDur, Math.max(0, elapsedSec));
+      const idx = Math.min(spec.scenes.length - 1, Math.floor(t / sceneDur));
+      const localT = (t - idx * sceneDur) / sceneDur;
+      const ease = 1 - Math.pow(1 - Math.min(1, localT * 2.6), 3);
+      const sc = spec.scenes[idx] || { headline: spec.title, sub: '' };
+      const dark = spec.theme !== 'claro';
+
+      // Animated subtle background
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      if (dark) {
+        grad.addColorStop(0, '#09090b');
+        grad.addColorStop(1, '#18181b');
+      } else {
+        grad.addColorStop(0, '#fafafa');
+        grad.addColorStop(1, '#e4e4e7');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle animated kinetic ring/accent
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(24,24,27,0.08)';
+      ctx.lineWidth = 2;
+      const rad = Math.min(W, H) * (0.28 + 0.05 * Math.sin(t * 1.8));
+      ctx.beginPath();
+      ctx.arc(W * 0.82, H * 0.22, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W * 0.16, H * 0.80, rad * 0.75, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Kinetic accent bar
+      const barW = Math.round(W * 0.18 * ease);
+      ctx.fillStyle = dark ? '#ffffff' : '#18181b';
+      ctx.fillRect((W - barW) / 2, H * 0.36, barW, 4);
+
+      // Headline with slide-up easing
+      ctx.save();
+      ctx.globalAlpha = ease;
+      ctx.fillStyle = dark ? '#ffffff' : '#09090b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const headSize = Math.round(Math.min(W, H) * 0.085);
+      ctx.font = `800 ${headSize}px Inter, sans-serif`;
+      const yOffset = (1 - ease) * 32;
+      const words = String(sc.headline || '').split(/\s+/);
+      const lines = [];
+      let cur = '';
+      words.forEach(w => {
+        const test = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(test).width > W * 0.82 && cur) { lines.push(cur); cur = w; }
+        else cur = test;
+      });
+      if (cur) lines.push(cur);
+      lines.slice(0, 3).forEach((ln, li) => {
+        ctx.fillText(ln, W / 2, H * 0.47 + li * (headSize * 1.18) + yOffset);
+      });
+
+      // Subtitle
+      if (sc.sub) {
+        const subSize = Math.round(headSize * 0.48);
+        ctx.font = `500 ${subSize}px Inter, sans-serif`;
+        ctx.fillStyle = dark ? 'rgba(228,228,231,0.82)' : 'rgba(63,63,70,0.85)';
+        ctx.fillText(String(sc.sub).slice(0, 62), W / 2, H * 0.47 + lines.slice(0, 3).length * (headSize * 1.18) + 22 + yOffset);
+      }
+      ctx.restore();
+
+      // Progress bar at bottom
+      ctx.fillStyle = dark ? 'rgba(255,255,255,0.18)' : 'rgba(24,24,27,0.15)';
+      ctx.fillRect(W * 0.08, H - 22, W * 0.84, 4);
+      ctx.fillStyle = dark ? '#ffffff' : '#18181b';
+      ctx.fillRect(W * 0.08, H - 22, W * 0.84 * (t / totalDur), 4);
+    }
+
+    function startSynthMusic(trackId, durationSec, withStreamDest = false) {
+      if (trackId === 'mudo') return { stop: () => {}, stream: null };
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return { stop: () => {}, stream: null };
+      const ctx = new AC();
+      const master = ctx.createGain();
+      master.gain.value = 0.16;
+      master.connect(ctx.destination);
+      let outStream = null;
+      if (withStreamDest && ctx.createMediaStreamDestination) {
+        const dest = ctx.createMediaStreamDestination();
+        master.connect(dest);
+        outStream = dest.stream;
+      }
+      let stopped = false;
+
+      const progressions = {
+        suave: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]],
+        moderna: [[293.66, 349.23, 440.00], [233.08, 293.66, 349.23], [261.63, 329.63, 392.00], [220.00, 277.18, 329.63]],
+        cinema: [[130.81, 196.00, 246.94], [110.00, 164.81, 220.00], [146.83, 220.00, 261.63], [130.81, 196.00, 261.63]],
+      };
+      const chords = progressions[trackId] || progressions.suave;
+      const stepSec = trackId === 'moderna' ? 0.55 : trackId === 'cinema' ? 1.8 : 1.3;
+      const totalSteps = Math.ceil(durationSec / stepSec);
+
+      for (let s = 0; s < totalSteps; s++) {
+        const startT = ctx.currentTime + s * stepSec;
+        const ch = chords[s % chords.length];
+        ch.forEach(freq => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = trackId === 'moderna' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, startT);
+          g.gain.setValueAtTime(0.0001, startT);
+          g.gain.exponentialRampToValueAtTime(0.22, startT + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, startT + stepSec * 0.95);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(startT);
+          osc.stop(startT + stepSec);
+        });
+      }
+      return {
+        ctx,
+        stream: outStream,
+        stop: () => {
+          if (stopped) return;
+          stopped = true;
+          try { ctx.close(); } catch {}
+        },
+      };
+    }
+
+    window.changeMotionMusic = (vKey, trackId) => {
+      if (_motionRegistry[vKey]) _motionRegistry[vKey].music = trackId;
+      const saved = (state.db.videos || []).find(v => v.id === vKey);
+      if (saved) { saved.music = trackId; saveDb(); }
+    };
+
+    window.deleteMotionVideo = (vKey) => {
+      state.db.videos = (state.db.videos || []).filter(v => v.id !== vKey);
+      saveDb();
+      render();
+    };
+
+    window.toggleMotionPreview = (vKey) => {
+      const spec = _motionRegistry[vKey];
+      if (!spec) return;
+      if (_motionRunners[vKey]) {
+        cancelAnimationFrame(_motionRunners[vKey].raf);
+        if (_motionRunners[vKey].music) _motionRunners[vKey].music.stop();
+        delete _motionRunners[vKey];
+        const b = document.getElementById('btnPlayVid_' + vKey);
+        if (b) b.innerHTML = '<i data-lucide="play" class="h-3 w-3"></i><span>Reproduzir</span>';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      const totalDur = Math.max(2.4, spec.scenes.length * 2.4);
+      const t0 = performance.now();
+      const music = startSynthMusic(spec.music, totalDur, null);
+      const b = document.getElementById('btnPlayVid_' + vKey);
+      if (b) { b.innerHTML = '<i data-lucide="square" class="h-3 w-3"></i><span>Parar</span>'; if (window.lucide) lucide.createIcons(); }
+      const tick = (now) => {
+        const el = (now - t0) / 1000;
+        drawMotionFrame(vKey, el);
+        if (el < totalDur && _motionRunners[vKey]) {
+          _motionRunners[vKey].raf = requestAnimationFrame(tick);
+        } else {
+          if (music) music.stop();
+          delete _motionRunners[vKey];
+          drawMotionFrame(vKey, 0);
+          const btn2 = document.getElementById('btnPlayVid_' + vKey);
+          if (btn2) { btn2.innerHTML = '<i data-lucide="play" class="h-3 w-3"></i><span>Reproduzir</span>'; if (window.lucide) lucide.createIcons(); }
+        }
+      };
+      _motionRunners[vKey] = { raf: requestAnimationFrame(tick), music };
+    };
+
+    window.exportMotionVideo = async (vKey) => {
+      const spec = _motionRegistry[vKey];
+      const canvas = document.getElementById('motionCanvas_' + vKey);
+      if (!spec || !canvas || typeof MediaRecorder === 'undefined') {
+        alert('Exportação de vídeo não suportada neste navegador.');
+        return;
+      }
+      const expBtn = document.getElementById('btnExpVid_' + vKey);
+      if (expBtn) { expBtn.disabled = true; expBtn.textContent = 'Gravando...'; }
+      const totalDur = Math.max(2.4, spec.scenes.length * 2.4);
+      const stream = canvas.captureStream(30);
+      let musicObj = null;
+      try {
+        if (spec.music !== 'mudo') {
+          musicObj = startSynthMusic(spec.music, totalDur, true);
+          if (musicObj && musicObj.stream) {
+            musicObj.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+          }
+        }
+      } catch {}
+      const chunks = [];
+      const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
+      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      rec.onstop = () => {
+        if (musicObj) musicObj.stop();
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (slugifySkillName(spec.title) || 'video-noko') + '.webm';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (expBtn) { expBtn.disabled = false; expBtn.innerHTML = '<i data-lucide="download" class="h-3 w-3"></i><span>Baixar Vídeo</span>'; if (window.lucide) lucide.createIcons(); }
+      };
+      rec.start();
+      const t0 = performance.now();
+      const step = (now) => {
+        const el = (now - t0) / 1000;
+        drawMotionFrame(vKey, el);
+        if (el < totalDur) requestAnimationFrame(step);
+        else { rec.stop(); drawMotionFrame(vKey, 0); }
+      };
+      requestAnimationFrame(step);
     };
 
     function render() {
@@ -3315,10 +4213,22 @@ O app gera e exibe a imagem real automaticamente (sem cards ou recortes)!`;
         renderSettingsMain();
       } else if (state.view === 'midia') {
         if (titleEl) titleEl.textContent = 'Mídia';
-        if (subEl) subEl.textContent = isEsteticaMode ? `${clinicNameParam} · Campanhas, Protocolos e Imagens` : 'Campanhas e Imagens geradas';
+        if (subEl) subEl.textContent = isEsteticaMode ? `${clinicNameParam} · Campanhas, Protocolos, Imagens e Vídeos` : 'Campanhas, Imagens e Vídeos';
         if (footer) footer.classList.add('hidden');
         if (clearBtn) clearBtn.classList.add('hidden');
         renderMidiaMain();
+      } else if (state.view === 'skills') {
+        if (titleEl) titleEl.textContent = 'Skills';
+        if (subEl) subEl.textContent = 'Conhecimentos e arquivos (até 5 por skill) acessíveis com @';
+        if (footer) footer.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        renderSkillsMain();
+      } else if (state.view === 'agents') {
+        if (titleEl) titleEl.textContent = 'Agentes do Noko Bot';
+        if (subEl) subEl.textContent = 'Especialistas que dividem tarefas no modelo Noko Bot';
+        if (footer) footer.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        renderAgentsMain();
       } else {
         const div = getActiveDivision();
         const parentProj = div.projectId ? state.db.projects.find(p => p.id === div.projectId) : null;

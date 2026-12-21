@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.26",
-  "buildNumber": 51,
+  "centralVersion": "0.2.27",
+  "buildNumber": 52,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.26 Beta — Envio de Arquivos no Noko Bot, Áudio com Ondas Sonoras & Chat Limpo",
+  "title": "Atualização v0.2.27 Beta — Noko Bot Skills, Agentes, Múltiplas Imagens & Vídeos Motion",
   "notes": [
-    "Noko Bot v0.0.10 (envio de arquivos/imagens + leitura em voz alta das respostas com barra superior de áudio, pausa e ondas sonoras progressivas), Chat v0.0.8 (player de áudio com ondas sonoras progressivas, barra superior e remoção do texto 'arquivo de áudio') e Estética v0.1.17 (removido gerador de I.A. da Anamnese)."
+    "Noko Bot v0.0.11: geração de múltiplas imagens simultâneas, Agentes especialistas que dividem tarefas no modelo Noko Bot, campanhas organizadas em UI Inteligente, geração interna de vídeos Motion Graphics com 3 músicas embutidas, barra lateral 'Funções' e nova função Skills (texto + até 5 arquivos, acesso direto por @nome-da-skill e permissão Sim / Não / Não pergunte novamente)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 50930
+      "size": 52889
     },
     {
       "path": "assets/app.css",
-      "size": 176759
+      "size": 176932
     },
     {
       "path": "assets/app.js",
-      "size": 1215271
+      "size": 1217657
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -79,7 +79,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 186489
+      "size": 235919
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -491,10 +491,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.10",
+      "latestVersion": "0.0.11",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.11",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.11 Beta",
+          "notes": [
+            "Seção 'Funções' na barra lateral reunindo Mídia (Campanhas, Protocolos, Imagens e Vídeos), Skills e Agentes.",
+            "Skills personalizadas com texto e até 5 arquivos anexados: aparecem direto pelo nome no @ e exibem confirmação de permissão (Sim, Não, Sim não pergunte novamente, Não não pergunte novamente).",
+            "Agentes especialistas no modelo Noko Bot (Estrategista, Redator, Visual & Motion + agentes personalizados) dividindo tarefas.",
+            "Múltiplas imagens geradas automaticamente por resposta, @campanha organizada em tópicos da UI Inteligente e gerador interno de vídeos Motion Graphics com 3 músicas nativas e download."
+          ]
+        },
         {
           "version": "0.0.10",
           "date": "21/12/2026",

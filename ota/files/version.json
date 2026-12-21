@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.26",
-  "buildNumber": 51,
+  "centralVersion": "0.2.27",
+  "buildNumber": 52,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.10 (envio de arquivos/imagens + leitura em voz alta das respostas com barra superior de áudio, pausa e ondas sonoras progressivas), Chat v0.0.8 (player de áudio com ondas sonoras progressivas, barra superior e remoção do texto 'arquivo de áudio') e Estética v0.1.17 (removido gerador de I.A. da Anamnese)."
+    "Noko Bot v0.0.11: geração de múltiplas imagens simultâneas, Agentes especialistas que dividem tarefas no modelo Noko Bot, campanhas organizadas em UI Inteligente, geração interna de vídeos Motion Graphics com 3 músicas embutidas, barra lateral 'Funções' e nova função Skills (texto + até 5 arquivos, acesso direto por @nome-da-skill e permissão Sim / Não / Não pergunte novamente)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.27",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.27 Beta — Noko Bot Skills, Agentes, Múltiplas Imagens & Vídeos Motion",
+      "notes": [
+        "Noko Bot v0.0.11: barra lateral atualizada para 'Funções' reunindo Mídia, Skills e Agentes.",
+        "Noko Bot v0.0.11: nova função Skills (texto + até 5 arquivos anexados); cada skill criada aparece diretamente pelo nome no menu @ com caixa de permissão (Sim, Não, Sim não pergunte novamente, Não não pergunte novamente).",
+        "Noko Bot v0.0.11: Agentes especialistas (Estrategista, Redator, Visual & Motion + criação de agentes personalizados) dividindo tarefas automaticamente no modelo Noko Bot.",
+        "Noko Bot v0.0.11: geração de múltiplas imagens (até 4 por resposta), @campanha estruturada obrigatoriamente em UI Inteligente por tópicos e gerador interno de vídeos Motion Graphics com 3 músicas embutidas (Suave & Elegante, Batida Moderna e Cinematográfico) e download em vídeo."
+      ]
+    },
     {
       "version": "0.2.26",
       "date": "21/12/2026",
@@ -699,10 +710,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.10",
+      "latestVersion": "0.0.11",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.11",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.11 Beta",
+          "notes": [
+            "Seção 'Funções' na barra lateral reunindo Mídia (Campanhas, Protocolos, Imagens e Vídeos), Skills e Agentes.",
+            "Skills personalizadas com texto e até 5 arquivos anexados: aparecem direto pelo nome no @ e exibem confirmação de permissão (Sim, Não, Sim não pergunte novamente, Não não pergunte novamente).",
+            "Agentes especialistas no modelo Noko Bot (Estrategista, Redator, Visual & Motion + agentes personalizados) dividindo tarefas.",
+            "Múltiplas imagens geradas automaticamente por resposta, @campanha organizada em tópicos da UI Inteligente e gerador interno de vídeos Motion Graphics com 3 músicas nativas e download."
+          ]
+        },
         {
           "version": "0.0.10",
           "date": "21/12/2026",
