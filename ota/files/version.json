@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.18",
-  "buildNumber": 43,
+  "centralVersion": "0.2.19",
+  "buildNumber": 44,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.7: seletor de modelos (Noko Flash padrão + Noko Bot avançado), @pesquisa com fontes clicáveis que abrem no navegador padrão, Configurações limpas com Memória abrindo ao clicar (PLN e Rede Neural rodando apenas integrados nos bastidores) e leitura real dos dados do app Estética (Clientes, Produtos, Procedimentos e Agenda)."
+    "Noko Bot v0.0.8: aba Protocolos na barra lateral unificada em Mídia (Campanhas, Protocolos e Imagens), nova função @campanha para planejar e editar campanhas completas (posts, vídeos, stories) e geração real de imagens via Cloudflare Workers AI (Flux-1-Schnell / SDXL)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.19",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.19 Beta — Mídia, @campanha & Geração de Imagens Cloudflare AI",
+      "notes": [
+        "Noko Bot v0.0.8: barra lateral atualizada de Protocolos para Mídia, reunindo Campanhas, Protocolos e Imagens geradas.",
+        "Noko Bot v0.0.8: nova opção @campanha no menu @ para criar e editar campanhas completas conversando (ex.: 2 posts, 2 vídeos e 1 story) com legendas copiáveis e roteiros.",
+        "Noko Bot v0.0.8: geração real de imagens integrada ao Cloudflare Workers AI (Flux-1-Schnell / SDXL) direto no chat e nas campanhas, com download e galeria em Mídia → Imagens."
+      ]
+    },
     {
       "version": "0.2.18",
       "date": "21/12/2026",
@@ -561,10 +571,20 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.7",
+      "latestVersion": "0.0.8",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.8",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.8 Beta",
+          "notes": [
+            "Seção Protocolos na barra lateral renomeada para Mídia (com abas Campanhas, Protocolos e Imagens).",
+            "Nova função @campanha no menu @ para estruturar e editar campanhas completas (posts, vídeos, stories, legendas copiáveis e artes).",
+            "Geração real de imagens integrada via Cloudflare Workers AI (Flux-1-Schnell / SDXL) sem cards, com galeria e download em Mídia → Imagens."
+          ]
+        },
         {
           "version": "0.0.7",
           "date": "21/12/2026",

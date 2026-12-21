@@ -127,7 +127,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.7 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.8 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -162,6 +162,7 @@
     const DB_KEY = 'noko_bot_db_v2';
     const LEGACY_DB_KEY = 'noko_bot_db_v1';
     const AI_ENDPOINT = 'https://fenix-social-ai.genigvmg.workers.dev/ai';
+    const IMAGE_ENDPOINT = 'https://fenix-social-ai.genigvmg.workers.dev/image';
     const isEmbedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -175,16 +176,22 @@
         projects: [],
         divisions: [],
         protocols: [],
+        campaigns: [],
+        images: [],
         memories: [],
         feedbackLessons: [],
         settings: { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true, model: 'noko-flash' },
         neuralNet: null,
       },
-      view: 'chat', // 'chat' | 'protocols' | 'settings'
+      view: 'chat', // 'chat' | 'midia' | 'settings'
+      midiaTab: 'campaigns', // 'campaigns' | 'protocols' | 'images'
       settingsTab: 'home', // 'home' | 'memory' | 'feedback'
       activeId: 'geral',
       selectedProtocolId: null,
+      selectedCampaignId: null,
       protocolSearch: '',
+      confirmDeleteCampaignId: null,
+      generatingImages: {}, // promptKey -> true
       sending: false,
       creatingProject: false,
       creatingChatForProject: undefined,
@@ -232,6 +239,8 @@
           state.db.projects = Array.isArray(raw.projects) ? raw.projects : [];
           state.db.divisions = Array.isArray(raw.divisions) ? raw.divisions : [];
           state.db.protocols = Array.isArray(raw.protocols) ? raw.protocols : [];
+          state.db.campaigns = Array.isArray(raw.campaigns) ? raw.campaigns : [];
+          state.db.images = Array.isArray(raw.images) ? raw.images : [];
           state.db.memories = Array.isArray(raw.memories) ? raw.memories : [];
           state.db.feedbackLessons = Array.isArray(raw.feedbackLessons) ? raw.feedbackLessons : [];
           state.db.settings = {
@@ -610,13 +619,7 @@
       render();
     };
 
-    // ---- Protocols View ----
-    window.openProtocolsView = (protocolId = null) => {
-      state.view = 'protocols';
-      state.selectedProtocolId = protocolId;
-      document.getElementById('mobileDrawer').classList.add('hidden');
-      render();
-    };
+    // ---- Protocols View (integrado dentro de Mídia) ----
 
     window.startNewProtocolInChat = () => {
       state.view = 'chat';
@@ -673,7 +676,147 @@
       } catch {}
     };
 
-    // ---- @ Mention System (@protocolos no Estética + @pesquisa em ambos) ----
+    function getClinicCampaigns() {
+      return (state.db.campaigns || [])
+        .filter(c => !isEsteticaMode || !activeClinicKey || !c.clinicId || c.clinicId === activeClinicKey)
+        .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    }
+
+    function getClinicImages() {
+      return (state.db.images || [])
+        .filter(im => !isEsteticaMode || !activeClinicKey || !im.clinicId || im.clinicId === activeClinicKey)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    window.openMidiaView = (tab = null, itemId = null) => {
+      state.view = 'midia';
+      if (tab) state.midiaTab = tab;
+      else if (!state.midiaTab) state.midiaTab = 'campaigns';
+      state.selectedProtocolId = (state.midiaTab === 'protocols' && itemId) ? itemId : null;
+      state.selectedCampaignId = (state.midiaTab === 'campaigns' && itemId) ? itemId : null;
+      document.getElementById('mobileDrawer').classList.add('hidden');
+      render();
+    };
+
+    window.openProtocolsView = (protocolId = null) => {
+      openMidiaView('protocols', protocolId);
+    };
+
+    window.startNewCampaignInChat = () => {
+      state.view = 'chat';
+      if (!state.activeTools.includes('campanha')) state.activeTools.push('campanha');
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('msgInput');
+        if (el) { el.focus(); el.placeholder = 'Descreva sua campanha (ex.: Campanha Natal Day com 2 posts, 2 vídeos e 1 story)...'; }
+      }, 30);
+    };
+
+    window.editCampaignInChat = (campId) => {
+      const c = (state.db.campaigns || []).find(x => x.id === campId);
+      if (!c) return;
+      let targetDiv = c.chatId ? state.db.divisions.find(d => d.id === c.chatId) : null;
+      if (!targetDiv) {
+        const id = 'div_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+        targetDiv = {
+          id,
+          name: (c.title || 'Campanha').slice(0, 48),
+          kind: isEsteticaMode ? 'clinic' : 'custom',
+          projectId: null,
+          activeCampaignId: c.id,
+          messages: [{ role: 'assistant', text: c.rawContent, campaignId: c.id, campaignRev: c.revision || 1, at: c.createdAt || Date.now() }],
+          createdAt: Date.now(),
+        };
+        state.db.divisions.push(targetDiv);
+        c.chatId = id;
+      } else {
+        targetDiv.activeCampaignId = c.id;
+      }
+      state.view = 'chat';
+      state.activeId = targetDiv.id;
+      if (!state.activeTools.includes('campanha')) state.activeTools.push('campanha');
+      saveDb();
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('msgInput');
+        if (el) { el.focus(); el.placeholder = `O que deseja ajustar na campanha "${c.title}"?`; }
+      }, 40);
+    };
+
+    window.deleteCampaign = (id) => {
+      state.db.campaigns = (state.db.campaigns || []).filter(c => c.id !== id);
+      if (state.selectedCampaignId === id) state.selectedCampaignId = null;
+      state.confirmDeleteCampaignId = null;
+      saveDb();
+      render();
+    };
+
+    window.deleteSavedImage = (id) => {
+      state.db.images = (state.db.images || []).filter(im => im.id !== id);
+      saveDb();
+      render();
+    };
+
+    window.downloadGeneratedImage = (imgId) => {
+      const im = (state.db.images || []).find(x => x.id === imgId);
+      if (!im || !im.dataUrl) return;
+      const safeName = (im.title || 'noko-imagem').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.jpg';
+      try {
+        if (window.fenixAndroid && window.fenixAndroid.downloadBase64File) {
+          window.fenixAndroid.downloadBase64File(safeName, 'image/jpeg', im.dataUrl);
+          return;
+        }
+      } catch {}
+      const a = document.createElement('a');
+      a.href = im.dataUrl;
+      a.download = safeName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    window.generateCloudflareImage = async (promptKey, titleEnc, promptEnc) => {
+      if (state.generatingImages[promptKey]) return;
+      const title = decodeURIComponent(titleEnc || 'Imagem gerada');
+      const prompt = decodeURIComponent(promptEnc || '');
+      if (!prompt) return;
+      state.generatingImages[promptKey] = true;
+      render();
+      try {
+        const res = await fetch(IMAGE_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, steps: 4 }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data || !data.image) {
+          throw new Error(data?.error || 'Não foi possível gerar a imagem agora.');
+        }
+        const imgId = 'img_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+        // Remove previous image for same promptKey if regenerating
+        state.db.images = (state.db.images || []).filter(x => x.promptKey !== promptKey);
+        state.db.images.unshift({
+          id: imgId,
+          promptKey,
+          clinicId: activeClinicKey,
+          title,
+          prompt,
+          model: data.model || 'cloudflare-flux',
+          dataUrl: data.image,
+          createdAt: Date.now(),
+        });
+        // Keep up to 12 images to respect localStorage quota
+        if (state.db.images.length > 12) state.db.images = state.db.images.slice(0, 12);
+        saveDb();
+      } catch (err) {
+        alert(err?.message || 'Erro ao gerar imagem na Cloudflare.');
+      } finally {
+        delete state.generatingImages[promptKey];
+        render();
+      }
+    };
+
+    // ---- @ Mention System (@protocolos, @campanha, @pesquisa) ----
     function getAvailableTools() {
       const list = [];
       if (isEsteticaMode) {
@@ -681,11 +824,19 @@
           id: 'protocolos',
           label: '@protocolos',
           title: 'Protocolos',
-          desc: 'Gera, estrutura e edita protocolos estéticos salvos automaticamente em Protocolos',
+          desc: 'Gera, estrutura e edita protocolos estéticos salvos em Mídia',
           icon: 'clipboard-list',
           badge: 'Estética',
         });
       }
+      list.push({
+        id: 'campanha',
+        label: '@campanha',
+        title: 'Campanha',
+        desc: 'Cria e conversa sobre campanhas (posts, vídeos, stories e geração de imagens)',
+        icon: 'megaphone',
+        badge: 'Mídia',
+      });
       list.push({
         id: 'pesquisa',
         label: '@pesquisa',
@@ -1201,7 +1352,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         buf = [];
       };
 
-      const openRe = /^:::(protocol|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
+      const openRe = /^:::(protocol|campaign|image_prompt|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
       let i = 0;
       while (i < lines.length) {
         const openMatch = lines[i].trim().match(openRe);
@@ -1276,6 +1427,74 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
                   </div>
                 </div>
               ` : ''}
+            </div>
+          `;
+        } else if (kind === 'campaign') {
+          const innerHtml = renderSmartUI(body, { ...opts, nested: true });
+          const campId = opts.campaignId || '';
+          const revLabel = opts.campaignRev && opts.campaignRev > 1 ? `Campanha atualizada (v${opts.campaignRev})` : 'Salvo automaticamente em Mídia → Campanhas';
+          out += `
+            <div class="my-2 overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-xs dark:border-zinc-700 dark:bg-zinc-950">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-900 px-4 py-3 text-white dark:border-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="megaphone" class="h-4 w-4 shrink-0"></i>
+                  <span class="text-xs font-extrabold tracking-tight sm:text-sm">${esc(title || 'Campanha Estruturada')}</span>
+                </div>
+                <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold dark:bg-black/10">Campanha</span>
+              </div>
+              <div class="space-y-3 p-4">${innerHtml}</div>
+              ${!opts.hideSaveFooter && campId ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900/70">
+                  <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                    <i data-lucide="check-circle-2" class="h-3.5 w-3.5"></i> ${revLabel}
+                  </span>
+                  <button type="button" onclick="openMidiaView('campaigns', '${campId}')" class="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">Abrir em Mídia</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        } else if (kind === 'image_prompt') {
+          const cleanPrompt = body.replace(/\s+/g, ' ').trim();
+          const promptKey = 'pk_' + btoa(unescape(encodeURIComponent((title + '|' + cleanPrompt).slice(0, 80)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
+          const existingImg = (state.db.images || []).find(im => im.promptKey === promptKey);
+          const isGen = Boolean(state.generatingImages[promptKey]);
+          const titleEnc = encodeURIComponent(title || 'Imagem Noko');
+          const promptEnc = encodeURIComponent(cleanPrompt);
+          out += `
+            <div class="my-2.5 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3.5 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <span class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-800 dark:text-zinc-200">
+                  <i data-lucide="image" class="h-3.5 w-3.5 text-rose-500"></i>
+                  <span>${esc(title || 'Imagem gerada')}</span>
+                </span>
+                <div class="flex items-center gap-1.5">
+                  ${existingImg ? `
+                    <button type="button" onclick="downloadGeneratedImage('${existingImg.id}')"
+                      class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
+                      <i data-lucide="download" class="h-3 w-3"></i><span>Baixar</span>
+                    </button>
+                  ` : ''}
+                  <button type="button" ${isGen ? 'disabled' : ''} onclick="generateCloudflareImage('${promptKey}', '${titleEnc}', '${promptEnc}')"
+                    class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950">
+                    <i data-lucide="${isGen ? 'loader-2' : 'sparkles'}" class="h-3 w-3 ${isGen ? 'animate-spin' : ''}"></i>
+                    <span>${isGen ? 'Gerando...' : (existingImg ? 'Regerar' : 'Gerar imagem')}</span>
+                  </button>
+                </div>
+              </div>
+              ${existingImg ? `
+                <div class="bg-zinc-950/5 p-2 dark:bg-black/30">
+                  <img src="${existingImg.dataUrl}" alt="${esc(title)}" class="mx-auto max-h-[420px] w-full rounded-xl object-contain" />
+                </div>
+              ` : isGen ? `
+                <div class="flex items-center justify-center gap-2 px-4 py-8 text-xs text-zinc-500">
+                  <i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i>
+                  <span>Gerando imagem com Cloudflare AI...</span>
+                </div>
+              ` : `
+                <div class="px-3.5 py-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p class="line-clamp-2">${esc(cleanPrompt)}</p>
+                </div>
+              `}
             </div>
           `;
         } else if (kind === 'copy') {
@@ -1589,20 +1808,21 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         </section>
       `;
 
-      // 2. PROTOCOLOS (somente no modo Estética, dividido entre Projetos e Conversas)
-      const protocolsHtml = isEsteticaMode ? `
+      // 2. MÍDIA (Campanhas, Protocolos no Estética e Imagens geradas)
+      const totalMidia = getClinicCampaigns().length + (isEsteticaMode ? protocols.length : 0) + getClinicImages().length;
+      const protocolsHtml = `
         <section class="border-t border-zinc-200 pt-3 space-y-1.5 dark:border-zinc-800">
-          <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Protocolos</p>
-          <button type="button" onclick="openProtocolsView()"
-            class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${state.view === 'protocols' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
+          <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Mídia</p>
+          <button type="button" onclick="openMidiaView()"
+            class="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${state.view === 'midia' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
             <span class="flex items-center gap-2">
-              <i data-lucide="clipboard-list" class="h-3.5 w-3.5"></i>
-              <span>Protocolos feitos</span>
+              <i data-lucide="clapperboard" class="h-3.5 w-3.5"></i>
+              <span>Mídia</span>
             </span>
-            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${state.view === 'protocols' ? 'bg-white/20 dark:bg-black/15' : 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${protocols.length}</span>
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${state.view === 'midia' ? 'bg-white/20 dark:bg-black/15' : 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${totalMidia}</span>
           </button>
         </section>
-      ` : '';
+      `;
 
       // 3. CONVERSAS (chats avulsos)
       const chatsHtml = `
@@ -1643,6 +1863,170 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           <svg viewBox="0 0 40 40" class="pointer-events-none absolute top-7 right-6 h-7 w-7 fill-zinc-900 dark:fill-zinc-100" aria-hidden="true">
             <path d="M20 2 Q22 17 38 20 Q22 23 20 38 Q18 23 2 20 Q18 17 20 2 Z" />
           </svg>
+        </div>
+      `;
+    }
+
+    function renderMidiaMain() {
+      const box = document.getElementById('chatContainer');
+      if (!box) return;
+      const camps = getClinicCampaigns();
+      const protos = getClinicProtocols();
+      const imgs = getClinicImages();
+      if (!isEsteticaMode && state.midiaTab === 'protocols') state.midiaTab = 'campaigns';
+
+      const tabsHtml = `
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl border border-zinc-200 bg-white p-1 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+            <button type="button" onclick="openMidiaView('campaigns')"
+              class="rounded-lg px-3 py-1.5 font-semibold transition ${state.midiaTab === 'campaigns' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}">
+              Campanhas (${camps.length})
+            </button>
+            ${isEsteticaMode ? `
+              <button type="button" onclick="openMidiaView('protocols')"
+                class="rounded-lg px-3 py-1.5 font-semibold transition ${state.midiaTab === 'protocols' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}">
+                Protocolos (${protos.length})
+              </button>
+            ` : ''}
+            <button type="button" onclick="openMidiaView('images')"
+              class="rounded-lg px-3 py-1.5 font-semibold transition ${state.midiaTab === 'images' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'}">
+              Imagens (${imgs.length})
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="startNewCampaignInChat()"
+              class="inline-flex h-8 items-center gap-1.5 rounded-xl bg-zinc-900 px-3 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+              <i data-lucide="megaphone" class="h-3.5 w-3.5"></i><span>Nova @campanha</span>
+            </button>
+            ${isEsteticaMode ? `
+              <button type="button" onclick="startNewProtocolInChat()"
+                class="inline-flex h-8 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+                <i data-lucide="clipboard-list" class="h-3.5 w-3.5"></i><span>@protocolos</span>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      if (state.midiaTab === 'protocols' && isEsteticaMode) {
+        renderProtocolsMain();
+        box.innerHTML = tabsHtml + box.innerHTML;
+        return;
+      }
+
+      if (state.midiaTab === 'images') {
+        box.innerHTML = tabsHtml + `
+          <div class="space-y-4">
+            ${imgs.length ? `
+              <div class="grid gap-3 sm:grid-cols-2">
+                ${imgs.map(im => `
+                  <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="aspect-square bg-zinc-100 dark:bg-zinc-950">
+                      <img src="${im.dataUrl}" alt="${esc(im.title)}" class="h-full w-full object-cover" />
+                    </div>
+                    <div class="p-3">
+                      <p class="truncate text-xs font-bold">${esc(im.title || 'Imagem gerada')}</p>
+                      <p class="mt-0.5 line-clamp-2 text-[11px] text-zinc-500 dark:text-zinc-400">${esc(im.prompt || '')}</p>
+                      <div class="mt-3 flex items-center justify-between gap-2">
+                        <button type="button" onclick="downloadGeneratedImage('${im.id}')"
+                          class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                          <i data-lucide="download" class="h-3 w-3"></i><span>Baixar</span>
+                        </button>
+                        <button type="button" onclick="deleteSavedImage('${im.id}')" title="Excluir imagem"
+                          class="rounded-lg border border-zinc-200 p-1.5 text-zinc-500 hover:border-red-300 hover:text-red-600 dark:border-zinc-700">
+                          <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
+                <img src="../../assets/noko/noko-confuso-dark.png" alt="Sem imagens" class="block h-24 w-24 object-contain dark:hidden" />
+                <img src="../../assets/noko/noko-confuso-light.png" alt="Sem imagens" class="hidden h-24 w-24 object-contain dark:block" />
+                <p class="mt-3 text-sm font-bold">Nenhuma imagem gerada ainda</p>
+                <p class="mt-1 max-w-sm text-xs text-zinc-500 dark:text-zinc-400">Peça no chat para o Noko gerar uma imagem ou crie uma <strong>@campanha</strong> e clique em <strong>Gerar imagem</strong>.</p>
+              </div>
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // Aba Campanhas
+      if (state.selectedCampaignId) {
+        const camp = camps.find(c => c.id === state.selectedCampaignId);
+        if (camp) {
+          box.innerHTML = tabsHtml + `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="state.selectedCampaignId=null;render();"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                  <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Todas as campanhas</span>
+                </button>
+                <button type="button" onclick="editCampaignInChat('${camp.id}')"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                  <i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Editar no Chat</span>
+                </button>
+              </div>
+              <div class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                <p class="text-[11px] font-semibold text-zinc-500">Atualizada em ${fmtDate(camp.updatedAt || camp.createdAt)}</p>
+                <div class="mt-3 space-y-3">${renderSmartUI(camp.rawContent, { hideSaveFooter: true })}</div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+      }
+
+      box.innerHTML = tabsHtml + `
+        <div class="space-y-4">
+          ${camps.length ? `
+            <div class="grid gap-3 sm:grid-cols-2">
+              ${camps.map(c => `
+                <div class="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
+                        <i data-lucide="megaphone" class="h-3 w-3"></i> Campanha
+                      </span>
+                      <span class="text-[10px] text-zinc-400">${fmtDate(c.updatedAt || c.createdAt)}</span>
+                    </div>
+                    <h3 class="mt-2.5 text-sm font-bold leading-snug">${esc(c.title)}</h3>
+                    <p class="mt-1 line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">${esc(c.summary || '')}</p>
+                  </div>
+                  <div class="mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="openMidiaView('campaigns', '${c.id}')"
+                        class="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Visualizar</button>
+                      <button type="button" onclick="editCampaignInChat('${c.id}')"
+                        class="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-[11px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Editar</button>
+                    </div>
+                    ${state.confirmDeleteCampaignId === c.id ? `
+                      <button type="button" onclick="deleteCampaign('${c.id}')" class="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-bold text-white">Confirmar</button>
+                    ` : `
+                      <button type="button" onclick="state.confirmDeleteCampaignId='${c.id}';render();" title="Excluir"
+                        class="rounded-lg border border-zinc-200 p-1.5 text-zinc-500 hover:border-red-300 hover:text-red-600 dark:border-zinc-700">
+                        <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                      </button>
+                    `}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
+              <img src="../../assets/noko/noko-confuso-dark.png" alt="Sem campanhas" class="block h-24 w-24 object-contain dark:hidden" />
+              <img src="../../assets/noko/noko-confuso-light.png" alt="Sem campanhas" class="hidden h-24 w-24 object-contain dark:block" />
+              <p class="mt-3 text-sm font-bold">Nenhuma campanha criada ainda</p>
+              <p class="mt-1 max-w-sm text-xs text-zinc-500 dark:text-zinc-400">Digite <strong>@campanha</strong> no chat (ex.: <em>Campanha Natal Day</em>) para o Noko estruturar posts, vídeos, stories e imagens.</p>
+              <button type="button" onclick="startNewCampaignInChat()"
+                class="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-4 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="megaphone" class="h-3.5 w-3.5"></i><span>Criar primeira campanha</span>
+              </button>
+            </div>
+          `}
         </div>
       `;
     }
@@ -1816,7 +2200,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
             : '';
           return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap dark:bg-zinc-100 dark:text-zinc-950">${tagsHtml}${esc(m.text)}</div></div>`;
         }
-        const rendered = renderSmartUI(m.text, { protocolId: m.protocolId || '', protocolRev: m.protocolRev || 1 });
+        const rendered = renderSmartUI(m.text, { protocolId: m.protocolId || '', protocolRev: m.protocolRev || 1, campaignId: m.campaignId || '', campaignRev: m.campaignRev || 1 });
         const msgKey = `${div.id}::${msgIdx}`;
         const isFbOpen = state.openFeedbackKey === msgKey;
         const fbVote = m.feedback || '';
@@ -2249,8 +2633,13 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
       if (/(?:^|\s)@pesquisa\b/i.test(txt) && !usedTools.includes('pesquisa')) {
         usedTools.push('pesquisa');
       }
+      if (/(?:^|\s)@campanha\b/i.test(txt) && !usedTools.includes('campanha')) {
+        usedTools.push('campanha');
+      }
       const isProtocolRequest = isEsteticaMode && usedTools.includes('protocolos');
+      const isCampaignRequest = usedTools.includes('campanha');
       const isSearchRequest = usedTools.includes('pesquisa');
+      const isDirectImageRequest = /\b(gere|gerar|crie|criar|fa[çc]a|fazer)\s+(uma\s+)?(imagem|foto|arte|ilustra[çc][aã]o)\b/i.test(txt);
 
       input.value = '';
       input.style.height = 'auto';
@@ -2372,7 +2761,38 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
           ? `Você é Noko, especialista em Estética Avançada, Anatomia Facial/Cervical e Saúde Integrativa da clínica "${clinicNameParam}".`
           : `Você é Noko, assistente inteligente da Noko Tech com conhecimento geral confiável (produtividade, escrita, negócios, estudos, tecnologia e bem-estar/saúde integrativa).`;
 
-        const system = `${roleContext}\n${modelDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}\n${silentDirectives}`;
+        const activeCamp = div.activeCampaignId
+          ? (state.db.campaigns || []).find(c => c.id === div.activeCampaignId)
+          : null;
+        const isEditingExistingCamp = Boolean(activeCamp) && (
+          isCampaignRequest ||
+          /\b(campanha|post|v[ií]deo|reels|stor|edita|altera|muda|troca|adiciona|ajusta)\b/i.test(txt)
+        );
+
+        const campaignInstructions = (isCampaignRequest || isEditingExistingCamp)
+          ? `
+MODO @CAMPANHA ATIVADO!
+REGRA OBRIGATÓRIA DE FORMATO:
+1. PRIMEIRO, converse brevemente com o usuário FORA da caixa (1–2 frases sobre a estratégia da campanha ou ajustes feitos).
+2. EM SEGUIDA, estruture a campanha completa DENTRO de :::campaign[Nome Criativo da Campanha] ... ::: contendo:
+   - :::grid[Visão Geral] com Objetivo, Público, Período e Entregáveis (ex.: 2 Posts, 2 Vídeos/Reels, 1 Story).
+   - Cronograma em :::table[Calendário de Publicações] (Dia | Formato | Tema | Objetivo).
+   - Legendas prontas para copiar em :::copy[Legenda — Post 1] ... ::: e roteiros de vídeo/stories em :::steps[...] ou :::checklist[...].
+   - Para 1 ou 2 peças visuais da campanha, inclua blocos :::image_prompt[Título da Arte] com um prompt fotográfico detalhado em INGLÊS (descrevendo iluminação, cenário, estética e composição — SEM texto escrito dentro da imagem) para gerar a imagem real direto na Cloudflare AI!
+${activeCamp && isEditingExistingCamp
+  ? `VOCÊ ESTÁ EDITANDO A CAMPANHA EXISTENTE "${activeCamp.title}". Conteúdo atual:\n---\n${activeCamp.rawContent}\n---\nAplique as alterações pedidas e retorne a campanha atualizada dentro de :::campaign[Título] ... :::.`
+  : ''}`
+          : '';
+
+        const imagePromptInstruction = `
+GERAÇÃO DE IMAGENS REAIS (Cloudflare AI Flux):
+Sempre que o usuário pedir para gerar/criar uma imagem ou foto, emita um bloco:
+:::image_prompt[Título da Imagem]
+<prompt visual detalhado em INGLÊS descrevendo sujeito, luz, câmera, cores, ambiente e estilo fotográfico, sem texto na imagem>
+:::
+O app gera e exibe a imagem real automaticamente (sem cards ou recortes)!`;
+
+        const system = `${roleContext}\n${modelDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
 
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
@@ -2381,8 +2801,8 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
             prompt: `${recent}\nNoko:`,
             system,
             modelTier: isAdvancedModel ? 'pro' : 'flash',
-            maxTokens: (isProtocolRequest || isEditingExistingProto) ? 1800 : (isAdvancedModel ? 1600 : 900),
-            temperature: (isProtocolRequest || isEditingExistingProto) ? 0.42 : (isAdvancedModel ? 0.38 : 0.32),
+            maxTokens: (isProtocolRequest || isEditingExistingProto || isCampaignRequest || isEditingExistingCamp) ? 1900 : (isAdvancedModel ? 1600 : 900),
+            temperature: (isProtocolRequest || isEditingExistingProto || isCampaignRequest || isEditingExistingCamp) ? 0.48 : (isAdvancedModel ? 0.38 : 0.32),
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -2471,11 +2891,74 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
           state.activeTools = state.activeTools.filter(t => t !== 'protocolos');
         }
 
+        // Salva/atualiza Campanha quando @campanha estiver ativo
+        let savedCampaignId = '';
+        let savedCampaignRev = 1;
+        const hasCampBlock = /:::campaign\[/i.test(reply);
+        if (isCampaignRequest || (isEditingExistingCamp && hasCampBlock)) {
+          const cm = reply.match(/:::campaign\[([^\]]+)\]/i);
+          const campTitle = (cm && cm[1] && cm[1].trim())
+            ? cm[1].replace(/[*#`]/g, '').trim().slice(0, 90)
+            : (activeCamp ? activeCamp.title : deriveLocalChatTitle(txt));
+          if (!hasCampBlock) {
+            reply = `Estruturei a campanha completa para você:\n\n:::campaign[${campTitle}]\n${reply}\n:::`;
+          } else {
+            reply = reply.replace(/:::campaign\[[^\]]*\]/i, `:::campaign[${campTitle}]`);
+          }
+          const campBoxMatch = reply.match(/:::campaign\[[^\]]*\][\s\S]*:::/i);
+          const campOnly = campBoxMatch ? campBoxMatch[0] : reply;
+          const campSummary = campOnly
+            .replace(/:::[a-z_]+(?:\[[^\]]*\])?/gi, ' ')
+            .replace(/:::/g, ' ')
+            .replace(/\{[a-z]+:([^}]+)\}/gi, '$1')
+            .replace(/[*#=|]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 140);
+
+          if (activeCamp && isEditingExistingCamp) {
+            activeCamp.title = campTitle;
+            activeCamp.summary = campSummary;
+            activeCamp.rawContent = campOnly;
+            activeCamp.updatedAt = Date.now();
+            activeCamp.revision = (activeCamp.revision || 1) + 1;
+            savedCampaignId = activeCamp.id;
+            savedCampaignRev = activeCamp.revision;
+          } else {
+            savedCampaignId = 'camp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+            savedCampaignRev = 1;
+            state.db.campaigns.unshift({
+              id: savedCampaignId,
+              clinicId: activeClinicKey,
+              title: campTitle,
+              summary: campSummary,
+              rawContent: campOnly,
+              chatId: div.id,
+              revision: 1,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+            div.activeCampaignId = savedCampaignId;
+          }
+          state.activeTools = state.activeTools.filter(t => t !== 'campanha');
+        }
+
         if (isSearchRequest) {
           state.activeTools = state.activeTools.filter(t => t !== 'pesquisa');
         }
 
-        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, sources: searchSources, nlpFeatures: nlp.features, at: Date.now() });
+        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, campaignId: savedCampaignId, campaignRev: savedCampaignRev, sources: searchSources, nlpFeatures: nlp.features, at: Date.now() });
+
+        // Se o usuário pediu diretamente para gerar uma imagem, já dispara o gerador da Cloudflare automaticamente!
+        if (isDirectImageRequest) {
+          const imMatch = reply.match(/:::image_prompt\[([^\]]*)\]\s*\n([\s\S]*?)\n?:::/i);
+          if (imMatch && imMatch[2]) {
+            const iTitle = (imMatch[1] || 'Imagem Noko').trim();
+            const iPrompt = imMatch[2].replace(/\s+/g, ' ').trim();
+            const pKey = 'pk_' + btoa(unescape(encodeURIComponent((iTitle + '|' + iPrompt).slice(0, 80)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
+            setTimeout(() => generateCloudflareImage(pKey, encodeURIComponent(iTitle), encodeURIComponent(iPrompt)), 80);
+          }
+        }
       } catch (err) {
         div.messages.push({ role: 'assistant', text: 'Não foi possível conectar ao servidor agora. Verifique sua internet e tente novamente.', at: Date.now() });
       } finally {
@@ -2534,12 +3017,12 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
         if (footer) footer.classList.add('hidden');
         if (clearBtn) clearBtn.classList.add('hidden');
         renderSettingsMain();
-      } else if (state.view === 'protocols' && isEsteticaMode) {
-        if (titleEl) titleEl.textContent = 'Protocolos';
-        if (subEl) subEl.textContent = `${clinicNameParam} · Biblioteca de protocolos estruturados`;
+      } else if (state.view === 'midia') {
+        if (titleEl) titleEl.textContent = 'Mídia';
+        if (subEl) subEl.textContent = isEsteticaMode ? `${clinicNameParam} · Campanhas, Protocolos e Imagens` : 'Campanhas e Imagens geradas';
         if (footer) footer.classList.add('hidden');
         if (clearBtn) clearBtn.classList.add('hidden');
-        renderProtocolsMain();
+        renderMidiaMain();
       } else {
         const div = getActiveDivision();
         const parentProj = div.projectId ? state.db.projects.find(p => p.id === div.projectId) : null;
