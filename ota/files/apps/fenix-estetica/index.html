@@ -866,7 +866,9 @@ window.refreshOnlineResps = async function refreshOnlineResps(silent = false) {
         if (Array.isArray(rows)) {
           for (const row of rows) {
             const rid = String(row.id || '');
-            if (!rid || rid.startsWith('link_') || rid.startsWith('fdef_') || deletedSet.has(rid)) continue;
+            if (!rid || rid.startsWith('link_') || rid.startsWith('fdef_')) continue;
+            const clinicRid = rid.startsWith('cli_') ? rid : ('cli_' + rid);
+            if (deletedSet.has(rid) || deletedSet.has(clinicRid)) continue;
             let arr = [];
             try { arr = Array.isArray(row.respostas) ? row.respostas : JSON.parse(row.respostas || '[]'); } catch { arr = []; }
             const meta = arr.find(x => x && x.__meta === true) || {};
@@ -875,22 +877,28 @@ window.refreshOnlineResps = async function refreshOnlineResps(silent = false) {
               || fStr.startsWith(CLINIC_ID + '::');
             if (!belongsToClinic) continue;
             const cleanFormId = meta.formId || (fStr.includes('::') ? fStr.split('::')[1] : fStr);
+            const cleanResps = arr.filter(x => !(x && x.__meta === true));
+            const nameAns = cleanResps.find(x => /nome/i.test(String(x.pergunta || '')) && String(x.resposta || '').trim());
+            const pessoaLabel = (row.pessoa && row.pessoa !== 'Cliente')
+              ? row.pessoa
+              : (nameAns ? String(nameAns.resposta).trim().slice(0, 80) : 'Cliente (Online)');
             const rec = {
-              id: rid,
+              id: clinicRid,
+              relayId: rid,
               formId: cleanFormId || '',
               clientId: meta.clientId || null,
-              pessoa: row.pessoa || 'Cliente',
+              pessoa: pessoaLabel,
               titulo: meta.titulo || 'Anamnese',
               data: row.criado_em || todayISO(),
-              respostas: arr.filter(x => !(x && x.__meta === true)),
+              respostas: cleanResps,
               ts: Number(row.ts) || Date.now(),
             };
-            const existingIdx = DB.resp.findIndex(x => x.id === rid);
+            const existingIdx = DB.resp.findIndex(x => x.id === clinicRid || x.id === rid || x.relayId === rid);
             if (existingIdx < 0) {
               DB.resp.unshift(rec);
               changed = true;
               addedCount++;
-            } else if (Number(rec.ts) > Number(DB.resp[existingIdx].ts || 0)) {
+            } else if (DB.resp[existingIdx].id !== clinicRid || Number(rec.ts) > Number(DB.resp[existingIdx].ts || 0)) {
               DB.resp[existingIdx] = rec;
               changed = true;
             }
@@ -935,7 +943,10 @@ window.refreshOnlineResps = async function refreshOnlineResps(silent = false) {
   }
 
   if (changed) {
-    if (state.nav === 'documentos' && state.docTab === 'formularios' && state.formMode === 'list') {
+    if (
+      (state.nav === 'documentos' && state.docTab === 'formularios' && state.formMode === 'list')
+      || (state.nav === 'clientes' && state.cliTab === 'anamnese')
+    ) {
       renderApp();
     }
     if (!silent) toast(addedCount > 0 ? `${addedCount} nova(s) resposta(s) recebida(s)!` : 'Respostas atualizadas!');
@@ -3093,8 +3104,9 @@ function renderFormularios() {
         <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
           ${resps.length ? resps.map(r => {
             const c = r.clientId ? cliById(r.clientId) : null;
-            return `<div class="flex items-center justify-between px-5 py-3 text-xs">
-              <div><p class="font-medium">${esc(r.titulo || 'Anamnese')}</p><p class="text-zinc-500">${esc(c ? c.nome : 'Sem vínculo')} · ${fmtDate(r.data || '')}</p></div>
+            const nomeExib = c ? c.nome : (r.pessoa && r.pessoa !== 'Cliente' ? r.pessoa : 'Link online');
+            return `<div class="flex items-center justify-between gap-2 px-5 py-3 text-xs">
+              <div class="min-w-0"><p class="truncate font-medium">${esc(r.titulo || 'Anamnese')}</p><p class="truncate text-zinc-500">${esc(nomeExib)} · ${fmtDate(r.data || '')}</p></div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button onclick="viewRespModal('${r.id}')" class="rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700">Visualizar</button>
                 <button onclick="downloadFormRespPdf('${r.id}')" class="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 hover:bg-zinc-100 dark:border-zinc-700" title="Baixar arquivo PDF"><i data-lucide="download" class="h-3 w-3"></i><span>Baixar PDF</span></button>
@@ -5418,13 +5430,16 @@ window.openEditFormModal = (id) => {
 };
 
 window.deleteResp = (rid) => {
-  markDeletedId('resp', rid);
-  DB.resp = DB.resp.filter(x => x.id !== rid);
-  forceRemoteDelete('resp', rid);
-  if (String(rid || '').startsWith('anam_')) {
+  const s = String(rid || '');
+  const relayRid = s.startsWith('cli_anam_') ? s.slice(4) : (s.startsWith('anam_') ? s : '');
+  markDeletedId('resp', s);
+  if (relayRid) markDeletedId('resp', relayRid);
+  DB.resp = DB.resp.filter(x => x.id !== s && (!relayRid || x.id !== relayRid));
+  forceRemoteDelete('resp', s);
+  if (relayRid) {
     ensureAnamRelayAuth().then(relay => {
       if (!relay) return;
-      fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(rid)}`, {
+      fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(relayRid)}`, {
         method: 'DELETE',
         headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + relay.token },
       }).catch(() => {});

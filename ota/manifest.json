@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.23",
-  "buildNumber": 48,
+  "centralVersion": "0.2.24",
+  "buildNumber": 49,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.23 Beta — Correção 'Anamnese não encontrada' no Link Limpo",
+  "title": "Atualização v0.2.24 Beta — Exibição Imediata das Respostas da Anamnese Online",
   "notes": [
-    "Estética v0.1.14: corrigido o erro que impedia o salvamento do link limpo da Anamnese no banco de dados ao clicar em Copiar link (fim do aviso 'Anamnese não encontrada' ao abrir o link no navegador)."
+    "Estética v0.1.15: corrigida a exibição e sincronização das respostas da Anamnese online (fim da colisão de ID na tabela formulario_respostas, atualização automática da interface e exibição do nome preenchido na lista de respostas)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,7 +19,7 @@
     },
     {
       "path": "version.json",
-      "size": 46897
+      "size": 47962
     },
     {
       "path": "assets/app.css",
@@ -27,7 +27,7 @@
     },
     {
       "path": "assets/app.js",
-      "size": 1210621
+      "size": 1211809
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 439406
+      "size": 440394
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -264,10 +264,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.14",
+      "latestVersion": "0.1.15",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.15",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.15 Beta",
+          "notes": [
+            "Corrigida a colisão de ID ao importar respostas do link público da Anamnese para a conta da clínica, garantindo que apareçam imediatamente e fiquem salvas.",
+            "Atualização automática da interface em Documentos → Formulários e Clientes → Anamnese, exibindo automaticamente o nome preenchido pela cliente."
+          ]
+        },
         {
           "version": "0.1.14",
           "date": "21/12/2026",
