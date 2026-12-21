@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.22",
-  "buildNumber": 47,
+  "centralVersion": "0.2.23",
+  "buildNumber": 48,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,18 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.13: corrigida a cópia do link limpo da Anamnese (cópia imediata + janela com status de sincronização no banco, botão Copiar, WhatsApp e Abrir) e adicionado modelo pronto de Anamnese de Ozonioterapia."
+    "Estética v0.1.14: corrigido o erro que impedia o salvamento do link limpo da Anamnese no banco de dados ao clicar em Copiar link (fim do aviso 'Anamnese não encontrada' ao abrir o link no navegador)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.23",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.23 Beta — Correção 'Anamnese não encontrada' no Link Limpo",
+      "notes": [
+        "Estética v0.1.14: corrigido erro de função toast() ausente que interrompia copyAnamneseLink antes de gravar o link limpo no banco de dados.",
+        "Agora ao clicar em Copiar link, o link limpo é copiado, a janela abre imediatamente e a ficha é salva no banco de dados pronta para abrir em qualquer navegador."
+      ]
+    },
     {
       "version": "0.2.22",
       "date": "21/12/2026",
@@ -435,10 +444,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.13",
+      "latestVersion": "0.1.14",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.14",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.14 Beta",
+          "notes": [
+            "Corrigido erro que interrompia a gravação do link limpo da Anamnese no banco de dados (fim do aviso 'Anamnese não encontrada' ao colar o link no navegador)."
+          ]
+        },
         {
           "version": "0.1.13",
           "date": "21/12/2026",
