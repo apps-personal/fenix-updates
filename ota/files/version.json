@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.15",
-  "buildNumber": 40,
+  "centralVersion": "0.2.16",
+  "buildNumber": 41,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,18 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Corrigido definitivamente o aviso de atualização que continuava aparecendo após atualizar (removido falso positivo de versão divergente entre apps e corrigida a versão do Designer em version.json)."
+    "Correção definitiva da tela branca pós-atualização OTA: bundles com nomes fixos (assets/app.js e assets/app.css) para nunca mais haver dessincronia entre index.html e JS no cache do GitHub, além de autorrecuperação no Windows e Android."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.16",
+      "date": "20/12/2026",
+      "title": "Atualização v0.2.16 Beta — Correção Definitiva de Tela Branca OTA",
+      "notes": [
+        "Arquivos de bundle agora usam nomes fixos (assets/app.js e assets/app.css), eliminando de vez tela branca por cache dessincronizado do manifesto OTA.",
+        "Adicionada verificação de integridade e autorrecuperação do pacote OTA no Windows (Electron) e Android (APK)."
+      ]
+    },
     {
       "version": "0.2.15",
       "date": "20/12/2026",

@@ -1,17 +1,17 @@
 {
-  "centralVersion": "0.2.15",
-  "buildNumber": 40,
+  "centralVersion": "0.2.16",
+  "buildNumber": 41,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
-  "title": "Atualização v0.2.15 Beta — Fim do Aviso Repetido de Atualização",
+  "title": "Atualização v0.2.16 Beta — Correção Definitiva de Tela Branca OTA",
   "notes": [
-    "Corrigido definitivamente o aviso de atualização que continuava aparecendo após atualizar (removido falso positivo de versão divergente entre apps e corrigida a versão do Designer em version.json)."
+    "Correção definitiva da tela branca pós-atualização OTA: bundles com nomes fixos (assets/app.js e assets/app.css) para nunca mais haver dessincronia entre index.html e JS no cache do GitHub, além de autorrecuperação no Windows e Android."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
     {
       "path": "index.html",
-      "size": 2408
+      "size": 2386
     },
     {
       "path": "favicon.png",
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 36769
+      "size": 37279
     },
     {
-      "path": "assets/index-C4SMhsU3.js",
-      "size": 1194990
-    },
-    {
-      "path": "assets/index-DPAWnTF8.css",
+      "path": "assets/app.css",
       "size": 172458
+    },
+    {
+      "path": "assets/app.js",
+      "size": 1195425
     },
     {
       "path": "apps/fenix-chat/index.html",
