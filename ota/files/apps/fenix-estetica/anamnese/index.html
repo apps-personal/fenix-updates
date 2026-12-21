@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Anamnese — Noko Tech</title>
-  <link rel="icon" type="image/png" href="../../../favicon.png" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -31,18 +31,25 @@
     const RELAY_PASS = 'NokoRelay2026!Secure';
 
     const params = new URLSearchParams(window.location.search);
-    const clinicId = params.get('c') || '';
-    const formId = params.get('f') || '';
-    const clientId = params.get('cli') || '';
-    const clientName = params.get('n') || '';
-    const rawTok = params.get('tok') || '';
-    const safeTok = (rawTok || `${clinicId}_${formId}_${clientId || 'anon'}`)
+    // Extract clean code from /anamnese/:code OR ?code=...
+    const pathMatch = (window.location.pathname || '').match(/\/anamnese\/([a-zA-Z0-9_-]{4,64})\/?$/);
+    const linkCode = (pathMatch && pathMatch[1]) || params.get('code') || '';
+
+    let clinicId = params.get('c') || '';
+    let clinicName = '';
+    let formId = params.get('f') || '';
+    let clientId = params.get('cli') || '';
+    let clientName = params.get('n') || '';
+    const rawTok = linkCode || params.get('tok') || '';
+    let safeTok = (rawTok || `${clinicId}_${formId}_${clientId || 'anon'}`)
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .slice(0, 80);
-    const rowId = 'anam_' + safeTok;
-    const storeKey = 'noko_anam_sub_' + safeTok;
+    let rowId = 'anam_' + safeTok;
+    let storeKey = 'noko_anam_sub_' + safeTok;
 
     let relayAuth = null; // { token, uid }
+    let loadingDb = true;
+    let loadError = '';
     let formDef = null;
     let existingResp = null;
     let editMode = false;
@@ -173,13 +180,55 @@
       };
     }
 
+    async function cloudLoadLinkDef(code) {
+      if (!code) return null;
+      const auth = await ensureRelayAuth();
+      const lid = 'link_' + code;
+      const res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(lid)}`, {
+        headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + auth.token },
+      });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) return null;
+      const row = rows[0];
+      const arr = Array.isArray(row.respostas) ? row.respostas : (typeof row.respostas === 'string' ? JSON.parse(row.respostas || '[]') : []);
+      return arr.find(x => x && x.__linkDef === true) || null;
+    }
+
+    async function cloudLoadLatestFormDef(cid, fid) {
+      if (!cid || !fid) return null;
+      try {
+        const auth = await ensureRelayAuth();
+        const fdefId = 'fdef_' + String(cid + '_' + fid).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+        const res = await fetch(`${NUVEM_URL}/rest/v1/formulario_respostas?id=eq.${encodeURIComponent(fdefId)}`, {
+          headers: { apikey: NUVEM_KEY, Authorization: 'Bearer ' + auth.token },
+        });
+        if (!res.ok) return null;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !rows.length) return null;
+        const row = rows[0];
+        const arr = Array.isArray(row.respostas) ? row.respostas : (typeof row.respostas === 'string' ? JSON.parse(row.respostas || '[]') : []);
+        return arr.find(x => x && x.__formDef === true) || null;
+      } catch {
+        return null;
+      }
+    }
+
     function render() {
       const root = document.getElementById('root');
+      if (loadingDb) {
+        root.innerHTML = `<div class="rounded-2xl border border-zinc-200 bg-white p-10 text-center shadow-xs">
+          <div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900"></div>
+          <p class="mt-3 text-sm font-semibold text-zinc-700">Carregando ficha de anamnese...</p>
+          <p class="mt-1 text-xs text-zinc-400">Sincronizando perguntas com o banco de dados</p>
+        </div>`;
+        return;
+      }
       if (!formDef) {
         root.innerHTML = `<div class="rounded-2xl border border-zinc-200 bg-white p-8 text-center shadow-xs">
-          <img src="../../../assets/noko/noko-confuso-dark.png" alt="" class="mx-auto h-24 w-24 object-contain opacity-85" />
+          <img src="/assets/noko/noko-confuso-dark.png" alt="" class="mx-auto h-24 w-24 object-contain opacity-85" />
           <h1 class="mt-3 text-lg font-bold">Anamnese não encontrada</h1>
-          <p class="mt-1 text-sm text-zinc-500">Verifique se o link foi copiado corretamente ou peça um novo link à sua profissional.</p>
+          <p class="mt-1 text-sm text-zinc-500">${esc(loadError || 'Verifique se o link foi copiado corretamente ou peça um novo link à sua profissional.')}</p>
         </div>`;
         return;
       }
@@ -375,21 +424,57 @@
     };
 
     (async function boot() {
-      const snap = decodeHashPayload();
-      if (snap && snap.titulo && Array.isArray(snap.perguntas)) {
-        formDef = snap;
-      }
+      render();
       try {
-        const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
-        if (saved && saved.id) existingResp = saved;
-      } catch {}
-      if (!existingResp) {
-        const remote = await cloudLoadExisting();
-        if (remote) {
-          existingResp = remote;
-          try { localStorage.setItem(storeKey, JSON.stringify(remote)); } catch {}
+        if (linkCode) {
+          const def = await cloudLoadLinkDef(linkCode);
+          if (def && Array.isArray(def.perguntas)) {
+            clinicId = def.clinicId || clinicId;
+            clinicName = def.clinicName || '';
+            formId = def.formId || formId;
+            clientId = def.clientId || clientId;
+            clientName = def.clientName || clientName;
+            safeTok = String(linkCode).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+            rowId = 'anam_' + safeTok;
+            storeKey = 'noko_anam_sub_' + safeTok;
+            formDef = {
+              id: formId,
+              titulo: def.titulo || 'Anamnese',
+              descr: def.descr || '',
+              perguntas: def.perguntas,
+            };
+            const latest = await cloudLoadLatestFormDef(clinicId, formId);
+            if (latest && Array.isArray(latest.perguntas) && latest.perguntas.length) {
+              formDef.titulo = latest.titulo || formDef.titulo;
+              formDef.descr = latest.descr != null ? latest.descr : formDef.descr;
+              formDef.perguntas = latest.perguntas;
+            }
+          }
         }
+        if (!formDef) {
+          const snap = decodeHashPayload();
+          if (snap && snap.titulo && Array.isArray(snap.perguntas)) {
+            formDef = snap;
+          }
+        }
+        if (formDef) {
+          document.title = (formDef.titulo || 'Anamnese') + ' — Noko Tech';
+          const remote = await cloudLoadExisting();
+          if (remote) {
+            existingResp = remote;
+            try { localStorage.setItem(storeKey, JSON.stringify(remote)); } catch {}
+          } else {
+            try {
+              const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+              if (saved && saved.id) existingResp = saved;
+            } catch {}
+          }
+        }
+      } catch (err) {
+        console.error('Boot anamnese error:', err);
+        loadError = 'Erro ao conectar com o banco de dados. Tente recarregar a página.';
       }
+      loadingDb = false;
       if (existingResp && formDef) {
         (formDef.perguntas || []).map(normQ).forEach((q, i) => {
           const match = (existingResp.respostas || []).find(r => r.pergunta === q.texto);

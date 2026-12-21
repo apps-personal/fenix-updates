@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.20",
-  "buildNumber": 45,
+  "centralVersion": "0.2.21",
+  "buildNumber": 46,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Novo controle global de Zoom da Interface em Configurações (75% a 125%) sincronizado automaticamente na Central e em todos os apps; Designer redesenhado para celular no estilo Canva (barra inferior fixa + gavetas deslizantes) e ajustes gerais de responsividade mobile no Noko Bot e demais apps."
+    "Estética v0.1.12: nova plataforma de Anamnese com link limpo (/anamnese/CODIGO) 100% sincronizada com o banco de dados (carrega perguntas e envia respostas direto pelo banco) + botão Criar com I.A. para gerar fichas completas automaticamente."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.21",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.21 Beta — Plataforma de Anamnese em Link Limpo + Banco de Dados & I.A.",
+      "notes": [
+        "Estética v0.1.12: links de Anamnese agora são curtos e limpos (https://u-gamma-five.vercel.app/anamnese/CODIGO) sem parâmetros gigantes na URL.",
+        "Estética v0.1.12: ao gerar o link ou salvar alterações na ficha, todas as perguntas são gravadas e sincronizadas direto no banco de dados; quando a cliente abre o link, a plataforma monta as perguntas automaticamente do banco e envia as respostas direto para a clínica.",
+        "Estética v0.1.12: novo botão 'Criar com I.A.' no criador de Anamnese para gerar perguntas clínicas estruturadas automaticamente (incluindo assinatura digital)."
+      ]
+    },
     {
       "version": "0.2.20",
       "date": "21/12/2026",
@@ -416,10 +426,20 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.11",
+      "latestVersion": "0.1.12",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-20",
+      "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.1.12",
+          "date": "21/12/2026",
+          "title": "Atualização v0.1.12 Beta",
+          "notes": [
+            "Nova plataforma de Anamnese em link limpo (/anamnese/CODIGO) 100% sincronizada com o banco de dados: gera o link salvando direto no banco, monta as perguntas automaticamente ao abrir e sincroniza respostas em tempo real sem duplicação.",
+            "Botão 'Criar com I.A.' no criador de Anamnese para gerar fichas completas automaticamente com assinatura digital.",
+            "Suporte ao Zoom Global configurado na Central e proteção contra corte horizontal no celular."
+          ]
+        },
         {
           "version": "0.1.11",
           "date": "20/12/2026",
