@@ -1,16 +1,26 @@
 {
-  "centralVersion": "0.2.16",
-  "buildNumber": 41,
+  "centralVersion": "0.2.17",
+  "buildNumber": 42,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Correção definitiva da tela branca pós-atualização OTA: bundles com nomes fixos (assets/app.js e assets/app.css) para nunca mais haver dessincronia entre index.html e JS no cache do GitHub, além de autorrecuperação no Windows e Android."
+    "Noko Bot v0.0.6: novas conversas nascem como Untitled e recebem título automático silencioso conforme o assunto, bloco copiável :::copy[...] na UI Inteligente, Configurações com Memória Personalizada em blocos clicáveis para apagar, Feedback opcional (like/dislike + comentário) e motor cognitivo com PLN (entidades, sentimento e ironia) + Rede Neural MLP adaptativa."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.17",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.17 Beta — Noko Bot Memória, Feedback, PLN & Rede Neural",
+      "notes": [
+        "Noko Bot v0.0.6: nova conversa inicia como Untitled e muda o título silenciosamente conforme o assunto da primeira mensagem.",
+        "Noko Bot v0.0.6: novo bloco copiável na UI Inteligente (botão Copiar pronto para colar em WhatsApp, Instagram, e-mail etc.).",
+        "Noko Bot v0.0.6: tela de Configurações no Noko Bot normal e Estética com Memória Personalizada em blocos (clique para apagar), Aprendizados por Feedback (like/dislike opcional + comentário) e Motor Cognitivo com PLN (entidades, sentimento e detecção de ironia) + Rede Neural MLP adaptativa."
+      ]
+    },
     {
       "version": "0.2.16",
       "date": "20/12/2026",
@@ -540,10 +550,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.5",
+      "latestVersion": "0.0.6",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-20",
+      "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.6",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.6 Beta",
+          "notes": [
+            "Novas conversas nascem como Untitled e o Noko renomeia silenciosamente conforme o assunto da primeira mensagem.",
+            "Novo bloco copiável na UI Inteligente (:::copy[...]) com botão Copiar em 1 clique.",
+            "Configurações no Noko normal e Estética com Memória Personalizada em blocos clicáveis para apagar.",
+            "Feedback opcional (like/dislike + comentário opcional) ensinando continuamente o Noko + Motor de PLN (entidades nomeadas, sentimento e detecção de ironia) + Rede Neural MLP adaptativa."
+          ]
+        },
         {
           "version": "0.0.5",
           "date": "20/12/2026",

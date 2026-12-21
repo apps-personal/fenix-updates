@@ -46,7 +46,11 @@
 
       <div id="sidebarContentDesktop" class="flex-1 space-y-4 overflow-y-auto p-3"></div>
 
-      <div class="border-t border-zinc-200 p-3 dark:border-zinc-800">
+      <div class="space-y-1.5 border-t border-zinc-200 p-3 dark:border-zinc-800">
+        <button id="btnSettingsDesktop" type="button" onclick="openSettingsView()"
+          class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+          <i data-lucide="settings" class="h-3.5 w-3.5"></i><span>Configurações</span>
+        </button>
         <button type="button" onclick="goBackCentral()"
           class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
           <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span id="backBtnLabel">Voltar para Central</span>
@@ -112,7 +116,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.5 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.6 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -134,6 +138,12 @@
         </button>
       </div>
       <div id="sidebarContentMobile" class="flex-1 space-y-4 overflow-y-auto p-3"></div>
+      <div class="space-y-1.5 border-t border-zinc-200 p-3 dark:border-zinc-800">
+        <button type="button" onclick="openSettingsView()"
+          class="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+          <i data-lucide="settings" class="h-3.5 w-3.5"></i><span>Configurações</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -150,23 +160,32 @@
     const activeClinicKey = clinicParam || (isEsteticaMode ? 'clinica_estetica' : '');
 
     let state = {
-      db: { projects: [], divisions: [], protocols: [] },
-      view: 'chat', // 'chat' | 'protocols'
+      db: {
+        projects: [],
+        divisions: [],
+        protocols: [],
+        memories: [],
+        feedbackLessons: [],
+        settings: { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true },
+        neuralNet: null,
+      },
+      view: 'chat', // 'chat' | 'protocols' | 'settings'
       activeId: 'geral',
       selectedProtocolId: null,
       protocolSearch: '',
       sending: false,
       creatingProject: false,
-      creatingChatForProject: undefined, // undefined = not creating, null = loose chat, string = projectId
+      creatingChatForProject: undefined,
       editingProjectId: null,
       editingId: null,
       confirmDeleteProjectId: null,
       confirmDeleteId: null,
       confirmDeleteProtocolId: null,
-      activeTools: [], // e.g. ['protocolos']
+      activeTools: [],
       mentionOpen: false,
       mentionQuery: '',
       mentionIndex: 0,
+      openFeedbackKey: null, // "divId::msgIdx"
     };
 
     function esc(s) {
@@ -201,11 +220,133 @@
           state.db.projects = Array.isArray(raw.projects) ? raw.projects : [];
           state.db.divisions = Array.isArray(raw.divisions) ? raw.divisions : [];
           state.db.protocols = Array.isArray(raw.protocols) ? raw.protocols : [];
+          state.db.memories = Array.isArray(raw.memories) ? raw.memories : [];
+          state.db.feedbackLessons = Array.isArray(raw.feedbackLessons) ? raw.feedbackLessons : [];
+          state.db.settings = {
+            memoryEnabled: raw.settings?.memoryEnabled !== false,
+            nlpEnabled: raw.settings?.nlpEnabled !== false,
+            neuralEnabled: raw.settings?.neuralEnabled !== false,
+          };
+          state.db.neuralNet = raw.neuralNet || null;
         }
       } catch {}
+      if (!state.db.neuralNet) state.db.neuralNet = createDefaultNeuralNet();
       if (!state.db.divisions.find(d => d.id === 'geral')) {
         state.db.divisions.unshift({ id: 'geral', name: 'Geral', kind: 'geral', projectId: null, messages: [], createdAt: Date.now() });
       }
+    }
+
+    // ---- Motor Cognitivo: PLN (Entidades, Sentimento, Ironia) + Rede Neural Adaptativa (MLP 2 camadas) ----
+    function createDefaultNeuralNet() {
+      const seed = (i) => ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 0.4 - 0.2;
+      const inSize = 6, hidSize = 8, outSize = 5;
+      const w1 = Array.from({ length: hidSize }, (_, h) => Array.from({ length: inSize }, (_, i) => seed(h * 11 + i + 1)));
+      const b1 = Array.from({ length: hidSize }, () => 0);
+      const w2 = Array.from({ length: outSize }, (_, o) => Array.from({ length: hidSize }, (_, h) => seed(o * 17 + h + 31)));
+      const b2 = [0.15, 0.2, 0.25, 0.2, 0.0]; // conciseness, technical, visualBlocks, empathy, formality
+      return { w1, b1, w2, b2, epochs: 0, likes: 0, dislikes: 0 };
+    }
+
+    function nnForward(net, x) {
+      const h = net.w1.map((row, j) => {
+        let sum = net.b1[j] || 0;
+        for (let i = 0; i < x.length; i++) sum += (row[i] || 0) * (x[i] || 0);
+        return Math.tanh(sum);
+      });
+      const o = net.w2.map((row, k) => {
+        let sum = net.b2[k] || 0;
+        for (let j = 0; j < h.length; j++) sum += (row[j] || 0) * h[j];
+        return 1 / (1 + Math.exp(-sum));
+      });
+      return { h, o };
+    }
+
+    function nnTrainStep(net, x, target, lr = 0.14) {
+      const { h, o } = nnForward(net, x);
+      const dOut = o.map((val, k) => (val - target[k]) * val * (1 - val));
+      const dHid = h.map((hv, j) => {
+        let err = 0;
+        for (let k = 0; k < o.length; k++) err += dOut[k] * net.w2[k][j];
+        return err * (1 - hv * hv);
+      });
+      for (let k = 0; k < o.length; k++) {
+        for (let j = 0; j < h.length; j++) net.w2[k][j] -= lr * dOut[k] * h[j];
+        net.b2[k] -= lr * dOut[k];
+      }
+      for (let j = 0; j < h.length; j++) {
+        for (let i = 0; i < x.length; i++) net.w1[j][i] -= lr * dHid[j] * x[i];
+        net.b1[j] -= lr * dHid[j];
+      }
+      net.epochs = (net.epochs || 0) + 1;
+    }
+
+    function analyzeNLP(text) {
+      const raw = String(text || '');
+      const low = raw.toLowerCase();
+      const entities = [];
+
+      // 1. Reconhecimento de Entidades Nomeadas (NER)
+      (raw.match(/R\$\s?\d+(?:[.,]\d+)?/gi) || []).forEach(v => entities.push({ type: 'Valor', value: v }));
+      (raw.match(/\b\d+(?:[.,]\d+)?\s?(?:u\b|unid(?:ades)?|ml\b|%|mg\b|g\b|h\b|min\b)/gi) || []).forEach(v => entities.push({ type: 'Medida/Dose', value: v }));
+      (raw.match(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g) || []).forEach(v => entities.push({ type: 'Data', value: v }));
+      (raw.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) || []).forEach(v => entities.push({ type: 'Email', value: v }));
+      const appNames = ['Central de Apps', 'Estética', 'Financeiro', 'Designer', 'Noko Bot', 'Chat', 'Social', 'Anamnese', 'Mapa de Aplicação'];
+      appNames.forEach(a => { if (low.includes(a.toLowerCase())) entities.push({ type: 'App Noko', value: a }); });
+      const clinTerms = ['toxina', 'botox', 'preenchimento', 'ácido hialurônico', 'melasma', 'peeling', 'microagulhamento', 'bioestimulador', 'limpeza de pele', 'glabela', 'masseter', 'platisma', 'saúde integrativa'];
+      clinTerms.forEach(t => { if (low.includes(t)) entities.push({ type: 'Clínico', value: t }); });
+      const capWords = raw.match(/(?:^|[^.!?]\s+)([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]{2,}(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]{2,})?)/g) || [];
+      capWords.slice(0, 3).forEach(m => {
+        const clean = m.trim();
+        if (!/^(Monte|Crie|Faça|Quero|Qual|Como|Quando|Onde|Por|Para|Sobre|Bom|Boa|Olá|Oi|Noko)$/i.test(clean)) {
+          entities.push({ type: 'Entidade', value: clean });
+        }
+      });
+
+      // 2. Análise de Sentimento
+      const posWords = ['obrigad', 'ótimo', 'otimo', 'perfeito', 'amei', 'adorei', 'excelente', 'maravilh', 'legal', 'top', 'show', 'bom', 'boa', 'ajudou', 'incrível', 'incrivel'];
+      const negWords = ['ruim', 'horrível', 'horrivel', 'péssimo', 'pessimo', 'errado', 'burra', 'burro', 'trava', 'erro', 'problema', 'falha', 'odeio', 'raiva', 'não funciona', 'nao funciona', 'chato', 'difícil', 'dificil', 'urgente'];
+      let posHits = 0, negHits = 0;
+      posWords.forEach(w => { if (low.includes(w)) posHits++; });
+      negWords.forEach(w => { if (low.includes(w)) negHits++; });
+      const sentimentScore = Math.max(-1, Math.min(1, (posHits - negHits) / 3));
+      const sentiment = sentimentScore > 0.2 ? 'positivo' : sentimentScore < -0.2 ? 'negativo/frustrado' : 'neutro';
+
+      // 3. Detecção de Ironia / Sarcasmo
+      const ironyPatterns = [
+        /\bs[oó]\s+que\s+n[aã]o\b/i,
+        /\bsqn\b/i,
+        /\bah\s+t[aá]\b/i,
+        /\bclaro\s+que\s+sim\b.*\.\.\./i,
+        /\bparab[eé]ns\s+hein\b/i,
+        /\bque\s+maravilha\b.*(erro|ruim|quebr|bug|problema|trava)/i,
+        /\bmuito\s+inteligente\b.*(erro|errad|burr)/i,
+        /(\?{3,}|!{3,})/,
+      ];
+      const irony = ironyPatterns.some(re => re.test(raw)) || (posHits > 0 && negHits > 0 && low.includes('...'));
+
+      // Vetor de entrada para a Rede Neural (6 features normalizadas)
+      const features = [
+        Math.min(1, raw.length / 260),                       // 0: tamanho do pedido
+        sentimentScore,                                      // 1: polaridade de sentimento
+        irony ? 1 : 0,                                       // 2: sinal de ironia
+        entities.length ? Math.min(1, entities.length / 5) : 0, // 3: densidade de entidades
+        /\b(copi|whatsapp|legenda|mensagem|e-mail|email|texto pronto)\b/i.test(low) ? 1 : 0, // 4: pedido de texto copiável
+        isEsteticaMode ? 1 : 0,                              // 5: contexto clínico estética
+      ];
+
+      return { entities: entities.slice(0, 8), sentiment, sentimentScore, irony, features };
+    }
+
+    function deriveLocalChatTitle(text) {
+      const clean = String(text || '')
+        .replace(/@protocolos/gi, '')
+        .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const words = clean.split(' ').filter(w => w.length > 1).slice(0, 5);
+      if (!words.length) return 'Nova Conversa';
+      const joined = words.join(' ');
+      return (joined.charAt(0).toUpperCase() + joined.slice(1)).slice(0, 42);
     }
 
     function saveDb() {
@@ -348,7 +489,7 @@
       render();
     };
 
-    // ---- Chats / Divisions CRUD ----
+    // ---- Chats / Divisions CRUD (nova conversa já nasce como Untitled e renomeia sozinha) ----
     window.selectDivision = (id) => {
       if (state.editingId === id) return;
       state.view = 'chat';
@@ -364,13 +505,27 @@
         const p = state.db.projects.find(x => x.id === projectId);
         if (p) p.collapsed = false;
       }
-      state.creatingChatForProject = projectId;
+      const id = 'div_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+      state.db.divisions.unshift({
+        id,
+        name: 'Untitled',
+        autoTitle: true,
+        kind: isEsteticaMode ? 'clinic' : 'custom',
+        projectId: projectId || null,
+        messages: [],
+        createdAt: Date.now(),
+      });
+      state.view = 'chat';
+      state.activeId = id;
+      state.creatingChatForProject = undefined;
       state.creatingProject = false;
       state.editingId = null;
       state.editingProjectId = null;
+      document.getElementById('mobileDrawer').classList.add('hidden');
+      saveDb();
       render();
       setTimeout(() => {
-        const inp = document.querySelector('[data-new-chat-input]');
+        const inp = document.getElementById('msgInput');
         if (inp) inp.focus();
       }, 30);
     };
@@ -382,23 +537,7 @@
 
     window.submitNewDivision = (e, formEl, projectId) => {
       if (e) e.preventDefault();
-      const inp = formEl ? formEl.querySelector('input') : null;
-      const name = inp ? String(inp.value || '').trim() : '';
-      const finalName = (name || `Conversa ${state.db.divisions.length + 1}`).slice(0, 60);
-      const id = 'div_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-      state.db.divisions.push({
-        id,
-        name: finalName,
-        kind: isEsteticaMode ? 'clinic' : 'custom',
-        projectId: projectId || null,
-        messages: [],
-        createdAt: Date.now(),
-      });
-      state.view = 'chat';
-      state.activeId = id;
-      state.creatingChatForProject = undefined;
-      saveDb();
-      render();
+      openNewDivisionBox(projectId || null);
     };
 
     window.startRenameDivision = (id, ev) => {
@@ -426,7 +565,7 @@
       const nextName = inp ? String(inp.value || '').trim() : '';
       if (nextName) {
         const d = state.db.divisions.find(x => x.id === id);
-        if (d) d.name = nextName.slice(0, 60);
+        if (d) { d.name = nextName.slice(0, 60); d.autoTitle = false; }
         saveDb();
       }
       state.editingId = null;
@@ -881,7 +1020,7 @@
         buf = [];
       };
 
-      const openRe = /^:::(protocol|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
+      const openRe = /^:::(protocol|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
       let i = 0;
       while (i < lines.length) {
         const openMatch = lines[i].trim().match(openRe);
@@ -956,6 +1095,24 @@
                   </div>
                 </div>
               ` : ''}
+            </div>
+          `;
+        } else if (kind === 'copy') {
+          const copyId = 'cp_' + Math.random().toString(36).slice(2, 9);
+          const cleanBody = body.replace(/\{(?:azul|verde|roxo|ambar|laranja|rosa|vermelho|accent):([^}]+)\}/gi, '$1').replace(/==([^=]+)==/g, '$1');
+          out += `
+            <div class="my-2.5 overflow-hidden rounded-2xl border border-zinc-300 bg-zinc-50 shadow-2xs dark:border-zinc-700 dark:bg-zinc-950">
+              <div class="flex items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3.5 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <span class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-200">
+                  <i data-lucide="file-text" class="h-3.5 w-3.5 text-sky-600 dark:text-sky-400"></i>
+                  <span>${esc(title || 'Texto pronto para copiar')}</span>
+                </span>
+                <button type="button" onclick="copyBoxById('${copyId}', this)"
+                  class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                  <i data-lucide="copy" class="h-3 w-3"></i><span>Copiar</span>
+                </button>
+              </div>
+              <div id="${copyId}" class="select-all whitespace-pre-wrap px-4 py-3 text-xs leading-relaxed text-zinc-800 sm:text-[13px] dark:text-zinc-100">${esc(cleanBody)}</div>
             </div>
           `;
         } else if (kind === 'grid') {
@@ -1471,7 +1628,7 @@
         return;
       }
 
-      box.innerHTML = div.messages.map(m => {
+      box.innerHTML = div.messages.map((m, msgIdx) => {
         if (m.role === 'user') {
           const tagsHtml = Array.isArray(m.tools) && m.tools.length
             ? `<div class="mb-1.5 flex flex-wrap justify-end gap-1">${m.tools.map(t => `<span class="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold dark:bg-black/15">@${esc(t)}</span>`).join('')}</div>`
@@ -1479,13 +1636,42 @@
           return `<div class="flex justify-end"><div class="max-w-[82%] rounded-2xl rounded-br-md bg-zinc-900 px-4 py-2.5 text-sm leading-relaxed text-white whitespace-pre-wrap dark:bg-zinc-100 dark:text-zinc-950">${tagsHtml}${esc(m.text)}</div></div>`;
         }
         const rendered = renderSmartUI(m.text, { protocolId: m.protocolId || '', protocolRev: m.protocolRev || 1 });
+        const msgKey = `${div.id}::${msgIdx}`;
+        const isFbOpen = state.openFeedbackKey === msgKey;
+        const fbVote = m.feedback || '';
         return `
           <div class="flex items-start gap-2.5">
             <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
               <img src="../../assets/noko/mascot-dark.png" alt="Noko" class="block h-6 w-6 object-contain dark:hidden" />
               <img src="../../assets/noko/mascot-light.png" alt="Noko" class="hidden h-6 w-6 object-contain dark:block" />
             </span>
-            <div class="min-w-0 max-w-[88%] flex-1 rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-3 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900">${rendered}</div>
+            <div class="min-w-0 max-w-[88%] flex-1">
+              <div class="rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-3 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900">${rendered}</div>
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
+                <button type="button" onclick="rateMessage(${msgIdx}, 'like')" title="Gostei (ensina o Noko)"
+                  class="inline-flex h-6 items-center gap-1 rounded-lg border px-2 text-[10px] font-medium transition ${fbVote === 'like' ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'border-transparent text-zinc-400 hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200'}">
+                  <i data-lucide="thumbs-up" class="h-3 w-3"></i>${fbVote === 'like' ? '<span>Útil</span>' : ''}
+                </button>
+                <button type="button" onclick="rateMessage(${msgIdx}, 'dislike')" title="Não gostei (ensina o Noko a melhorar)"
+                  class="inline-flex h-6 items-center gap-1 rounded-lg border px-2 text-[10px] font-medium transition ${fbVote === 'dislike' ? 'border-red-400 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300' : 'border-transparent text-zinc-400 hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200'}">
+                  <i data-lucide="thumbs-down" class="h-3 w-3"></i>${fbVote === 'dislike' ? '<span>Melhorar</span>' : ''}
+                </button>
+                <button type="button" onclick="copyMessagePlain(${msgIdx}, this)" title="Copiar resposta"
+                  class="inline-flex h-6 items-center gap-1 rounded-lg border border-transparent px-2 text-[10px] font-medium text-zinc-400 transition hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200">
+                  <i data-lucide="copy" class="h-3 w-3"></i><span>Copiar</span>
+                </button>
+                ${m.feedbackNote ? `<span class="text-[10px] text-zinc-400">· Aprendizado salvo</span>` : ''}
+              </div>
+              ${isFbOpen ? `
+                <form onsubmit="submitFeedbackComment(event, ${msgIdx}, this)" class="mt-1.5 flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white p-2 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <input type="text" value="${esc(m.feedbackNote || '')}" maxlength="180"
+                    placeholder="${fbVote === 'dislike' ? 'Opcional: o que o Noko deve melhorar ou não repetir?' : 'Opcional: o que você mais gostou para o Noko repetir?'}"
+                    class="h-7 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[11px] outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100" />
+                  <button type="submit" class="h-7 rounded-lg bg-zinc-900 px-2.5 text-[10px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Ensinar</button>
+                  <button type="button" onclick="state.openFeedbackKey=null;render();" class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"><i data-lucide="x" class="h-3.5 w-3.5"></i></button>
+                </form>
+              ` : ''}
+            </div>
           </div>
         `;
       }).join('') + (state.sending ? `
@@ -1499,6 +1685,336 @@
 
       const sc = document.getElementById('chatScroll');
       if (sc) sc.scrollTop = sc.scrollHeight;
+    }
+
+    // ---- Copyable UI Boxes, Feedback Learning & Settings (Memória + PLN + Rede Neural) ----
+    window.copyBoxById = (elId, btnEl) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const txt = el.innerText || el.textContent || '';
+      try {
+        navigator.clipboard.writeText(txt);
+        if (btnEl) {
+          const prev = btnEl.innerHTML;
+          btnEl.innerHTML = '<i data-lucide="check" class="h-3 w-3"></i><span>Copiado!</span>';
+          if (window.lucide) lucide.createIcons();
+          setTimeout(() => { btnEl.innerHTML = prev; if (window.lucide) lucide.createIcons(); }, 1800);
+        }
+      } catch {}
+    };
+
+    window.copyMessagePlain = (msgIdx, btnEl) => {
+      const div = getActiveDivision();
+      const m = div && div.messages[msgIdx];
+      if (!m) return;
+      const plain = String(m.text || '')
+        .replace(/:::[a-z_]+(?:\[[^\]]*\])?/gi, '')
+        .replace(/:::/g, '')
+        .replace(/\{(?:azul|verde|roxo|ambar|laranja|rosa|vermelho|accent):([^}]+)\}/gi, '$1')
+        .replace(/==([^=]+)==/g, '$1')
+        .trim();
+      try {
+        navigator.clipboard.writeText(plain);
+        if (btnEl) {
+          const prev = btnEl.innerHTML;
+          btnEl.innerHTML = '<i data-lucide="check" class="h-3 w-3"></i><span>Copiado!</span>';
+          if (window.lucide) lucide.createIcons();
+          setTimeout(() => { btnEl.innerHTML = prev; if (window.lucide) lucide.createIcons(); }, 1600);
+        }
+      } catch {}
+    };
+
+    function trainNeuralFromFeedback(vote, features, comment) {
+      if (!state.db.neuralNet) state.db.neuralNet = createDefaultNeuralNet();
+      const net = state.db.neuralNet;
+      const x = Array.isArray(features) && features.length === 6 ? features : [0.4, 0, 0, 0.2, 0, isEsteticaMode ? 1 : 0];
+      const { o } = nnForward(net, x);
+      const target = [...o];
+      const low = String(comment || '').toLowerCase();
+
+      if (vote === 'like') {
+        net.likes = (net.likes || 0) + 1;
+        // Reforça levemente os pesos ativos que agradaram
+        for (let k = 0; k < target.length; k++) target[k] = Math.min(0.95, Math.max(0.05, o[k] + (o[k] >= 0.5 ? 0.08 : -0.08)));
+      } else {
+        net.dislikes = (net.dislikes || 0) + 1;
+        // Ajusta direção oposta para corrigir estilo
+        for (let k = 0; k < target.length; k++) target[k] = Math.min(0.95, Math.max(0.05, o[k] + (o[k] >= 0.5 ? -0.1 : 0.1)));
+      }
+      // Sinais explícitos do comentário do usuário
+      if (/\b(curt|diret|resum|objetiv|menos texto)\b/.test(low)) target[0] = Math.min(0.95, target[0] + 0.22);
+      if (/\b(detalh|complet|explic|profund|t[eé]cnic)\b/.test(low)) target[1] = Math.min(0.95, target[1] + 0.22);
+      if (/\b(quadr|visual|organiz|tabela|passo|copiar)\b/.test(low)) target[2] = Math.min(0.95, target[2] + 0.22);
+      if (/\b(emp[aá]t|carinh|educad|gentil|humano)\b/.test(low)) target[3] = Math.min(0.95, target[3] + 0.22);
+      if (/\b(formal|profissional)\b/.test(low)) target[4] = Math.min(0.95, target[4] + 0.22);
+      if (/\b(informal|simples|descontra)\b/.test(low)) target[4] = Math.max(0.05, target[4] - 0.22);
+
+      nnTrainStep(net, x, target, 0.16);
+    }
+
+    window.rateMessage = (msgIdx, vote) => {
+      const div = getActiveDivision();
+      const m = div && div.messages[msgIdx];
+      if (!m) return;
+      const msgKey = `${div.id}::${msgIdx}`;
+      if (m.feedback === vote && state.openFeedbackKey === msgKey) {
+        state.openFeedbackKey = null;
+        render();
+        return;
+      }
+      m.feedback = vote;
+      state.openFeedbackKey = msgKey;
+      trainNeuralFromFeedback(vote, m.nlpFeatures, '');
+      // Registra aprendizado automático mesmo sem texto opcional
+      const prevUserMsg = div.messages[msgIdx - 1]?.text || '';
+      const existingLesson = state.db.feedbackLessons.find(l => l.msgKey === msgKey);
+      if (!existingLesson) {
+        state.db.feedbackLessons.unshift({
+          id: 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          msgKey,
+          vote,
+          note: vote === 'like'
+            ? `Resposta aprovada sobre: "${prevUserMsg.slice(0, 70)}"`
+            : `Evitar repetir o formato/erro na resposta sobre: "${prevUserMsg.slice(0, 70)}"`,
+          isCustom: false,
+          createdAt: Date.now(),
+        });
+        if (state.db.feedbackLessons.length > 40) state.db.feedbackLessons = state.db.feedbackLessons.slice(0, 40);
+      } else {
+        existingLesson.vote = vote;
+      }
+      saveDb();
+      render();
+    };
+
+    window.submitFeedbackComment = (e, msgIdx, formEl) => {
+      if (e) e.preventDefault();
+      const div = getActiveDivision();
+      const m = div && div.messages[msgIdx];
+      if (!m) return;
+      const inp = formEl ? formEl.querySelector('input') : null;
+      const note = inp ? String(inp.value || '').trim() : '';
+      const msgKey = `${div.id}::${msgIdx}`;
+      if (note) {
+        m.feedbackNote = note;
+        trainNeuralFromFeedback(m.feedback || 'dislike', m.nlpFeatures, note);
+        const existing = state.db.feedbackLessons.find(l => l.msgKey === msgKey);
+        if (existing) {
+          existing.note = note;
+          existing.isCustom = true;
+          existing.createdAt = Date.now();
+        } else {
+          state.db.feedbackLessons.unshift({
+            id: 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+            msgKey,
+            vote: m.feedback || 'dislike',
+            note,
+            isCustom: true,
+            createdAt: Date.now(),
+          });
+        }
+      }
+      state.openFeedbackKey = null;
+      saveDb();
+      render();
+    };
+
+    window.openSettingsView = () => {
+      state.view = 'settings';
+      document.getElementById('mobileDrawer').classList.add('hidden');
+      render();
+    };
+
+    window.toggleSettingFlag = (key) => {
+      if (!state.db.settings) state.db.settings = { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true };
+      state.db.settings[key] = !state.db.settings[key];
+      saveDb();
+      render();
+    };
+
+    window.addManualMemory = (e, formEl) => {
+      if (e) e.preventDefault();
+      const inp = formEl ? formEl.querySelector('input') : null;
+      const txt = inp ? String(inp.value || '').trim() : '';
+      if (!txt) return;
+      state.db.memories.unshift({
+        id: 'mem_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        text: txt.slice(0, 180),
+        source: 'manual',
+        createdAt: Date.now(),
+      });
+      if (inp) inp.value = '';
+      saveDb();
+      render();
+    };
+
+    window.deleteMemoryBlock = (id) => {
+      state.db.memories = state.db.memories.filter(m => m.id !== id);
+      saveDb();
+      render();
+    };
+
+    window.clearAllMemories = () => {
+      state.db.memories = [];
+      saveDb();
+      render();
+    };
+
+    window.deleteFeedbackLesson = (id) => {
+      state.db.feedbackLessons = state.db.feedbackLessons.filter(l => l.id !== id);
+      saveDb();
+      render();
+    };
+
+    window.resetNeuralWeights = () => {
+      state.db.neuralNet = createDefaultNeuralNet();
+      saveDb();
+      render();
+    };
+
+    function renderSettingsMain() {
+      const box = document.getElementById('chatContainer');
+      if (!box) return;
+      const cfg = state.db.settings || { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true };
+      const memories = state.db.memories || [];
+      const lessons = state.db.feedbackLessons || [];
+      const net = state.db.neuralNet || createDefaultNeuralNet();
+      const sampleOut = nnForward(net, [0.5, 0, 0, 0.3, 0, isEsteticaMode ? 1 : 0]).o;
+      const traits = [
+        { label: 'Objetividade', val: Math.round(sampleOut[0] * 100) },
+        { label: 'Profundidade Técnica', val: Math.round(sampleOut[1] * 100) },
+        { label: 'Quadros Visuais (UI)', val: Math.round(sampleOut[2] * 100) },
+        { label: 'Tom Empático', val: Math.round(sampleOut[3] * 100) },
+        { label: 'Formalidade', val: Math.round(sampleOut[4] * 100) },
+      ];
+
+      box.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold tracking-tight">Configurações do Noko Bot</h2>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400">Memória personalizada, aprendizados de feedback, PLN e Rede Neural adaptativa.</p>
+            </div>
+            <button type="button" onclick="state.view='chat';render();"
+              class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800">
+              <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Voltar ao chat</span>
+            </button>
+          </div>
+
+          <!-- 1. Memória Personalizada -->
+          <section class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs space-y-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="flex items-center gap-2 text-sm font-bold"><i data-lucide="brain" class="h-4 w-4 text-violet-600 dark:text-violet-400"></i>Memória Personalizada</h3>
+                <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">O Noko guarda informações importantes sobre você${isEsteticaMode ? ' e sua clínica' : ''}. Clique em qualquer bloco para apagar.</p>
+              </div>
+              <button type="button" onclick="toggleSettingFlag('memoryEnabled')"
+                class="rounded-full px-3 py-1 text-[11px] font-bold transition ${cfg.memoryEnabled ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-300 text-zinc-500 dark:border-zinc-700'}">
+                ${cfg.memoryEnabled ? 'Ativada' : 'Desativada'}
+              </button>
+            </div>
+
+            <form onsubmit="addManualMemory(event, this)" class="flex gap-2">
+              <input type="text" maxlength="180" placeholder="Adicionar memória manualmente (ex.: Prefiro respostas curtas e diretas)..."
+                class="h-9 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:border-zinc-100" />
+              <button type="submit" class="h-9 rounded-xl bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">Salvar</button>
+            </form>
+
+            ${memories.length ? `
+              <div class="flex flex-wrap gap-2 pt-1">
+                ${memories.map(mem => `
+                  <button type="button" onclick="deleteMemoryBlock('${mem.id}')" title="Clique para apagar esta memória"
+                    class="group flex max-w-full items-start gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-left text-xs transition hover:border-red-300 hover:bg-red-50/70 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-red-800 dark:hover:bg-red-950/30">
+                    <span class="min-w-0 flex-1 leading-snug text-zinc-800 group-hover:text-red-800 dark:text-zinc-200 dark:group-hover:text-red-200">${esc(mem.text)}</span>
+                    <i data-lucide="trash-2" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400 group-hover:text-red-600"></i>
+                  </button>
+                `).join('')}
+              </div>
+              <div class="flex justify-end">
+                <button type="button" onclick="clearAllMemories()" class="text-[11px] font-medium text-zinc-500 hover:text-red-600">Apagar todas as memórias</button>
+              </div>
+            ` : `
+              <p class="rounded-xl border border-dashed border-zinc-200 py-4 text-center text-xs text-zinc-400 dark:border-zinc-800">Nenhuma memória salva ainda. Converse normalmente ou adicione uma acima.</p>
+            `}
+          </section>
+
+          <!-- 2. Aprendizados de Feedback (Central I.A.) -->
+          <section class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs space-y-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <div>
+              <h3 class="flex items-center gap-2 text-sm font-bold"><i data-lucide="thumbs-up" class="h-4 w-4 text-emerald-600 dark:text-emerald-400"></i>Aprendizados por Feedback</h3>
+              <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">O Noko aprende com seus likes, dislikes e correções o que repetir e o que não fazer mais. Clique em um bloco para remover.</p>
+            </div>
+            ${lessons.length ? `
+              <div class="grid gap-2 sm:grid-cols-2">
+                ${lessons.map(l => `
+                  <button type="button" onclick="deleteFeedbackLesson('${l.id}')" title="Clique para remover aprendizado"
+                    class="group flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition hover:border-red-300 hover:bg-red-50/60 dark:hover:border-red-800 ${l.vote === 'like' ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-amber-200 bg-amber-50/50 dark:border-amber-900/60 dark:bg-amber-950/20'}">
+                    <div class="min-w-0">
+                      <span class="text-[10px] font-bold uppercase ${l.vote === 'like' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}">${l.vote === 'like' ? 'Repetir' : 'Corrigir / Evitar'}</span>
+                      <p class="mt-0.5 leading-snug text-zinc-800 dark:text-zinc-200">${esc(l.note)}</p>
+                    </div>
+                    <i data-lucide="x" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400 group-hover:text-red-600"></i>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <p class="rounded-xl border border-dashed border-zinc-200 py-4 text-center text-xs text-zinc-400 dark:border-zinc-800">Use os botões de like ou dislike abaixo das respostas do Noko (opcional) para ensiná-lo.</p>
+            `}
+          </section>
+
+          <!-- 3. Motor Cognitivo: PLN & Rede Neural -->
+          <section class="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs space-y-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="flex items-center gap-2 text-sm font-bold"><i data-lucide="cpu" class="h-4 w-4 text-sky-600 dark:text-sky-400"></i>PLN & Rede Neural Adaptativa</h3>
+                <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Processamento de Linguagem Natural (entidades nomeadas, sentimento e detecção de ironia) + Rede Neural MLP treinada com seu feedback.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="toggleSettingFlag('nlpEnabled')"
+                  class="rounded-full px-2.5 py-1 text-[10px] font-bold ${cfg.nlpEnabled ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-300 text-zinc-500'}">
+                  PLN: ${cfg.nlpEnabled ? 'ON' : 'OFF'}
+                </button>
+                <button type="button" onclick="toggleSettingFlag('neuralEnabled')"
+                  class="rounded-full px-2.5 py-1 text-[10px] font-bold ${cfg.neuralEnabled ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-300 text-zinc-500'}">
+                  Rede Neural: ${cfg.neuralEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid gap-2 sm:grid-cols-3">
+              <div class="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
+                <p class="text-[10px] font-bold uppercase text-zinc-400">Ciclos de Treino</p>
+                <p class="mt-0.5 text-base font-extrabold">${net.epochs || 0}</p>
+              </div>
+              <div class="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
+                <p class="text-[10px] font-bold uppercase text-zinc-400">Likes / Dislikes</p>
+                <p class="mt-0.5 text-base font-extrabold">${net.likes || 0} / ${net.dislikes || 0}</p>
+              </div>
+              <div class="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
+                <p class="text-[10px] font-bold uppercase text-zinc-400">Arquitetura</p>
+                <p class="mt-0.5 text-xs font-bold">MLP 6 → 8 → 5 + PLN</p>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              ${traits.map(tr => `
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium">
+                    <span>${tr.label}</span><span class="font-mono text-zinc-500">${tr.val}%</span>
+                  </div>
+                  <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                    <div class="h-full rounded-full bg-zinc-900 dark:bg-zinc-100" style="width:${tr.val}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="resetNeuralWeights()" class="text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">Resetar pesos da rede neural</button>
+            </div>
+          </section>
+        </div>
+      `;
     }
 
     // ---- Send Message ----
@@ -1531,6 +2047,11 @@
       if (btn) btn.disabled = true;
 
       try {
+        const cfg = state.db.settings || { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true };
+        const nlp = cfg.nlpEnabled ? analyzeNLP(txt) : { entities: [], sentiment: 'neutro', sentimentScore: 0, irony: false, features: [0.4, 0, 0, 0, 0, isEsteticaMode ? 1 : 0] };
+        const nnOut = (cfg.neuralEnabled && state.db.neuralNet) ? nnForward(state.db.neuralNet, nlp.features).o : [0.55, 0.55, 0.55, 0.55, 0.5];
+
+        const needsAutoTitle = Boolean(div.autoTitle || div.name === 'Untitled');
         const activeProto = (isEsteticaMode && div.activeProtocolId)
           ? state.db.protocols.find(p => p.id === div.activeProtocolId)
           : null;
@@ -1539,6 +2060,39 @@
           /\b(edita|editar|altera|alterar|muda|mudar|troca|trocar|ajusta|ajustar|adiciona|adicionar|remove|remover|coloca|colocar|inclui|incluir|atualiza|atualizar|protocolo)\b/i.test(txt)
         );
         const recent = div.messages.slice(-6).map(m => `${m.role === 'user' ? 'Usuário' : 'Noko'}: ${m.text}`).join('\n');
+
+        const cognitiveContext = `
+ANÁLISE DE LINGUAGEM NATURAL (PLN) E REDE NEURAL DA MENSAGEM ATUAL:
+- Sentimento detectado: ${nlp.sentiment} (score ${nlp.sentimentScore.toFixed(2)})${nlp.irony ? ' | ALERTA DE IRONIA/SARCASMO DETECTADO: responda com inteligência emocional sem levar ao pé da letra.' : ''}
+- Entidades nomeadas identificadas: ${nlp.entities.length ? nlp.entities.map(e => `${e.type}: ${e.value}`).join(' | ') : 'nenhuma específica'}
+- Estilo calibrado pela Rede Neural: objetividade ${Math.round(nnOut[0]*100)}%, detalhamento técnico ${Math.round(nnOut[1]*100)}%, uso de quadros ${Math.round(nnOut[2]*100)}%, empatia ${Math.round(nnOut[3]*100)}%, formalidade ${Math.round(nnOut[4]*100)}%.`;
+
+        const memoryBlock = (cfg.memoryEnabled && state.db.memories.length)
+          ? `\nMEMÓRIA PERSONALIZADA DO USUÁRIO (respeite sempre):\n${state.db.memories.slice(0, 15).map(m => `- ${m.text}`).join('\n')}`
+          : '';
+
+        const feedbackBlock = state.db.feedbackLessons.length
+          ? `\nAPRENDIZADOS DE FEEDBACK (o que o usuário ensinou):\n${state.db.feedbackLessons.slice(0, 12).map(l => `- [${l.vote === 'like' ? 'REPETIR' : 'EVITAR/CORRIGIR'}] ${l.note}`).join('\n')}`
+          : '';
+
+        const silentDirectives = `
+COMANDOS SILENCIOSOS (o app remove antes de mostrar ao usuário — NUNCA comente sobre eles na resposta!):
+${needsAutoTitle ? '- OBRIGATÓRIO nesta primeira resposta: na última linha, emita :::chat_title[Título curto de 2 a 5 palavras sobre o assunto]::: para renomear a conversa silenciosamente (NÃO diga no chat que você criou ou mudou o título!).' : ''}
+${cfg.memoryEnabled ? '- Se o usuário revelar uma preferência, dado fixo da clínica, estilo ou regra importante para lembrar no futuro, emita discretamente na última linha :::memory[Resumo curto da informação importante]:::. Só emita quando houver algo realmente útil para memorizar.' : ''}`;
+
+        const smartUiInstructions = `
+UI INTELIGENTE NATIVA:
+Quando fizer sentido organizar a resposta, combine texto natural com blocos visuais variados (varie conforme o assunto):
+- :::copy[Título] ... ::: (USE SEMPRE que entregar um texto pronto para copiar e colar em outro lugar: mensagem de WhatsApp, legenda de Instagram, e-mail, orientação para cliente, roteiro ou template!)
+- :::card[Título] ... :::
+- :::grid[Título] (linhas "Rótulo: Valor") ... :::
+- :::steps[Título] (passos "1. ...") ... :::
+- :::checklist[Título] (itens "- ...") ... :::
+- :::table[Título] (colunas separadas por "|") ... :::
+- :::quote[Título] ... :::
+- :::tip[Título] ... :::
+- :::alert[Título] ... :::
+Destaques coloridos opcionais em palavras-chave: {azul:texto}, {verde:texto}, {roxo:texto}, {ambar:texto}, {rosa:texto}, {vermelho:texto} ou ==destaque==.`;
 
         const antiHallucinationRules = `
 REGRAS DE PRECISÃO E CONFIABILIDADE (OBRIGATÓRIAS):
@@ -1553,7 +2107,7 @@ CONHECIMENTO EXATO DOS APPS NOKO TECH (não invente telas ou funções inexisten
 - Estética: Início (resumo e próximos na agenda), Clientes (ficha, pacotes/avulsas, Arquivos em galeria com Antes & Depois, Portal Cliente), Agenda, Mapa de Aplicação (modelos por idade 18–80 ou foto real, marcação em U/mL, modo Anatomia e Contorno), Caixa & Pagamentos, Catálogo, Documentos & Anamnese (tela inteira, assinatura digital, link público online e filtro por ficha), Planilha e botão Noko Bot (abre em outra aba).
 - Financeiro: lançamentos de entradas, saídas, métodos de pagamento e resumo do saldo.
 - Designer: formatos Post 1:1, Post 9:16, Colagem, Vídeo Vertical 9:16, Vídeo Horizontal 16:9 e Editar Imagem; textos, fontes, filtros, paleta de cores, duplicar, recortar, remover fundo e Biblioteca de Formas/Objetos.
-- Noko Bot: Projetos (criar chats dentro), Conversas, gravação de áudio para texto, UI Inteligente e Protocolos (no modo Estética usando @protocolos).
+- Noko Bot: Projetos (criar chats dentro), Conversas com título automático, gravação de áudio para texto, UI Inteligente (incluindo blocos copiáveis), Memória Personalizada, Feedback com aprendizado contínuo (PLN + Rede Neural) e Protocolos (no modo Estética usando @protocolos).
 - Chat: conversas em tempo real por Gmail, contatos, grupos e notificações.`;
 
         const clinicalTraining = isEsteticaMode ? `
@@ -1562,19 +2116,6 @@ BASE CLÍNICA E SAÚDE INTEGRATIVA (conhecimento técnico preciso):
 - Cosmetologia e estética: hidratação (ácido hialurônico, pantenol/B5, niacinamida, ceramidas, esqualano), clareamento/melasma (ácido tranexâmico, ácido azelaico, niacinamida, ácido kójico, vitamina C + fotoproteção FPS 50+ com cor), rejuvenescimento (peelings, microagulhamento, bioestimuladores PLLA/CaHA, LEDterapia), acne (ácido salicílico, mandélico, limpeza de pele suave sem trauma).
 - Saúde Integrativa: sono reparador (7–9h), hidratação (~35 mL/kg/dia), eixo intestino-pele (fibras, alimentos in natura, menos açúcar e ultraprocessados), controle de estresse/cortisol, hábitos anti-inflamatórios e acompanhamento nutricional/médico para suplementação (vitamina D, ômega-3, zinco, magnésio).` : '';
 
-        const smartUiInstructions = `
-UI INTELIGENTE NATIVA:
-Quando fizer sentido organizar a resposta, você pode combinar texto natural com blocos visuais variados (varie conforme o assunto, sem repetir sempre o mesmo modelo):
-- :::card[Título] ... :::
-- :::grid[Título] (linhas "Rótulo: Valor") ... :::
-- :::steps[Título] (passos "1. ...") ... :::
-- :::checklist[Título] (itens "- ...") ... :::
-- :::table[Título] (colunas separadas por "|") ... :::
-- :::quote[Título] ... :::
-- :::tip[Título] ... :::
-- :::alert[Título] ... :::
-Destaques coloridos opcionais em palavras-chave: {azul:texto}, {verde:texto}, {roxo:texto}, {ambar:texto}, {rosa:texto}, {vermelho:texto} ou ==destaque==.`;
-
         const protocolInstructions = (isProtocolRequest || isEditingExistingProto)
           ? `
 MODO @PROTOCOLOS ATIVADO!
@@ -1582,18 +2123,18 @@ REGRA OBRIGATÓRIA DE FORMATO:
 1. PRIMEIRO, escreva 1 a 2 frases conversando normalmente com o profissional FORA da caixa do protocolo (explicando brevemente o que preparou ou o que ajustou).
 2. EM SEGUIDA, coloque o protocolo completo DENTRO de :::protocol[Título Específico e Descritivo do Protocolo] ... :::.
 3. O título dentro de :::protocol[...] DEVE ser criado e atualizado automaticamente de acordo com o procedimento real (ex.: "Protocolo de Hidratação Profunda para Pele Sensível", "Protocolo Clareador Anti-Melasma"). NUNCA use títulos genéricos como "Protocolo" ou "Protocolo Estruturado".
-4. Varie os blocos internos (:::grid, :::table, :::steps, :::checklist, :::tip, :::alert, :::quote) conforme o tipo de protocolo — não repita sempre o mesmo layout.
+4. Varie os blocos internos (:::grid, :::table, :::steps, :::checklist, :::tip, :::alert, :::quote, :::copy) conforme o tipo de protocolo — não repita sempre o mesmo layout.
 ${activeProto && isEditingExistingProto
   ? `VOCÊ ESTÁ EDITANDO O PROTOCOLO EXISTENTE "${activeProto.title}". Conteúdo atual:\n---\n${activeProto.rawContent}\n---\nAplique as alterações solicitadas, atualize o título em :::protocol[...] se o tema/foco mudou, explique brevemente fora da caixa o que foi alterado e retorne a versão completa atualizada.`
   : ''}`
           : `
-ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmente em conversa natural (usando texto e, se útil, quadros leves), SEM abrir bloco :::protocol[...].`;
+ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmente em conversa natural (usando texto e, se útil, quadros leves ou :::copy[...]), SEM abrir bloco :::protocol[...].`;
 
         const roleContext = isEsteticaMode
           ? `Você é Noko, especialista em Estética Avançada, Anatomia Facial/Cervical e Saúde Integrativa da clínica "${clinicNameParam}".`
           : `Você é Noko, assistente inteligente da Noko Tech com conhecimento geral confiável (produtividade, escrita, negócios, estudos, tecnologia e bem-estar/saúde integrativa).`;
 
-        const system = `${roleContext}\n${antiHallucinationRules}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}`;
+        const system = `${roleContext}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${protocolInstructions}\n${silentDirectives}`;
 
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',
@@ -1601,13 +2142,46 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
           body: JSON.stringify({
             prompt: `${recent}\nNoko:`,
             system,
-            maxTokens: (isProtocolRequest || isEditingExistingProto) ? 1600 : 1100,
+            maxTokens: (isProtocolRequest || isEditingExistingProto) ? 1600 : 1200,
             temperature: (isProtocolRequest || isEditingExistingProto) ? 0.42 : 0.35,
           }),
         });
         const data = await res.json().catch(() => ({}));
         let reply = String((data && (data.text || data.response || data.result || (data.data && data.data.text))) || '').trim();
         if (!reply) reply = 'Desculpe, não consegui gerar uma resposta agora. Tente novamente!';
+
+        // 1) Processa título automático silencioso (para conversas Untitled)
+        const titleTag = reply.match(/:::chat_title\[([^\]]+)\](?::::)?/i);
+        if (titleTag) {
+          reply = reply.replace(titleTag[0], '').trim();
+        }
+        if (needsAutoTitle) {
+          const autoName = (titleTag && titleTag[1] && titleTag[1].trim())
+            ? titleTag[1].replace(/[*#`"]/g, '').trim().slice(0, 48)
+            : deriveLocalChatTitle(txt);
+          if (autoName) {
+            div.name = autoName;
+            div.autoTitle = false;
+          }
+        }
+
+        // 2) Processa memórias personalizadas silenciosas
+        const memMatches = [...reply.matchAll(/:::memory\[([^\]]+)\](?::::)?/gi)];
+        if (memMatches.length) {
+          memMatches.forEach(mm => {
+            reply = reply.replace(mm[0], '');
+            const memTxt = String(mm[1] || '').trim().slice(0, 180);
+            if (cfg.memoryEnabled && memTxt && !state.db.memories.some(x => x.text.toLowerCase() === memTxt.toLowerCase())) {
+              state.db.memories.unshift({
+                id: 'mem_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+                text: memTxt,
+                source: 'auto',
+                createdAt: Date.now(),
+              });
+            }
+          });
+          reply = reply.trim();
+        }
 
         let savedProtocolId = '';
         let savedProtocolRev = 1;
@@ -1618,14 +2192,12 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
           if (!hasProtoBlock) {
             reply = `Preparei o protocolo completo conforme você pediu:\n\n:::protocol[${title}]\n${reply}\n:::`;
           } else {
-            // Ensure the protocol header uses the cleaned/automatic title
             reply = reply.replace(/:::protocol\[[^\]]*\]/i, `:::protocol[${title}]`);
           }
-          // Extract only the protocol box content for saving in Protocolos library
           const protoBoxMatch = reply.match(/:::protocol\[[^\]]*\][\s\S]*:::/i);
           const protoOnlyContent = protoBoxMatch ? protoBoxMatch[0] : reply;
           const summary = protoOnlyContent
-            .replace(/:::[a-z]+(?:\[[^\]]*\])?/gi, ' ')
+            .replace(/:::[a-z_]+(?:\[[^\]]*\])?/gi, ' ')
             .replace(/:::/g, ' ')
             .replace(/\{[a-z]+:([^}]+)\}/gi, '$1')
             .replace(/[*#=|]/g, ' ')
@@ -1657,11 +2229,10 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
             });
             div.activeProtocolId = savedProtocolId;
           }
-          // Auto-unpin @protocolos after creating so follow-up casual chat stays outside unless editing/re-triggered
           state.activeTools = state.activeTools.filter(t => t !== 'protocolos');
         }
 
-        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, at: Date.now() });
+        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, nlpFeatures: nlp.features, at: Date.now() });
       } catch (err) {
         div.messages.push({ role: 'assistant', text: 'Não foi possível conectar ao servidor agora. Verifique sua internet e tente novamente.', at: Date.now() });
       } finally {
@@ -1692,7 +2263,20 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
       const footer = document.getElementById('chatFooter');
       const clearBtn = document.getElementById('btnClearChat');
 
-      if (state.view === 'protocols' && isEsteticaMode) {
+      const settingsBtnD = document.getElementById('btnSettingsDesktop');
+      if (settingsBtnD) {
+        settingsBtnD.className = state.view === 'settings'
+          ? 'flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950'
+          : 'flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800';
+      }
+
+      if (state.view === 'settings') {
+        if (titleEl) titleEl.textContent = 'Configurações';
+        if (subEl) subEl.textContent = 'Memória personalizada, Feedback, PLN e Rede Neural';
+        if (footer) footer.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        renderSettingsMain();
+      } else if (state.view === 'protocols' && isEsteticaMode) {
         if (titleEl) titleEl.textContent = 'Protocolos';
         if (subEl) subEl.textContent = `${clinicNameParam} · Biblioteca de protocolos estruturados`;
         if (footer) footer.classList.add('hidden');
