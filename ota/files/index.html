@@ -35,6 +35,17 @@
           var savedPal = localStorage.getItem('central_palette');
           var pal = savedPal === 'red' || savedPal === 'green' || savedPal === 'bw' ? savedPal : 'bw';
           document.documentElement.setAttribute('data-palette', pal);
+
+          var applyZoom = function () {
+            try {
+              var z = Number(localStorage.getItem('noko_global_zoom') || 100);
+              if (z >= 70 && z <= 130) document.documentElement.style.zoom = (z / 100) + '';
+            } catch (err) {}
+          };
+          applyZoom();
+          window.addEventListener('storage', function (ev) {
+            if (ev.key === 'noko_global_zoom') applyZoom();
+          });
         } catch (e) {
           document.documentElement.classList.add('dark');
           document.documentElement.setAttribute('data-palette', 'bw');

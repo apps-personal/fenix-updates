@@ -15,6 +15,14 @@
         var t = localStorage.getItem('noko_fin_theme') || localStorage.getItem('fenix_theme') || 'light';
         if (t === 'dark') document.documentElement.classList.add('dark');
       } catch {}
+      var applyZoom = function () {
+        try {
+          var z = Number(localStorage.getItem('noko_global_zoom') || 100);
+          if (z >= 70 && z <= 130) document.documentElement.style.zoom = (z / 100) + '';
+        } catch {}
+      };
+      applyZoom();
+      window.addEventListener('storage', function (e) { if (e.key === 'noko_global_zoom') applyZoom(); });
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -25,7 +33,7 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+<body class="min-h-screen overflow-x-hidden bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
   <!-- Header -->
   <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
     <div class="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">

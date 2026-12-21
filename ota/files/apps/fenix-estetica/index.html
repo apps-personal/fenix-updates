@@ -37,11 +37,19 @@
       } catch (e) {
         document.documentElement.classList.add('dark');
       }
+      var applyZoom = function () {
+        try {
+          var z = Number(localStorage.getItem('noko_global_zoom') || 100);
+          if (z >= 70 && z <= 130) document.documentElement.style.zoom = (z / 100) + '';
+        } catch (err) {}
+      };
+      applyZoom();
+      window.addEventListener('storage', function (ev) { if (ev.key === 'noko_global_zoom') applyZoom(); });
     })();
   </script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0; }
+    html, body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0; overflow-x: hidden; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.35); border-radius: 999px; }
     @keyframes splashBar {

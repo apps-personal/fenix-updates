@@ -13,6 +13,14 @@
         var t = localStorage.getItem('noko_bot_theme') || localStorage.getItem('fenix_theme') || 'light';
         if (t === 'dark') document.documentElement.classList.add('dark');
       } catch {}
+      var applyZoom = function () {
+        try {
+          var z = Number(localStorage.getItem('noko_global_zoom') || 100);
+          if (z >= 70 && z <= 130) document.documentElement.style.zoom = (z / 100) + '';
+        } catch {}
+      };
+      applyZoom();
+      window.addEventListener('storage', function (e) { if (e.key === 'noko_global_zoom') applyZoom(); });
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,37 +68,33 @@
 
     <!-- Main Area -->
     <div class="flex min-w-0 flex-1 flex-col">
-      <header class="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <button type="button" onclick="toggleMobileSidebar()" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 md:hidden dark:border-zinc-700">
+      <header class="flex h-14 shrink-0 items-center justify-between gap-1.5 border-b border-zinc-200 bg-white/95 px-2.5 backdrop-blur-xs sm:gap-2 sm:px-4 dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <button type="button" onclick="toggleMobileSidebar()" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 md:hidden dark:border-zinc-700">
             <i data-lucide="menu" class="h-4 w-4"></i>
           </button>
-          <span class="inline-flex h-7 w-7 items-center justify-center md:hidden">
-            <img src="../../assets/noko/mascot-dark.png" alt="Noko Bot" class="block h-full w-full object-contain dark:hidden" />
-            <img src="../../assets/noko/mascot-light.png" alt="Noko Bot" class="hidden h-full w-full object-contain dark:block" />
-          </span>
           <div class="min-w-0">
-            <p id="activeDivisionTitle" class="truncate text-sm font-bold">Geral</p>
-            <p id="activeDivisionSub" class="truncate text-[10px] text-zinc-500">Noko está pronto para ajudar.</p>
+            <p id="activeDivisionTitle" class="truncate text-xs font-bold sm:text-sm">Geral</p>
+            <p id="activeDivisionSub" class="hidden truncate text-[10px] text-zinc-500 sm:block">Noko está pronto para ajudar.</p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-1 sm:gap-2">
           <!-- Model Selector: Noko Flash (padrão) vs Noko Bot (avançado) -->
-          <div id="modelSelector" class="inline-flex items-center rounded-xl border border-zinc-200 bg-zinc-100 p-0.5 text-[11px] dark:border-zinc-700 dark:bg-zinc-950">
-            <button type="button" id="btnModelFlash" onclick="setActiveModel('noko-flash')" title="Rápido e objetivo (padrão)"
-              class="inline-flex h-7 items-center gap-1 rounded-lg px-2.5 font-semibold transition">
-              <i data-lucide="zap" class="h-3 w-3"></i><span>Noko Flash</span>
+          <div id="modelSelector" class="inline-flex shrink-0 items-center rounded-xl border border-zinc-200 bg-zinc-100 p-0.5 text-[10px] sm:text-[11px] dark:border-zinc-700 dark:bg-zinc-950">
+            <button type="button" id="btnModelFlash" onclick="setActiveModel('noko-flash')" title="Noko Flash — Rápido e objetivo (padrão)"
+              class="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg px-2 font-semibold transition sm:px-2.5">
+              <i data-lucide="zap" class="h-3 w-3 shrink-0"></i><span><span class="hidden sm:inline">Noko </span>Flash</span>
             </button>
-            <button type="button" id="btnModelPro" onclick="setActiveModel('noko-bot')" title="Mais avançado e detalhado"
-              class="inline-flex h-7 items-center gap-1 rounded-lg px-2.5 font-semibold transition">
-              <i data-lucide="sparkles" class="h-3 w-3"></i><span>Noko Bot</span>
+            <button type="button" id="btnModelPro" onclick="setActiveModel('noko-bot')" title="Noko Bot — Mais avançado e detalhado"
+              class="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg px-2 font-semibold transition sm:px-2.5">
+              <i data-lucide="sparkles" class="h-3 w-3 shrink-0"></i><span><span class="hidden sm:inline">Noko </span>Bot</span>
             </button>
           </div>
           <button id="btnClearChat" type="button" onclick="clearActiveChat()" title="Limpar conversa"
-            class="inline-flex h-8 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 text-[11px] font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2 text-[11px] font-medium hover:bg-zinc-100 sm:px-2.5 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
             <i data-lucide="trash-2" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Limpar</span>
           </button>
-          <button type="button" onclick="toggleTheme()" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+          <button type="button" onclick="toggleTheme()" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
             <i data-lucide="moon" class="h-4 w-4 dark:hidden"></i>
             <i data-lucide="sun" class="hidden h-4 w-4 dark:block"></i>
           </button>
@@ -104,7 +108,7 @@
       <footer id="chatFooter" class="shrink-0 border-t border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div class="relative mx-auto max-w-3xl">
           <!-- @ Mention Popover -->
-          <div id="mentionPopover" class="hidden absolute bottom-full left-0 z-30 mb-2 w-80 max-w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"></div>
+          <div id="mentionPopover" class="hidden absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"></div>
 
           <!-- Active Pinned Tools Bar (e.g. @protocolos) -->
           <div id="activeToolsBar" class="mb-2 hidden flex-wrap items-center gap-1.5"></div>
@@ -127,7 +131,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.8 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.9 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
