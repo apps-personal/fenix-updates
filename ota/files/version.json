@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.17",
-  "buildNumber": 42,
+  "centralVersion": "0.2.18",
+  "buildNumber": 43,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.6: novas conversas nascem como Untitled e recebem título automático silencioso conforme o assunto, bloco copiável :::copy[...] na UI Inteligente, Configurações com Memória Personalizada em blocos clicáveis para apagar, Feedback opcional (like/dislike + comentário) e motor cognitivo com PLN (entidades, sentimento e ironia) + Rede Neural MLP adaptativa."
+    "Noko Bot v0.0.7: seletor de modelos (Noko Flash padrão + Noko Bot avançado), @pesquisa com fontes clicáveis que abrem no navegador padrão, Configurações limpas com Memória abrindo ao clicar (PLN e Rede Neural rodando apenas integrados nos bastidores) e leitura real dos dados do app Estética (Clientes, Produtos, Procedimentos e Agenda)."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.18",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.18 Beta — Noko Flash, @pesquisa & Visão Real do Estética",
+      "notes": [
+        "Noko Bot v0.0.7: novos modelos Noko Flash (padrão rápido) e Noko Bot (avançado profundo) selecionáveis no topo ou em Configurações.",
+        "Noko Bot v0.0.7: nova ferramenta @pesquisa no menu @ que busca na web e exibe links clicáveis das fontes abrindo no navegador padrão.",
+        "Noko Bot v0.0.7: Configurações reorganizadas (Memória Personalizada e Feedback abrem ao clicar; PLN e Rede Neural funcionam integrados sem poluir a tela).",
+        "Noko Bot v0.0.7: visão real dos dados do app Estética (reconhece automaticamente quando você fala de Cliente, Produto, Procedimento ou Agenda da clínica)."
+      ]
+    },
     {
       "version": "0.2.17",
       "date": "21/12/2026",
@@ -550,10 +561,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.6",
+      "latestVersion": "0.0.7",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.7",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.7 Beta",
+          "notes": [
+            "Seletor de modelos: Noko Flash (padrão, rápido e objetivo) e Noko Bot (avançado e profundo).",
+            "Nova função @pesquisa no menu @ com busca real e cartão de fontes clicáveis que abrem no navegador padrão.",
+            "Configurações limpas: Memória Personalizada e Feedback abrem ao clicar; PLN e Rede Neural funcionam silenciosamente integrados.",
+            "Leitura direta dos dados da clínica no Estética (distingue Cliente, Produto, Procedimento e Agenda)."
+          ]
+        },
         {
           "version": "0.0.6",
           "date": "21/12/2026",
