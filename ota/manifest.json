@@ -1,12 +1,11 @@
 {
-  "centralVersion": "0.2.14",
-  "buildNumber": 39,
+  "centralVersion": "0.2.15",
+  "buildNumber": 40,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-20",
-  "title": "Atualização v0.2.14 Beta — Mapa Limpo, Título Automático & I.A. Treinada",
+  "title": "Atualização v0.2.15 Beta — Fim do Aviso Repetido de Atualização",
   "notes": [
-    "Estética v0.1.11: removidas as áreas vermelhas do Contorno (deixando apenas o contorno limpo) e removida a janelinha do Noko Bot dentro do Mapa de Aplicação.",
-    "Noko Bot v0.0.5: título automático inteligente em cada protocolo (e atualizado ao editar), conversa natural fora da caixa do protocolo (@protocolos apenas ativa o modo protocolo), e treinamento reforçado anti-alucinação com temperatura reduzida para respostas muito mais precisas."
+    "Corrigido definitivamente o aviso de atualização que continuava aparecendo após atualizar (removido falso positivo de versão divergente entre apps e corrigida a versão do Designer em version.json)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -20,11 +19,11 @@
     },
     {
       "path": "version.json",
-      "size": 37136
+      "size": 36769
     },
     {
-      "path": "assets/index-CJT5iRHx.js",
-      "size": 1195422
+      "path": "assets/index-C4SMhsU3.js",
+      "size": 1194990
     },
     {
       "path": "assets/index-DPAWnTF8.css",
@@ -408,20 +407,10 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.5",
+      "latestVersion": "0.0.4",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-20",
       "versions": [
-        {
-          "version": "0.0.5",
-          "date": "20/12/2026",
-          "title": "Atualização v0.0.5 Beta",
-          "notes": [
-            "Título automático específico para cada protocolo (e atualizado automaticamente ao editar).",
-            "Conversa natural fora da caixa do protocolo; @protocolos ativa a geração/edição sem invadir o chat comum.",
-            "Treinamento reforçado anti-alucinação, base factual exata de Estética, Saúde Integrativa e apps Noko, e temperatura calibrada (0.35)."
-          ]
-        },
         {
           "version": "0.0.4",
           "date": "20/12/2026",
