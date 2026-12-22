@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.27",
-  "buildNumber": 52,
+  "centralVersion": "0.2.28",
+  "buildNumber": 53,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,18 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.11: geração de múltiplas imagens simultâneas, Agentes especialistas que dividem tarefas no modelo Noko Bot, campanhas organizadas em UI Inteligente, geração interna de vídeos Motion Graphics com 3 músicas embutidas, barra lateral 'Funções' e nova função Skills (texto + até 5 arquivos, acesso direto por @nome-da-skill e permissão Sim / Não / Não pergunte novamente)."
+    "Noko Bot v0.0.12: corrigido parser da UI Inteligente (blocos de @campanha e :::video_motion agora renderizam perfeitamente em cartões organizados sem virar lista quebrada) + tradutor/refinador automático PT→EN de prompts de imagem com proteção anti-imagem preta."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.28",
+      "date": "21/12/2026",
+      "title": "Atualização v0.2.28 Beta — Campanhas Organizadas em Cards & Proteção Anti-Imagem Preta",
+      "notes": [
+        "Noko Bot v0.0.12: corrigido o parser de UI Inteligente para reconhecer :::video_motion, aceitar blocos com marcadores e fechar blocos automaticamente, eliminando respostas de campanha desorganizadas.",
+        "Noko Bot v0.0.12: refinador automático de prompts de imagem (traduz pedidos em português para fotografia editorial de estúdio em inglês com 6 steps) + detector automático de imagem preta com nova tentativa segura."
+      ]
+    },
     {
       "version": "0.2.27",
       "date": "21/12/2026",
@@ -710,10 +719,19 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.11",
+      "latestVersion": "0.0.12",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.12",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.12 Beta",
+          "notes": [
+            "Corrigido o parser da UI Inteligente (incluindo :::video_motion e fechamento automático de blocos) para que @campanha sempre apareça em cartões visuais limpos e organizados.",
+            "Refinador automático PT→EN para prompts de imagem com qualidade editorial e proteção anti-imagem preta (detecta automaticamente imagem escura/preta e refaz com iluminação de estúdio)."
+          ]
+        },
         {
           "version": "0.0.11",
           "date": "21/12/2026",

@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.27",
-  "buildNumber": 52,
+  "centralVersion": "0.2.28",
+  "buildNumber": 53,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.27 Beta — Noko Bot Skills, Agentes, Múltiplas Imagens & Vídeos Motion",
+  "title": "Atualização v0.2.28 Beta — Campanhas Organizadas em Cards & Proteção Anti-Imagem Preta",
   "notes": [
-    "Noko Bot v0.0.11: geração de múltiplas imagens simultâneas, Agentes especialistas que dividem tarefas no modelo Noko Bot, campanhas organizadas em UI Inteligente, geração interna de vídeos Motion Graphics com 3 músicas embutidas, barra lateral 'Funções' e nova função Skills (texto + até 5 arquivos, acesso direto por @nome-da-skill e permissão Sim / Não / Não pergunte novamente)."
+    "Noko Bot v0.0.12: corrigido parser da UI Inteligente (blocos de @campanha e :::video_motion agora renderizam perfeitamente em cartões organizados sem virar lista quebrada) + tradutor/refinador automático PT→EN de prompts de imagem com proteção anti-imagem preta."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,7 +19,7 @@
     },
     {
       "path": "version.json",
-      "size": 52889
+      "size": 53968
     },
     {
       "path": "assets/app.css",
@@ -27,7 +27,7 @@
     },
     {
       "path": "assets/app.js",
-      "size": 1217657
+      "size": 1218954
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -79,7 +79,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 235919
+      "size": 240015
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -491,10 +491,19 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.11",
+      "latestVersion": "0.0.12",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.12",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.12 Beta",
+          "notes": [
+            "Corrigido o parser da UI Inteligente (incluindo :::video_motion e fechamento automático de blocos) para que @campanha sempre apareça em cartões visuais limpos e organizados.",
+            "Refinador automático PT→EN para prompts de imagem com qualidade editorial e proteção anti-imagem preta (detecta automaticamente imagem escura/preta e refaz com iluminação de estúdio)."
+          ]
+        },
         {
           "version": "0.0.11",
           "date": "21/12/2026",

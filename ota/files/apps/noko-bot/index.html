@@ -164,7 +164,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.11 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.12 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -828,23 +828,90 @@
       a.remove();
     };
 
+    async function enhanceImagePromptToEnglish(rawPrompt, title) {
+      let clean = String(rawPrompt || '')
+        .replace(/<[^>]{6,180}>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) clean = String(title || 'luxury minimalist aesthetic clinic interior');
+      // Always translate/refine Portuguese or short prompts into crisp, safe, bright English studio photography prompts
+      const looksPortuguese = /[áàâãéêíóôõúç]|\b(uma|mulher|homem|pele|cl[ií]nica|est[eé]tica|limpeza|luz|suave|foto|imagem|fundo|rosto|c[aâ]mera|produto|campanha|beleza)\b/i.test(clean);
+      if (looksPortuguese || clean.length < 45) {
+        try {
+          const r = await fetch(AI_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              modelTier: 'flash',
+              maxTokens: 140,
+              temperature: 0.3,
+              system: 'Convert the user visual request into ONE single concise English studio photography prompt (30-55 words). Focus on bright soft natural lighting, clean luxury editorial aesthetics, sharp focus, 85mm photography, vibrant natural colors, safe family-friendly composition, no text, no watermark. Reply ONLY with the English prompt.',
+              prompt: `Title: ${title}\nDescription: ${clean}`,
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          const en = String(d.text || d.response || d.result || '').replace(/^["']|["']$/g, '').trim();
+          if (en && en.length > 20) clean = en;
+        } catch {}
+      }
+      // Guarantee bright, sharp editorial framing and avoid triggers that produce black images
+      if (!/lighting|light|sunlit|studio/i.test(clean)) clean += ', bright soft diffused studio lighting, clean minimalist luxury aesthetic';
+      if (!/no text|watermark/i.test(clean)) clean += ', high resolution editorial photography, crisp details, no text, no watermark';
+      return clean.slice(0, 420);
+    }
+
+    function isImageMostlyBlack(dataUrl) {
+      return new Promise((resolve) => {
+        try {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const c = document.createElement('canvas');
+              c.width = 24; c.height = 24;
+              const ctx = c.getContext('2d');
+              ctx.drawImage(img, 0, 0, 24, 24);
+              const px = ctx.getImageData(0, 0, 24, 24).data;
+              let sum = 0;
+              for (let i = 0; i < px.length; i += 4) sum += (px[i] + px[i + 1] + px[i + 2]) / 3;
+              const avg = sum / (px.length / 4);
+              resolve(avg < 10);
+            } catch { resolve(false); }
+          };
+          img.onerror = () => resolve(false);
+          img.src = dataUrl;
+        } catch { resolve(false); }
+      });
+    }
+
     window.generateCloudflareImage = async (promptKey, titleEnc, promptEnc) => {
       if (state.generatingImages[promptKey]) return;
       const title = decodeURIComponent(titleEnc || 'Imagem gerada');
-      const prompt = decodeURIComponent(promptEnc || '');
-      if (!prompt) return;
+      const rawPrompt = decodeURIComponent(promptEnc || '');
+      if (!rawPrompt) return;
       state.generatingImages[promptKey] = true;
       render();
       try {
-        const res = await fetch(IMAGE_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt, steps: 4 }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data || !data.image) {
-          throw new Error(data?.error || 'Não foi possível gerar a imagem agora.');
+        const prompt = await enhanceImagePromptToEnglish(rawPrompt, title);
+        const callGen = async (p, steps = 6) => {
+          const res = await fetch(IMAGE_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: p, steps }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data || !data.image) {
+            throw new Error(data?.error || 'Não foi possível gerar a imagem agora.');
+          }
+          return data;
+        };
+
+        let data = await callGen(prompt, 6);
+        // Anti-black-image protection: if the image came back solid black, retry once with a guaranteed bright editorial prompt
+        if (await isImageMostlyBlack(data.image)) {
+          const safeBright = `Bright sunlit luxury skincare and wellness editorial photography representing "${title}", minimalist white marble and beige studio, soft warm morning daylight, serene modern clinic atmosphere, botanical glass serum bottles and fresh flowers, 85mm photography, sharp focus, no text, no watermark`;
+          data = await callGen(safeBright, 6);
         }
+
         const imgId = 'img_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
         // Remove previous image for same promptKey if regenerating
         state.db.images = (state.db.images || []).filter(x => x.promptKey !== promptKey);
@@ -1418,7 +1485,9 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         buf = [];
       };
 
-      const openRe = /^:::(protocol|campaign|image_prompt|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
+      const openRe = /^(?:[-•*]\s*)?:::(protocol|campaign|image_prompt|video_motion|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
+      const closeRe = /^(?:[-•*]\s*)?:::\s*$/;
+      const containerKinds = new Set(['protocol', 'campaign']);
       let i = 0;
       while (i < lines.length) {
         const openMatch = lines[i].trim().match(openRe);
@@ -1430,17 +1499,23 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         flushBuf();
         const kind = openMatch[1].toLowerCase();
         const title = (openMatch[2] || '').trim();
+        const isContainer = containerKinds.has(kind);
         let depth = 1;
         const inner = [];
         i += 1;
         while (i < lines.length && depth > 0) {
           const trimmed = lines[i].trim();
-          if (openRe.test(trimmed)) {
+          const nestedOpen = trimmed.match(openRe);
+          if (nestedOpen) {
+            if (!isContainer) {
+              // Auto-close unclosed leaf block before starting the next sibling block
+              break;
+            }
             depth += 1;
-            inner.push(lines[i]);
-          } else if (trimmed === ':::') {
+            inner.push(lines[i].replace(/^\s*[-•*]\s*(?=:::)/, ''));
+          } else if (closeRe.test(trimmed)) {
             depth -= 1;
-            if (depth > 0) inner.push(lines[i]);
+            if (depth > 0) inner.push(':::');
           } else {
             inner.push(lines[i]);
           }
@@ -3187,39 +3262,51 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
         const campaignInstructions = (isCampaignRequest || isEditingExistingCamp)
           ? `
 MODO @CAMPANHA ATIVADO!
-REGRA OBRIGATÓRIA DE FORMATO (PROIBIDO TEXTO DESORGANIZADO OU PAREDÃO DE TEXTO!):
-1. PRIMEIRO, escreva 1–2 frases curtas fora da caixa explicando a estratégia.
-2. EM SEGUIDA, organize TODA a campanha DENTRO de :::campaign[Nome Criativo da Campanha] ... ::: usando obrigatoriamente blocos da UI Inteligente divididos por tópicos claros:
-   - :::grid[Resumo da Campanha] (Objetivo, Público-Alvo, Duração, Entregáveis ex.: 2 Posts, 2 Vídeos, 1 Story).
-   - :::steps[Cronograma de Postagens] (1. Dia 1 — ..., 2. Dia 2 — ..., etc.).
-   - Para CADA post, vídeo e story, crie blocos separados :::copy[Legenda — Post 1], :::copy[Legenda — Post 2], :::copy[Roteiro — Story 1] prontos para copiar em 1 clique!
-   - Para TODAS as imagens da campanha (pode emitir 2 a 4 blocos se a campanha tiver vários posts!), emita blocos :::image_prompt[Arte — Post 1], :::image_prompt[Arte — Post 2] com prompt fotográfico detalhado em INGLÊS (sem texto dentro da imagem).
-   - Se a campanha incluir vídeo/reels, emita também um bloco :::video_motion[Vídeo — Título] com 4 a 5 cenas curtas!
+REGRAS ESTRITAS DE FORMATAÇÃO (NUNCA coloque "-" ou "*" antes de :::, e NUNCA deixe blocos abertos sem fechar com :::):
+1. Escreva 1 frase curta fora da caixa apresentando a estratégia.
+2. Abra :::campaign[Nome Criativo da Campanha] na linha seguinte e dentro dele coloque blocos separados, cada um começando em sua própria linha com ::: e fechando com ::: :
+
+:::grid[Resumo da Campanha]
+Objetivo: ...
+Público-Alvo: ...
+Duração: ...
+Entregáveis: ...
+:::
+
+:::steps[Cronograma de Postagens]
+1. Dia 1 — ...
+2. Dia 4 — ...
+:::
+
+:::copy[Legenda — Post 1]
+Escreva a legenda completa em português impecável com chamada para ação e hashtags corretas.
+:::
+
+:::image_prompt[Arte — Post 1]
+Bright editorial skincare studio photography of a smiling woman with glowing radiant face in a luxury beige and white clinic, soft natural daylight, 85mm lens, sharp focus, no text, no watermark
+:::
+
+:::video_motion[Vídeo da Campanha]
+formato: 9:16
+musica: suave
+tema: escuro
+cena: Pele Renovada | Resultados visíveis desde a 1ª sessão
+cena: Tecnologia Segura | Protocolo personalizado para você
+cena: Agende Agora | Garanta seu horário esta semana
+:::
+
+Repita :::copy[...] e :::image_prompt[...] para cada peça da campanha. Escreva SEMPRE em português correto (revise ortografia!) e escreva os prompts de imagem SOMENTE em inglês fotográfico real (nunca escreva placeholders entre < >).
 ${activeCamp && isEditingExistingCamp
   ? `VOCÊ ESTÁ EDITANDO A CAMPANHA EXISTENTE "${activeCamp.title}". Conteúdo atual:\n---\n${activeCamp.rawContent}\n---\nAplique as alterações pedidas e retorne a campanha atualizada dentro de :::campaign[Título] ... :::.`
   : ''}`
           : '';
 
         const imagePromptInstruction = `
-GERAÇÃO DE IMAGENS REAIS (múltiplas imagens suportadas):
-Sempre que o usuário pedir 1 ou VÁRIAS imagens (ex.: "gere 3 imagens", "2 posts", "carrossel"), emita UM bloco :::image_prompt[Título] para CADA imagem solicitada (até 4 por resposta):
-:::image_prompt[Título da Imagem 1]
-<prompt visual detalhado em INGLÊS descrevendo sujeito, iluminação, câmera, cores e cenário, sem texto na imagem>
-:::
-Todas as imagens emitidas são geradas automaticamente na tela!
+GERAÇÃO DE IMAGENS REAIS (múltiplas imagens suportadas — até 4 por resposta):
+Sempre que o usuário pedir 1 ou várias imagens, emita UM bloco :::image_prompt[Título] para cada imagem (SEM traço antes de :::, fechando com :::), escrevendo o prompt APENAS em INGLÊS fotográfico brilhante e detalhado (iluminação natural/estúdio, enquadramento, cores, cenário, "no text, no watermark" — NUNCA copie placeholders entre < >).
 
-GERAÇÃO DE VÍDEO MOTION GRAPHICS INTERNO (com 3 trilhas musicais nativas):
-Sempre que o usuário pedir para criar/gerar um vídeo, reels ou motion graphics, emita um bloco:
-:::video_motion[Título do Vídeo]
-formato: 9:16
-musica: suave
-tema: escuro
-cena: Frase Curta 1 | Subtítulo direto
-cena: Frase Curta 2 | Benefício principal
-cena: Frase Curta 3 | Detalhe marcante
-cena: Chamada Final | Agende hoje mesmo
-:::
-Opções válidas: formato (9:16, 1:1 ou 16:9), musica (suave, moderna ou cinema), tema (escuro ou claro). Use 4 a 6 cenas com títulos de 2 a 5 palavras de alto impacto visual. Nunca cite nomes de ferramentas externas de vídeo.`;
+GERAÇÃO DE VÍDEO MOTION GRAPHICS INTERNO (3 trilhas musicais nativas: suave, moderna, cinema):
+Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Vídeo] com formato (9:16, 1:1 ou 16:9), musica (suave, moderna ou cinema), tema (escuro ou claro) e 4 a 6 linhas "cena: Manchete Real Curta | Subtítulo Real" (NUNCA escreva "Frase Curta 1"!). Nunca cite ferramentas externas.`;
 
         const system = `${roleContext}\n${modelDirective}${agentsDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}${approvedSkillsBlock}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
 
