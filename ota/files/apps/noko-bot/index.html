@@ -96,6 +96,10 @@
               <i data-lucide="sparkles" class="h-3 w-3 shrink-0"></i><span><span class="hidden sm:inline">Noko </span>Bot</span>
             </button>
           </div>
+          <button id="btnToggleStudioPanel" type="button" onclick="toggleStudioPanel()" title="Painel de Pré-visualização e Arquivos"
+            class="hidden h-8 shrink-0 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2 text-[11px] font-semibold hover:bg-zinc-100 sm:px-2.5 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
+            <i data-lucide="panel-right" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Painel</span><span id="studioCountBadge" class="rounded-full bg-zinc-200 px-1.5 py-0.2 text-[9px] font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">0</span>
+          </button>
           <button id="btnClearChat" type="button" onclick="clearActiveChat()" title="Limpar conversa"
             class="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 px-2 text-[11px] font-medium hover:bg-zinc-100 sm:px-2.5 dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800">
             <i data-lucide="trash-2" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Limpar</span>
@@ -164,14 +168,20 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.12 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.13 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
         Dica: digite <span class="font-bold">@</span> no chat para usar <span class="font-bold">@protocolos</span>
       </div>
     </div>
+
+    <!-- Desktop Split-Screen Studio Panel (Preview, Code & Files) -->
+    <aside id="studioPanelDesktop" class="hidden w-[420px] xl:w-[480px] shrink-0 flex-col border-l border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"></aside>
   </div>
+
+  <!-- Mobile Full-Screen Studio Panel Drawer -->
+  <div id="studioPanelMobile" class="fixed inset-0 z-[60] hidden flex-col bg-white lg:hidden dark:bg-zinc-950"></div>
 
   <!-- Mobile sidebar drawer -->
   <div id="mobileDrawer" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs md:hidden" onclick="if(event.target===this)toggleMobileSidebar()">
@@ -233,6 +243,9 @@
       skillDraft: null,
       editingAgentId: null,
       agentDraft: null,
+      studioOpen: false,
+      studioTab: 'preview', // 'preview' | 'code' | 'files'
+      studioSelectedId: null,
       activeId: 'geral',
       selectedProtocolId: null,
       selectedCampaignId: null,
@@ -1369,6 +1382,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           `).join('')}
         </div>
       `;
+      renderStudioPanel();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -1397,6 +1411,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           </span>
         `;
       }).join('');
+      renderStudioPanel();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -1485,7 +1500,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         buf = [];
       };
 
-      const openRe = /^(?:[-•*]\s*)?:::(protocol|campaign|image_prompt|video_motion|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
+      const openRe = /^(?:[-•*]\s*)?:::(protocol|campaign|image_prompt|video_motion|code_element|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
       const closeRe = /^(?:[-•*]\s*)?:::\s*$/;
       const containerKinds = new Set(['protocol', 'campaign']);
       let i = 0;
@@ -1642,6 +1657,9 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           const parsedVid = parseMotionVideoSpec(title, body);
           const vKey = parsedVid.id;
           out += renderMotionVideoCardHtml(parsedVid, vKey);
+        } else if (kind === 'code_element') {
+          const ce = registerCodeElement(title, body);
+          out += renderCodeElementCardHtml(ce);
         } else if (kind === 'copy') {
           const copyId = 'cp_' + Math.random().toString(36).slice(2, 9);
           const cleanBody = body.replace(/\{(?:azul|verde|roxo|ambar|laranja|rosa|vermelho|accent):([^}]+)\}/gi, '$1').replace(/==([^=]+)==/g, '$1');
@@ -2855,6 +2873,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           <i data-lucide="x" class="h-3.5 w-3.5"></i>
         </button>
       `;
+      renderStudioPanel();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3302,11 +3321,33 @@ ${activeCamp && isEditingExistingCamp
           : '';
 
         const imagePromptInstruction = `
-GERAÇÃO DE IMAGENS REAIS (múltiplas imagens suportadas — até 4 por resposta):
-Sempre que o usuário pedir 1 ou várias imagens, emita UM bloco :::image_prompt[Título] para cada imagem (SEM traço antes de :::, fechando com :::), escrevendo o prompt APENAS em INGLÊS fotográfico brilhante e detalhado (iluminação natural/estúdio, enquadramento, cores, cenário, "no text, no watermark" — NUNCA copie placeholders entre < >).
+DIREÇÃO CRIATIVA AVANÇADA PARA IMAGENS (múltiplas imagens suportadas — até 4 por resposta):
+Sempre que o usuário pedir 1 ou várias imagens, emita UM bloco :::image_prompt[Título] para cada imagem (SEM traço antes de :::, fechando com :::), escrevendo o prompt APENAS em INGLÊS fotográfico editorial detalhado: especifique sujeito, expressão, lente (50mm ou 85mm), iluminação (bright soft diffused natural studio lighting / golden hour), paleta harmônica, textura real, fundo limpo minimalista e termine com "high resolution editorial photography, crisp details, no text, no watermark" (NUNCA copie placeholders entre < >).
 
-GERAÇÃO DE VÍDEO MOTION GRAPHICS INTERNO (3 trilhas musicais nativas: suave, moderna, cinema):
-Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Vídeo] com formato (9:16, 1:1 ou 16:9), musica (suave, moderna ou cinema), tema (escuro ou claro) e 4 a 6 linhas "cena: Manchete Real Curta | Subtítulo Real" (NUNCA escreva "Frase Curta 1"!). Nunca cite ferramentas externas.`;
+DIREÇÃO CRIATIVA PARA VÍDEO MOTION GRAPHICS INTERNO (estilo claro e limpo com elementos desenhados + 3 músicas nativas):
+Sempre que o usuário pedir vídeo/reels/motion graphics, emita um bloco :::video_motion[Título do Vídeo] com 4 a 6 cenas ricas e bem dirigidas:
+:::video_motion[Título do Vídeo]
+formato: 9:16
+musica: suave
+tema: claro
+cena: Pele Renovada | Resultados reais desde a 1ª sessão | rosto
+cena: Hidratação Profunda | Ativos puros e toque suave | gota
+cena: Cuidado Natural | Protocolo seguro e personalizado | folha
+cena: Agende Agora | Garanta seu horário esta semana | calendario
+:::
+Regras do vídeo:
+- formato: 9:16 (vertical/reels), 1:1 (feed) ou 16:9 (horizontal).
+- musica: suave (elegante/clínica), moderna (ritmo dinâmico) ou cinema (impactante).
+- tema: claro (padrão limpo editorial), luxo (champagne/creme sofisticado) ou escuro (contraste noturno).
+- Cada cena tem formato "cena: Manchete Curta (2-4 palavras) | Subtítulo claro | elemento", escolhendo o elemento desenhado ideal entre: rosto, gota, folha, brilho, calendario, coracao, grafico, estrela, escudo, relogio.
+- Nunca cite nomes de ferramentas externas de vídeo.
+
+MONTAGEM DE ELEMENTOS EM CÓDIGO (HTML/CSS/SVG/JS com prévia ao vivo no Painel):
+Sempre que o usuário pedir para criar um elemento visual em código, componente, cartão interativo, banner, calculadora, gráfico SVG, botão, tabela estilizada ou layout visual, emita:
+:::code_element[Título do Elemento]
+<div style="...">...código HTML/CSS/SVG/JS completo, responsivo, limpo e autocontido...</div>
+:::
+O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visualização e Código!`;
 
         const system = `${roleContext}\n${modelDirective}${agentsDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}${approvedSkillsBlock}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
 
@@ -3961,23 +4002,25 @@ Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Víde
       const lines = String(body || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       let format = '9:16';
       let music = 'suave';
-      let theme = 'escuro';
+      let theme = 'claro';
+      const defaultElems = ['rosto', 'gota', 'folha', 'brilho', 'calendario', 'coracao'];
       const scenes = [];
       lines.forEach(l => {
         const fm = l.match(/^formato\s*:\s*(9:16|1:1|16:9)/i);
         if (fm) { format = fm[1]; return; }
         const mm = l.match(/^m[uú]sica\s*:\s*(suave|moderna|cinema|mudo)/i);
         if (mm) { music = mm[1].toLowerCase(); return; }
-        const tm = l.match(/^tema\s*:\s*(escuro|claro)/i);
+        const tm = l.match(/^(?:tema|estilo)\s*:\s*(claro|escuro|luxo)/i);
         if (tm) { theme = tm[1].toLowerCase(); return; }
         const cm = l.match(/^cena\s*\d*\s*:\s*(.+)$/i);
         if (cm) {
           const parts = cm[1].split('|').map(s => s.trim());
-          scenes.push({ headline: parts[0] || '', sub: parts[1] || '' });
+          const elem = (parts[2] || defaultElems[scenes.length % defaultElems.length]).toLowerCase();
+          scenes.push({ headline: parts[0] || '', sub: parts[1] || '', elem });
         }
       });
       if (!scenes.length) {
-        scenes.push({ headline: title || 'Noko Motion', sub: 'Apresentação em movimento' });
+        scenes.push({ headline: title || 'Noko Motion', sub: 'Apresentação em movimento', elem: 'brilho' });
       }
       const id = 'vid_' + btoa(unescape(encodeURIComponent((title + '|' + scenes.map(s => s.headline).join(',')).slice(0, 70)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
       const spec = { id, title: title || 'Vídeo Motion', format, music, theme, scenes };
@@ -3985,22 +4028,34 @@ Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Víde
       return spec;
     }
 
+    window.changeMotionTheme = (vKey, nextTheme) => {
+      if (_motionRegistry[vKey]) _motionRegistry[vKey].theme = nextTheme;
+      const saved = (state.db.videos || []).find(v => v.id === vKey);
+      if (saved) { saved.theme = nextTheme; saveDb(); }
+      drawMotionFrame(vKey, 0.8);
+    };
+
     function renderMotionVideoCardHtml(spec, vKey, showDelete = false) {
       _motionRegistry[vKey] = spec;
-      const dims = spec.format === '16:9' ? { w: 640, h: 360, cls: 'aspect-video max-w-lg' }
-        : spec.format === '1:1' ? { w: 480, h: 480, cls: 'aspect-square max-w-[340px]' }
-        : { w: 360, h: 640, cls: 'aspect-[9/16] max-w-[230px]' };
-      setTimeout(() => drawMotionFrame(vKey, 0), 30);
+      const dims = spec.format === '16:9' ? { w: 1280, h: 720, cls: 'aspect-video max-w-lg' }
+        : spec.format === '1:1' ? { w: 900, h: 900, cls: 'aspect-square max-w-[340px]' }
+        : { w: 720, h: 1280, cls: 'aspect-[9/16] max-w-[235px]' };
+      setTimeout(() => drawMotionFrame(vKey, 0.9), 40);
       return `
         <div class="my-2.5 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3.5 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
             <span class="flex items-center gap-1.5 text-[11px] font-bold">
               <i data-lucide="film" class="h-3.5 w-3.5"></i>
-              <span>${esc(spec.title)}</span>
+              <span class="truncate max-w-[160px]">${esc(spec.title)}</span>
               <span class="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] text-zinc-500 dark:bg-zinc-800">${esc(spec.format)}</span>
             </span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <select onchange="changeMotionMusic('${vKey}', this.value)" class="h-7 rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-[10px] font-semibold dark:border-zinc-700 dark:bg-zinc-950">
+            <div class="flex flex-wrap items-center gap-1">
+              <select onchange="changeMotionTheme('${vKey}', this.value)" title="Estilo do vídeo" class="h-7 rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 text-[10px] font-semibold dark:border-zinc-700 dark:bg-zinc-950">
+                <option value="claro" ${spec.theme === 'claro' ? 'selected' : ''}>Claro</option>
+                <option value="luxo" ${spec.theme === 'luxo' ? 'selected' : ''}>Luxo</option>
+                <option value="escuro" ${spec.theme === 'escuro' ? 'selected' : ''}>Escuro</option>
+              </select>
+              <select onchange="changeMotionMusic('${vKey}', this.value)" class="h-7 rounded-lg border border-zinc-200 bg-zinc-50 px-1.5 text-[10px] font-semibold dark:border-zinc-700 dark:bg-zinc-950">
                 ${MOTION_MUSIC_TRACKS.map(tr => `<option value="${tr.id}" ${spec.music === tr.id ? 'selected' : ''}>♪ ${tr.label}</option>`).join('')}
               </select>
               <button id="btnPlayVid_${vKey}" type="button" onclick="toggleMotionPreview('${vKey}')"
@@ -4008,18 +4063,144 @@ Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Víde
                 <i data-lucide="play" class="h-3 w-3"></i><span>Reproduzir</span>
               </button>
               <button id="btnExpVid_${vKey}" type="button" onclick="exportMotionVideo('${vKey}')"
-                class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
-                <i data-lucide="download" class="h-3 w-3"></i><span>Baixar Vídeo</span>
+                class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                <i data-lucide="download" class="h-3 w-3"></i><span>Baixar</span>
+              </button>
+              <button type="button" onclick="openInStudio('video:${vKey}')" title="Abrir no Painel"
+                class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                <i data-lucide="panel-right" class="h-3 w-3"></i>
               </button>
               ${showDelete ? `<button type="button" onclick="deleteMotionVideo('${vKey}')" class="rounded-lg p-1 text-red-500 hover:bg-red-50"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>` : ''}
             </div>
           </div>
           <div class="flex flex-col items-center justify-center p-3">
-            <canvas id="motionCanvas_${vKey}" width="${dims.w}" height="${dims.h}" class="w-full ${dims.cls} rounded-xl shadow-lg"></canvas>
-            <p class="mt-2 text-[10px] text-zinc-400">${spec.scenes.length} cenas · ${(spec.scenes.length * 2.4).toFixed(1)}s · Motion Graphics</p>
+            <canvas id="motionCanvas_${vKey}" width="${dims.w}" height="${dims.h}" class="w-full ${dims.cls} rounded-xl border border-zinc-200/80 shadow-lg dark:border-zinc-800"></canvas>
+            <p class="mt-2 text-[10px] text-zinc-400">${spec.scenes.length} cenas · ${(spec.scenes.length * 2.6).toFixed(1)}s · HD Motion Graphics</p>
           </div>
         </div>
       `;
+    }
+
+    function drawStudioVectorElement(ctx, elemType, cx, cy, size, t, spring, ink, soft) {
+      ctx.save();
+      const floatY = Math.sin(t * 2.4) * (size * 0.05);
+      ctx.translate(cx, cy + floatY);
+      ctx.scale(spring, spring);
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = soft;
+      ctx.lineWidth = Math.max(3, size * 0.04);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Soft circular halo plate behind every drawn element
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = soft;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, size * (0.86 + 0.04 * Math.sin(t * 3)), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = Math.max(3.5, size * 0.045);
+      const r = size * 0.42;
+
+      if (elemType === 'gota') {
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.15);
+        ctx.bezierCurveTo(r * 0.85, -r * 0.1, r * 0.85, r * 0.95, 0, r * 1.05);
+        ctx.bezierCurveTo(-r * 0.85, r * 0.95, -r * 0.85, -r * 0.1, 0, -r * 1.15);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-r * 0.22, r * 0.28, r * 0.18, Math.PI * 0.6, Math.PI * 1.25);
+        ctx.stroke();
+      } else if (elemType === 'folha') {
+        ctx.rotate(Math.sin(t * 1.8) * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.75, r * 0.75);
+        ctx.quadraticCurveTo(-r * 0.85, -r * 0.75, r * 0.8, -r * 0.8);
+        ctx.quadraticCurveTo(r * 0.85, r * 0.75, -r * 0.75, r * 0.75);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, r * 0.7);
+        ctx.quadraticCurveTo(0, 0, r * 0.65, -r * 0.65);
+        ctx.stroke();
+      } else if (elemType === 'rosto') {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.78, r * 1.02, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Eyes + gentle smile + sparkle
+        ctx.beginPath();
+        ctx.arc(-r * 0.26, -r * 0.12, r * 0.1, Math.PI, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(r * 0.26, -r * 0.12, r * 0.1, Math.PI, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, r * 0.18, r * 0.28, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+      } else if (elemType === 'calendario') {
+        ctx.strokeRect(-r * 0.85, -r * 0.7, r * 1.7, r * 1.5);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.85, -r * 0.2); ctx.lineTo(r * 0.85, -r * 0.2);
+        ctx.moveTo(-r * 0.4, -r * 0.95); ctx.lineTo(-r * 0.4, -r * 0.48);
+        ctx.moveTo(r * 0.4, -r * 0.95); ctx.lineTo(r * 0.4, -r * 0.48);
+        ctx.stroke();
+        // Animated checkmark inside
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.3, r * 0.25); ctx.lineTo(-r * 0.05, r * 0.5); ctx.lineTo(r * 0.38, r * 0.02);
+        ctx.stroke();
+      } else if (elemType === 'coracao') {
+        const beat = 1 + 0.06 * Math.sin(t * 5);
+        ctx.scale(beat, beat);
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.85);
+        ctx.bezierCurveTo(-r * 1.15, r * 0.15, -r * 1.05, -r * 0.95, 0, -r * 0.32);
+        ctx.bezierCurveTo(r * 1.05, -r * 0.95, r * 1.15, r * 0.15, 0, r * 0.85);
+        ctx.stroke();
+      } else if (elemType === 'grafico') {
+        const bars = [0.45, 0.72, 1.0];
+        bars.forEach((bh, bi) => {
+          const bx = -r * 0.75 + bi * (r * 0.6);
+          const h = r * 1.25 * bh * Math.min(1, spring);
+          ctx.fillStyle = ink;
+          ctx.fillRect(bx, r * 0.65 - h, r * 0.34, h);
+        });
+      } else if (elemType === 'escudo') {
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.0);
+        ctx.lineTo(r * 0.8, -r * 0.65);
+        ctx.quadraticCurveTo(r * 0.8, r * 0.45, 0, r * 1.05);
+        ctx.quadraticCurveTo(-r * 0.8, r * 0.45, -r * 0.8, -r * 0.65);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.28, r * 0.02); ctx.lineTo(-r * 0.05, r * 0.26); ctx.lineTo(r * 0.35, -r * 0.22);
+        ctx.stroke();
+      } else if (elemType === 'relogio') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.5);
+        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 2) * r * 0.42, Math.sin(t * 2) * r * 0.42);
+        ctx.stroke();
+      } else {
+        // 'brilho' / 'estrela' — rotating editorial 4-point sparkle
+        ctx.rotate(t * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.05);
+        ctx.quadraticCurveTo(r * 0.14, -r * 0.14, r * 1.05, 0);
+        ctx.quadraticCurveTo(r * 0.14, r * 0.14, 0, r * 1.05);
+        ctx.quadraticCurveTo(-r * 0.14, r * 0.14, -r * 1.05, 0);
+        ctx.quadraticCurveTo(-r * 0.14, -r * 0.14, 0, -r * 1.05);
+        ctx.closePath();
+        ctx.fillStyle = ink;
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     function drawMotionFrame(vKey, elapsedSec) {
@@ -4028,81 +4209,113 @@ Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Víde
       if (!spec || !canvas) return;
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
-      const sceneDur = 2.4;
+      const sceneDur = 2.6;
       const totalDur = Math.max(sceneDur, spec.scenes.length * sceneDur);
       const t = Math.min(totalDur, Math.max(0, elapsedSec));
       const idx = Math.min(spec.scenes.length - 1, Math.floor(t / sceneDur));
       const localT = (t - idx * sceneDur) / sceneDur;
-      const ease = 1 - Math.pow(1 - Math.min(1, localT * 2.6), 3);
-      const sc = spec.scenes[idx] || { headline: spec.title, sub: '' };
-      const dark = spec.theme !== 'claro';
+      // Smooth spring overshoot for icon + cubicOut for typography
+      const p = Math.min(1, localT * 2.8);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const c1 = 1.70158, c3 = c1 + 1;
+      const spring = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+      const fadeOut = localT > 0.86 ? Math.max(0, (1 - localT) / 0.14) : 1;
 
-      // Animated subtle background
+      const sc = spec.scenes[idx] || { headline: spec.title, sub: '', elem: 'brilho' };
+      const pal = spec.theme === 'escuro'
+        ? { bg1: '#09090b', bg2: '#18181b', ink: '#ffffff', sub: 'rgba(228,228,231,0.82)', soft: 'rgba(255,255,255,0.08)', grid: 'rgba(255,255,255,0.04)', pillBg: 'rgba(255,255,255,0.12)' }
+        : spec.theme === 'luxo'
+          ? { bg1: '#fdfbf7', bg2: '#f3ece1', ink: '#1c1917', sub: 'rgba(68,64,60,0.85)', soft: 'rgba(120,113,108,0.10)', grid: 'rgba(120,113,108,0.06)', pillBg: 'rgba(28,25,23,0.08)' }
+          : { bg1: '#ffffff', bg2: '#f4f4f5', ink: '#09090b', sub: 'rgba(63,63,70,0.85)', soft: 'rgba(24,24,27,0.06)', grid: 'rgba(24,24,27,0.04)', pillBg: 'rgba(24,24,27,0.07)' };
+
+      // Background gradient
       const grad = ctx.createLinearGradient(0, 0, W, H);
-      if (dark) {
-        grad.addColorStop(0, '#09090b');
-        grad.addColorStop(1, '#18181b');
-      } else {
-        grad.addColorStop(0, '#fafafa');
-        grad.addColorStop(1, '#e4e4e7');
-      }
+      grad.addColorStop(0, pal.bg1);
+      grad.addColorStop(1, pal.bg2);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle animated kinetic ring/accent
+      // Subtle moving architectural grid lines
       ctx.save();
-      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.08)' : 'rgba(24,24,27,0.08)';
-      ctx.lineWidth = 2;
-      const rad = Math.min(W, H) * (0.28 + 0.05 * Math.sin(t * 1.8));
-      ctx.beginPath();
-      ctx.arc(W * 0.82, H * 0.22, rad, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(W * 0.16, H * 0.80, rad * 0.75, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1.5;
+      const step = Math.round(Math.min(W, H) / 8);
+      const shift = (t * 14) % step;
+      for (let x = -step + shift; x < W + step; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
       ctx.restore();
 
-      // Kinetic accent bar
-      const barW = Math.round(W * 0.18 * ease);
-      ctx.fillStyle = dark ? '#ffffff' : '#18181b';
-      ctx.fillRect((W - barW) / 2, H * 0.36, barW, 4);
-
-      // Headline with slide-up easing
+      // Top scene counter pill (01 / 05)
       ctx.save();
-      ctx.globalAlpha = ease;
-      ctx.fillStyle = dark ? '#ffffff' : '#09090b';
+      ctx.globalAlpha = 0.9 * fadeOut;
+      const pillW = Math.round(Math.min(W, H) * 0.24);
+      const pillH = Math.round(pillW * 0.34);
+      const px = (W - pillW) / 2, py = H * 0.08;
+      ctx.fillStyle = pal.pillBg;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(px, py, pillW, pillH, pillH / 2) : ctx.rect(px, py, pillW, pillH);
+      ctx.fill();
+      ctx.fillStyle = pal.ink;
+      ctx.font = `700 ${Math.round(pillH * 0.45)}px Inter, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const headSize = Math.round(Math.min(W, H) * 0.085);
+      ctx.fillText(`0${idx + 1} / 0${spec.scenes.length}`, W / 2, py + pillH / 2);
+      ctx.restore();
+
+      // Real drawn vector illustration centered above headline
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p * 1.4) * fadeOut;
+      const elemSize = Math.round(Math.min(W, H) * 0.26);
+      drawStudioVectorElement(ctx, sc.elem || 'brilho', W / 2, H * 0.31, elemSize, t, spring, pal.ink, pal.soft);
+      ctx.restore();
+
+      // Expanding kinetic divider line
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+      const barW = Math.round(W * 0.16 * ease);
+      ctx.fillStyle = pal.ink;
+      ctx.fillRect((W - barW) / 2, H * 0.48, barW, Math.max(4, Math.round(H * 0.004)));
+      ctx.restore();
+
+      // Kinetic headline + subtitle
+      ctx.save();
+      ctx.globalAlpha = ease * fadeOut;
+      ctx.fillStyle = pal.ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const headSize = Math.round(Math.min(W, H) * 0.082);
       ctx.font = `800 ${headSize}px Inter, sans-serif`;
-      const yOffset = (1 - ease) * 32;
+      const yOffset = (1 - ease) * 44;
       const words = String(sc.headline || '').split(/\s+/);
       const lines = [];
       let cur = '';
       words.forEach(w => {
         const test = cur ? cur + ' ' + w : w;
-        if (ctx.measureText(test).width > W * 0.82 && cur) { lines.push(cur); cur = w; }
+        if (ctx.measureText(test).width > W * 0.84 && cur) { lines.push(cur); cur = w; }
         else cur = test;
       });
       if (cur) lines.push(cur);
+      const baseHeadY = H * 0.56;
       lines.slice(0, 3).forEach((ln, li) => {
-        ctx.fillText(ln, W / 2, H * 0.47 + li * (headSize * 1.18) + yOffset);
+        ctx.fillText(ln, W / 2, baseHeadY + li * (headSize * 1.18) + yOffset);
       });
 
-      // Subtitle
       if (sc.sub) {
-        const subSize = Math.round(headSize * 0.48);
+        const subSize = Math.round(headSize * 0.46);
         ctx.font = `500 ${subSize}px Inter, sans-serif`;
-        ctx.fillStyle = dark ? 'rgba(228,228,231,0.82)' : 'rgba(63,63,70,0.85)';
-        ctx.fillText(String(sc.sub).slice(0, 62), W / 2, H * 0.47 + lines.slice(0, 3).length * (headSize * 1.18) + 22 + yOffset);
+        ctx.fillStyle = pal.sub;
+        const subY = baseHeadY + lines.slice(0, 3).length * (headSize * 1.18) + Math.round(headSize * 0.42) + yOffset * 1.25;
+        ctx.fillText(String(sc.sub).slice(0, 64), W / 2, subY);
       }
       ctx.restore();
 
-      // Progress bar at bottom
-      ctx.fillStyle = dark ? 'rgba(255,255,255,0.18)' : 'rgba(24,24,27,0.15)';
-      ctx.fillRect(W * 0.08, H - 22, W * 0.84, 4);
-      ctx.fillStyle = dark ? '#ffffff' : '#18181b';
-      ctx.fillRect(W * 0.08, H - 22, W * 0.84 * (t / totalDur), 4);
+      // Bottom segmented progress bar
+      const segY = H - Math.round(H * 0.045);
+      ctx.fillStyle = pal.soft;
+      ctx.fillRect(W * 0.08, segY, W * 0.84, Math.max(5, Math.round(H * 0.005)));
+      ctx.fillStyle = pal.ink;
+      ctx.fillRect(W * 0.08, segY, W * 0.84 * (t / totalDur), Math.max(5, Math.round(H * 0.005)));
     }
 
     function startSynthMusic(trackId, durationSec, withStreamDest = false) {
@@ -4250,6 +4463,203 @@ Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Víde
       requestAnimationFrame(step);
     };
 
+    // ---- Code Elements (HTML/CSS/SVG/JS) + Split-Screen Studio Panel ----
+    const _codeElemRegistry = {};
+
+    function wrapCodeForIframe(rawCode) {
+      const s = String(rawCode || '').replace(/^```(?:html|svg|xml)?\s*/i, '').replace(/```\s*$/, '').trim();
+      if (/<!doctype|<html/i.test(s)) return s;
+      return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:16px;font-family:Inter,system-ui,sans-serif;background:#fafafa;color:#09090b;display:flex;align-items:center;justify-content:center;min-height:100vh;}</style></head><body>${s}</body></html>`;
+    }
+
+    function registerCodeElement(title, body) {
+      const code = String(body || '').replace(/^```(?:html|svg|xml)?\s*/i, '').replace(/```\s*$/, '').trim();
+      const id = 'ce_' + btoa(unescape(encodeURIComponent((title + '|' + code).slice(0, 64)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
+      const item = { id, title: title || 'Elemento em Código', code, srcdoc: wrapCodeForIframe(code) };
+      _codeElemRegistry[id] = item;
+      return item;
+    }
+
+    window.copyCodeElement = (id, btn) => {
+      const item = _codeElemRegistry[id];
+      if (!item) return;
+      try { navigator.clipboard.writeText(item.code); } catch {}
+      if (btn) { const prev = btn.innerHTML; btn.textContent = 'Copiado!'; setTimeout(() => { btn.innerHTML = prev; if (window.lucide) lucide.createIcons(); }, 1500); }
+    };
+
+    window.downloadCodeElement = (id) => {
+      const item = _codeElemRegistry[id];
+      if (!item) return;
+      const blob = new Blob([item.srcdoc], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (slugifySkillName(item.title) || 'elemento-noko') + '.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    };
+
+    function renderCodeElementCardHtml(ce) {
+      return `
+        <div class="my-2.5 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-950">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <span class="flex items-center gap-1.5 text-[11px] font-bold">
+              <i data-lucide="code-2" class="h-3.5 w-3.5"></i>
+              <span>${esc(ce.title)}</span>
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openInStudio('code:${ce.id}')" class="inline-flex h-7 items-center gap-1 rounded-lg bg-zinc-900 px-2.5 text-[10px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+                <i data-lucide="panel-right" class="h-3 w-3"></i><span>Abrir no Painel</span>
+              </button>
+              <button type="button" onclick="copyCodeElement('${ce.id}', this)" class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                <i data-lucide="copy" class="h-3 w-3"></i><span>Código</span>
+              </button>
+              <button type="button" onclick="downloadCodeElement('${ce.id}')" class="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                <i data-lucide="download" class="h-3 w-3"></i><span>HTML</span>
+              </button>
+            </div>
+          </div>
+          <iframe sandbox="allow-scripts" srcdoc="${esc(ce.srcdoc)}" class="h-64 w-full border-0 bg-zinc-50"></iframe>
+        </div>
+      `;
+    }
+
+    function collectStudioArtifacts() {
+      const items = [];
+      Object.values(_codeElemRegistry).forEach(ce => {
+        items.push({ key: 'code:' + ce.id, type: 'code', id: ce.id, title: ce.title, icon: 'code-2', badge: 'Código', data: ce });
+      });
+      getClinicVideos().forEach(v => {
+        items.push({ key: 'video:' + v.id, type: 'video', id: v.id, title: v.title, icon: 'film', badge: v.format || 'Vídeo', data: v });
+      });
+      getClinicImages().slice(0, 10).forEach(im => {
+        items.push({ key: 'img:' + im.id, type: 'image', id: im.id, title: im.title || 'Imagem', icon: 'image', badge: 'Imagem', data: im });
+      });
+      const div = getActiveDivision();
+      (div && div.messages || []).forEach((m, i) => {
+        if (m.attachment) {
+          items.push({ key: 'file:' + i, type: 'file', id: 'f_' + i, title: m.attachment.name, icon: 'file-text', badge: m.attachment.sizeLabel || 'Arquivo', data: m.attachment });
+        }
+      });
+      return items;
+    }
+
+    window.toggleStudioPanel = () => {
+      state.studioOpen = !state.studioOpen;
+      renderStudioPanel();
+    };
+
+    window.openInStudio = (itemKey, tab = 'preview') => {
+      state.studioSelectedId = itemKey;
+      state.studioTab = tab;
+      state.studioOpen = true;
+      renderStudioPanel();
+    };
+
+    function renderStudioPanel() {
+      const desktopEl = document.getElementById('studioPanelDesktop');
+      const mobileEl = document.getElementById('studioPanelMobile');
+      const toggleBtn = document.getElementById('btnToggleStudioPanel');
+      const badgeEl = document.getElementById('studioCountBadge');
+      const artifacts = collectStudioArtifacts();
+      const isPro = (state.db.settings?.model || 'noko-flash') === 'noko-bot';
+
+      if (badgeEl) badgeEl.textContent = String(artifacts.length);
+      if (toggleBtn) {
+        const showBtn = isPro || artifacts.length > 0;
+        toggleBtn.classList.toggle('hidden', !showBtn);
+        toggleBtn.classList.toggle('inline-flex', showBtn);
+      }
+
+      if (!state.studioOpen) {
+        if (desktopEl) { desktopEl.classList.add('hidden'); desktopEl.classList.remove('lg:flex'); }
+        if (mobileEl) { mobileEl.classList.add('hidden'); mobileEl.classList.remove('flex'); }
+        return;
+      }
+
+      let active = artifacts.find(a => a.key === state.studioSelectedId) || artifacts[0] || null;
+      if (active) state.studioSelectedId = active.key;
+
+      const bodyHtml = state.studioTab === 'files' || !active ? `
+        <div class="space-y-2 p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Arquivos e criações (${artifacts.length})</p>
+          ${artifacts.length ? artifacts.map(a => `
+            <button type="button" onclick="openInStudio('${a.key}', 'preview')"
+              class="flex w-full items-center justify-between gap-2 rounded-xl border p-2.5 text-left text-xs transition ${active && active.key === a.key ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950' : 'border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950'}">
+              <span class="flex min-w-0 items-center gap-2">
+                <i data-lucide="${a.icon}" class="h-4 w-4 shrink-0"></i>
+                <span class="truncate font-semibold">${esc(a.title)}</span>
+              </span>
+              <span class="shrink-0 rounded-full bg-black/10 px-2 py-0.5 text-[10px] font-semibold dark:bg-white/10">${esc(a.badge)}</span>
+            </button>
+          `).join('') : `<p class="py-10 text-center text-xs text-zinc-400">Peça ao Noko Bot para criar um elemento em código, vídeo, imagem ou envie um arquivo para pré-visualizar aqui.</p>`}
+        </div>
+      ` : state.studioTab === 'code' && active.type === 'code' ? `
+        <div class="flex h-full flex-col p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-bold">${esc(active.title)}</span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="copyCodeElement('${active.id}', this)" class="rounded-lg border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold dark:border-zinc-700">Copiar</button>
+              <button type="button" onclick="downloadCodeElement('${active.id}')" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Baixar HTML</button>
+            </div>
+          </div>
+          <pre class="flex-1 overflow-auto rounded-xl border border-zinc-200 bg-zinc-950 p-3 font-mono text-[11px] leading-relaxed text-zinc-100 dark:border-zinc-800">${esc(active.data.code)}</pre>
+        </div>
+      ` : active.type === 'code' ? `
+        <div class="flex h-full flex-col">
+          <div class="flex items-center justify-between border-b border-zinc-200 px-3 py-2 text-xs dark:border-zinc-800">
+            <span class="truncate font-bold">${esc(active.title)}</span>
+            <button type="button" onclick="downloadCodeElement('${active.id}')" class="rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Baixar HTML</button>
+          </div>
+          <iframe sandbox="allow-scripts" srcdoc="${esc(active.data.srcdoc)}" class="flex-1 w-full border-0 bg-zinc-50"></iframe>
+        </div>
+      ` : active.type === 'image' ? `
+        <div class="space-y-3 p-4">
+          <img src="${active.data.dataUrl}" alt="${esc(active.title)}" class="w-full rounded-2xl border border-zinc-200 object-contain shadow-sm dark:border-zinc-800" />
+          <p class="text-xs font-bold">${esc(active.title)}</p>
+          <button type="button" onclick="downloadGeneratedImage('${active.id}')" class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar imagem</span>
+          </button>
+        </div>
+      ` : active.type === 'video' ? `
+        <div class="p-3">${renderMotionVideoCardHtml(active.data, active.id)}</div>
+      ` : `
+        <div class="space-y-3 p-4">
+          ${active.data.isImage && active.data.previewUrl ? `<img src="${esc(active.data.previewUrl)}" class="w-full rounded-xl border border-zinc-200 object-contain dark:border-zinc-800" />` : ''}
+          <p class="text-xs font-bold">${esc(active.title)}</p>
+          <p class="text-[11px] text-zinc-500">Arquivo anexado na conversa (${esc(active.badge)})</p>
+        </div>
+      `;
+
+      const panelHtml = `
+        <div class="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 px-3.5 dark:border-zinc-800">
+          <div class="flex items-center gap-1 rounded-xl bg-zinc-100 p-0.5 text-[11px] dark:bg-zinc-950">
+            <button type="button" onclick="state.studioTab='preview';renderStudioPanel();" class="rounded-lg px-2.5 py-1 font-semibold ${state.studioTab === 'preview' ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100' : 'text-zinc-500'}">Prévia</button>
+            ${active && active.type === 'code' ? `<button type="button" onclick="state.studioTab='code';renderStudioPanel();" class="rounded-lg px-2.5 py-1 font-semibold ${state.studioTab === 'code' ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100' : 'text-zinc-500'}">Código</button>` : ''}
+            <button type="button" onclick="state.studioTab='files';renderStudioPanel();" class="rounded-lg px-2.5 py-1 font-semibold ${state.studioTab === 'files' ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100' : 'text-zinc-500'}">Arquivos (${artifacts.length})</button>
+          </div>
+          <button type="button" onclick="toggleStudioPanel()" title="Fechar painel" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto">${bodyHtml}</div>
+      `;
+
+      if (desktopEl) {
+        desktopEl.innerHTML = panelHtml;
+        desktopEl.classList.remove('hidden');
+        desktopEl.classList.add('hidden', 'lg:flex');
+      }
+      if (mobileEl) {
+        mobileEl.innerHTML = panelHtml;
+        mobileEl.classList.remove('hidden');
+        mobileEl.classList.add('flex');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
     function render() {
       const estBadgeD = document.getElementById('esteticaBadgeDesktop');
       const estBadgeM = document.getElementById('esteticaBadgeMobile');
@@ -4333,6 +4743,7 @@ Sempre que o usuário pedir vídeo/reels, emita :::video_motion[Título do Víde
         renderMessages();
       }
 
+      renderStudioPanel();
       if (window.lucide) lucide.createIcons();
     }
 

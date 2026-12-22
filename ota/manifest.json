@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.28",
-  "buildNumber": 53,
+  "centralVersion": "0.2.29",
+  "buildNumber": 54,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.28 Beta — Campanhas Organizadas em Cards & Proteção Anti-Imagem Preta",
+  "title": "Atualização v0.2.29 Beta — Vídeo Motion HD Claro com Elementos Desenhados, Painel Dividido & Elementos em Código",
   "notes": [
-    "Noko Bot v0.0.12: corrigido parser da UI Inteligente (blocos de @campanha e :::video_motion agora renderizam perfeitamente em cartões organizados sem virar lista quebrada) + tradutor/refinador automático PT→EN de prompts de imagem com proteção anti-imagem preta."
+    "Noko Bot v0.0.13: novo motor de Vídeo Motion Graphics HD com estilo Claro/Luxo/Escuro e 10 elementos vetoriais desenhados e animados (rosto, gota, folha, brilho, calendário, coração, gráfico, escudo, relógio), novo Painel lateral de Pré-visualização/Arquivos/Código (divide a tela no PC e abre gaveta no celular) e criação de elementos visuais em código (HTML/CSS/SVG/JS)."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 53968
+      "size": 55678
     },
     {
       "path": "assets/app.css",
-      "size": 176932
+      "size": 177472
     },
     {
       "path": "assets/app.js",
-      "size": 1218954
+      "size": 1220927
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -79,7 +79,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 240015
+      "size": 263626
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -491,10 +491,20 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.12",
+      "latestVersion": "0.0.13",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-21",
       "versions": [
+        {
+          "version": "0.0.13",
+          "date": "21/12/2026",
+          "title": "Atualização v0.0.13 Beta",
+          "notes": [
+            "Vídeos Motion Graphics em HD com tema Claro limpo padrão (e estilos Luxo / Escuro), física de mola e 10 elementos vetoriais desenhados e animados (rosto, gota, folha, brilho, calendário, coração, gráfico, escudo, relógio).",
+            "Novo Painel lateral de Pré-visualização, Código e Arquivos no Noko Bot (divide a tela no computador e abre painel dedicado no celular).",
+            "Montagem de elementos visuais em código (HTML/CSS/SVG/JS) com prévia ao vivo, visualização/cópia de código e exportação .html."
+          ]
+        },
         {
           "version": "0.0.12",
           "date": "21/12/2026",
