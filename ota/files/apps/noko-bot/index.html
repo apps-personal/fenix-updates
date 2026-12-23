@@ -136,10 +136,16 @@
 
       <footer id="chatFooter" class="shrink-0 border-t border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div class="relative mx-auto max-w-3xl">
-          <!-- @ Mention Popover -->
+          <!-- @ Mention Popover (Skills only) -->
           <div id="mentionPopover" class="hidden absolute bottom-full left-0 z-30 mb-2 w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900"></div>
 
-          <!-- Active Pinned Tools Bar (e.g. @protocolos) -->
+          <!-- + Plus Popover Menu (Gemini-style: Anexar, Gerar Vídeo, Gerar Imagem, Campanha, Pesquisa, Protocolos) -->
+          <div id="plusMenuPopover" class="hidden absolute bottom-full left-0 z-30 mb-2 w-64 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"></div>
+
+          <!-- Media Format Bar above keyboard/input (Video: 9:16 | 16:9; Image: 1:1 | 9:16 | 16:9) -->
+          <div id="mediaModeBar" class="mb-2 hidden flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-950"></div>
+
+          <!-- Active Pinned Tools Bar -->
           <div id="activeToolsBar" class="mb-2 hidden flex-wrap items-center gap-1.5"></div>
 
           <!-- Pending Attached File Preview -->
@@ -147,9 +153,9 @@
 
           <form onsubmit="handleSend(event)" class="flex items-end gap-1.5 sm:gap-2">
             <input id="nokoFileInput" type="file" accept="image/*,.txt,.md,.csv,.json,.pdf,.doc,.docx,.html,.css,.js,.xml" class="hidden" onchange="handleNokoFileSelect(event)" />
-            <button id="attachFileBtn" type="button" onclick="document.getElementById('nokoFileInput').click()" title="Enviar arquivo ou imagem para o Noko"
+            <button id="plusMenuBtn" type="button" onclick="togglePlusMenu(event)" title="Anexar arquivo, gerar vídeo, imagem e ferramentas"
               class="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800">
-              <i data-lucide="paperclip" class="h-4 w-4"></i>
+              <i data-lucide="plus" class="h-5 w-5"></i>
             </button>
             <textarea id="msgInput" rows="1" placeholder="Pergunte qualquer coisa ao Noko..."
               oninput="handleComposerInput(this)"
@@ -168,7 +174,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.14 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.15 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -246,6 +252,8 @@
       studioOpen: false,
       studioTab: 'preview', // 'preview' | 'code' | 'files'
       studioSelectedId: null,
+      plusMenuOpen: false,
+      mediaGenMode: null, // null | { type: 'video' | 'image', format: '9:16' | '16:9' | '1:1' }
       activeId: 'geral',
       selectedProtocolId: null,
       selectedCampaignId: null,
@@ -949,50 +957,177 @@
       }
     };
 
-    // ---- @ Mention System (@protocolos, @campanha, @pesquisa) ----
+    // ---- @ Mention System (Skills ONLY!) & + Plus Menu (Gemini-style) ----
     function getAvailableTools() {
       const list = [];
       if (isEsteticaMode) {
-        list.push({
-          id: 'protocolos',
-          label: '@protocolos',
-          title: 'Protocolos',
-          desc: 'Gera, estrutura e edita protocolos estéticos salvos em Mídia',
-          icon: 'clipboard-list',
-          badge: 'Estética',
-        });
+        list.push({ id: 'protocolos', label: 'Protocolos', title: 'Protocolos', desc: 'Gera e edita protocolos estéticos salvos em Mídia', icon: 'clipboard-list', badge: 'Estética' });
       }
-      list.push({
-        id: 'campanha',
-        label: '@campanha',
-        title: 'Campanha',
-        desc: 'Cria e conversa sobre campanhas (posts, vídeos, stories e geração de imagens)',
-        icon: 'megaphone',
-        badge: 'Mídia',
-      });
-      list.push({
-        id: 'pesquisa',
-        label: '@pesquisa',
-        title: 'Pesquisa Web',
-        desc: 'Pesquisa na internet e mostra as fontes clicáveis para abrir no seu navegador',
-        icon: 'globe',
-        badge: 'Web',
-      });
-      // Every created Skill appears directly in @ by its own name (no generic @skill button)
+      list.push({ id: 'campanha', label: 'Campanha', title: 'Campanha', desc: 'Cria campanhas estruturadas em UI Inteligente', icon: 'megaphone', badge: 'Mídia' });
+      list.push({ id: 'pesquisa', label: 'Pesquisa Web', title: 'Pesquisa Web', desc: 'Busca na internet com imagens e fontes clicáveis', icon: 'globe', badge: 'Web' });
       (state.db.skills || []).forEach(sk => {
         const slug = sk.slug || slugifySkillName(sk.name);
+        const isStyle = sk.kind === 'style';
         list.push({
           id: 'skill:' + sk.id,
           label: '@' + slug,
           title: sk.name,
-          desc: sk.description || (sk.files && sk.files.length ? `Skill com ${sk.files.length} arquivo(s) anexado(s)` : 'Skill personalizada'),
-          icon: 'book-open',
-          badge: 'Skill',
+          desc: sk.description || (isStyle ? 'Skill de Estilo (logo, paleta e redes)' : (sk.files && sk.files.length ? `Skill com ${sk.files.length} arquivo(s)` : 'Skill personalizada')),
+          icon: isStyle ? 'palette' : 'book-open',
+          badge: isStyle ? 'Estilo' : 'Skill',
           skillId: sk.id,
         });
       });
       return list;
     }
+
+    function getFilteredMentionTools() {
+      // @ menu shows ONLY user Skills!
+      const q = (state.mentionQuery || '').toLowerCase();
+      return getAvailableTools().filter(t =>
+        String(t.id).startsWith('skill:') &&
+        (!q || t.label.toLowerCase().includes(q) || t.title.toLowerCase().includes(q))
+      );
+    }
+
+    window.togglePlusMenu = (ev) => {
+      if (ev) ev.stopPropagation();
+      state.plusMenuOpen = !state.plusMenuOpen;
+      state.mentionOpen = false;
+      renderMentionPopover();
+      renderPlusMenuPopover();
+    };
+
+    window.closePlusMenu = () => {
+      if (!state.plusMenuOpen) return;
+      state.plusMenuOpen = false;
+      renderPlusMenuPopover();
+    };
+
+    window.activateMediaGenMode = (type, defaultFmt) => {
+      state.mediaGenMode = { type, format: defaultFmt || (type === 'video' ? '16:9' : '1:1') };
+      state.plusMenuOpen = false;
+      renderPlusMenuPopover();
+      renderMediaModeBar();
+      const inp = document.getElementById('msgInput');
+      if (inp) {
+        inp.focus();
+        inp.placeholder = type === 'video'
+          ? `Descreva o vídeo (${state.mediaGenMode.format}) que deseja gerar...`
+          : `Descreva a imagem (${state.mediaGenMode.format}) que deseja gerar...`;
+      }
+    };
+
+    window.setMediaGenFormat = (fmt) => {
+      if (!state.mediaGenMode) return;
+      state.mediaGenMode.format = fmt;
+      renderMediaModeBar();
+    };
+
+    window.clearMediaGenMode = () => {
+      state.mediaGenMode = null;
+      renderMediaModeBar();
+      const inp = document.getElementById('msgInput');
+      if (inp) inp.placeholder = 'Pergunte qualquer coisa ao Noko...';
+    };
+
+    window.triggerPlusTool = (toolId) => {
+      state.plusMenuOpen = false;
+      renderPlusMenuPopover();
+      if (!state.activeTools.includes(toolId)) state.activeTools.push(toolId);
+      renderActiveToolsBar();
+      const inp = document.getElementById('msgInput');
+      if (inp) inp.focus();
+    };
+
+    function renderPlusMenuPopover() {
+      const box = document.getElementById('plusMenuPopover');
+      if (!box) return;
+      if (!state.plusMenuOpen) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <button type="button" onclick="closePlusMenu();document.getElementById('nokoFileInput').click();"
+          class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <i data-lucide="paperclip" class="h-4 w-4 text-zinc-500"></i>
+          <span>Anexar arquivo</span>
+        </button>
+        <div class="my-1 border-t border-zinc-100 dark:border-zinc-800"></div>
+        <button type="button" onclick="activateMediaGenMode('video', '16:9')"
+          class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <span class="flex items-center gap-2.5"><i data-lucide="film" class="h-4 w-4 text-zinc-500"></i><span>Gerar vídeo</span></span>
+          <span class="rounded bg-zinc-100 px-1.5 py-0.5 text-[9px] text-zinc-500 dark:bg-zinc-800">9:16 · 16:9</span>
+        </button>
+        <button type="button" onclick="activateMediaGenMode('image', '1:1')"
+          class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <span class="flex items-center gap-2.5"><i data-lucide="image" class="h-4 w-4 text-zinc-500"></i><span>Gerar imagem</span></span>
+          <span class="rounded bg-zinc-100 px-1.5 py-0.5 text-[9px] text-zinc-500 dark:bg-zinc-800">Formatos</span>
+        </button>
+        <div class="my-1 border-t border-zinc-100 dark:border-zinc-800"></div>
+        <button type="button" onclick="triggerPlusTool('pesquisa')"
+          class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <i data-lucide="globe" class="h-4 w-4 text-zinc-500"></i>
+          <span>Pesquisa na internet</span>
+        </button>
+        <button type="button" onclick="triggerPlusTool('campanha')"
+          class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <i data-lucide="megaphone" class="h-4 w-4 text-zinc-500"></i>
+          <span>Criar campanha</span>
+        </button>
+        ${isEsteticaMode ? `
+          <button type="button" onclick="triggerPlusTool('protocolos')"
+            class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            <i data-lucide="clipboard-list" class="h-4 w-4 text-zinc-500"></i>
+            <span>Protocolo estético</span>
+          </button>
+        ` : ''}
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMediaModeBar() {
+      const bar = document.getElementById('mediaModeBar');
+      if (!bar) return;
+      if (!state.mediaGenMode) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        bar.innerHTML = '';
+        return;
+      }
+      const isVid = state.mediaGenMode.type === 'video';
+      const formats = isVid
+        ? [{ id: '16:9', label: 'Horizontal (16:9)' }, { id: '9:16', label: 'Vertical (9:16)' }]
+        : [{ id: '1:1', label: '1:1' }, { id: '9:16', label: '9:16' }, { id: '16:9', label: '16:9' }];
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      bar.innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold">
+            <i data-lucide="${isVid ? 'film' : 'image'}" class="h-3.5 w-3.5"></i>
+            <span>${isVid ? 'Gerar vídeo' : 'Gerar imagem'}:</span>
+          </span>
+          ${formats.map(f => `
+            <button type="button" onclick="setMediaGenFormat('${f.id}')"
+              class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${state.mediaGenMode.format === f.id ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'}">
+              ${f.label}
+            </button>
+          `).join('')}
+        </div>
+        <button type="button" onclick="clearMediaGenMode()" title="Cancelar" class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-800">
+          <i data-lucide="x" class="h-3.5 w-3.5"></i>
+        </button>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.addEventListener('click', (ev) => {
+      if (state.plusMenuOpen && !ev.target.closest('#plusMenuPopover') && !ev.target.closest('#plusMenuBtn')) {
+        closePlusMenu();
+      }
+    });
 
     window.setActiveModel = (modelId) => {
       if (!state.db.settings) state.db.settings = { memoryEnabled: true, nlpEnabled: true, neuralEnabled: true, model: 'noko-flash' };
@@ -1026,35 +1161,53 @@
     };
 
     async function runWebImageSearch(query, limit = 4) {
-      const q = String(query || '').replace(/@[a-zA-Z0-9_-]+/g, '').trim();
-      if (!q) return [];
+      const rawQ = String(query || '').replace(/@[a-zA-Z0-9_-]+/g, '').trim();
+      if (!rawQ) return [];
+      // Map common PT-BR terms to rich English visual search keywords for much higher photo hit rate
+      const ptMap = [
+        [/microagulhamento/gi, 'microneedling facial skincare'],
+        [/limpeza de pele/gi, 'facial spa skincare treatment'],
+        [/est[eé]tica|cl[ií]nica/gi, 'beauty skincare clinic spa'],
+        [/ozonioterapia/gi, 'wellness medical spa therapy'],
+        [/bioestimul/gi, 'skincare collagen facial'],
+        [/massagem/gi, 'spa massage wellness'],
+        [/cabelo|sal[aã]o/gi, 'hair salon styling'],
+        [/unha|manicure/gi, 'manicure nail salon'],
+        [/caf[eé]/gi, 'coffee shop espresso'],
+        [/academia|treino/gi, 'fitness gym workout'],
+        [/comida|restaurante|pizza/gi, 'gourmet food restaurant'],
+      ];
+      let enQ = rawQ;
+      ptMap.forEach(([rx, rep]) => { if (rx.test(enQ)) enQ = rep; });
+      enQ = enQ.replace(/\b(crie|gere|fa[çc]a|um|uma|v[ií]deo|reels|imagem|foto|imagens|fotos|da|de|do|na|no|para|com|sobre|me|mostre|exemplos?|internet|campanha|horizontal|vertical)\b/gi, ' ').replace(/\s+/g, ' ').trim() || rawQ;
+
       const imgs = [];
       const seen = new Set();
-      // 1) Wikipedia PT-BR pageimages (CORS-safe, high relevance in Portuguese)
+      const pushImg = (title, imageUrl, pageUrl, domain) => {
+        if (!imageUrl || seen.has(imageUrl)) return;
+        seen.add(imageUrl);
+        imgs.push({ title: String(title || rawQ).slice(0, 80), imageUrl, pageUrl: pageUrl || imageUrl, domain: domain || 'web' });
+      };
+
+      // 1) Openverse API (modern Creative Commons photography — Flickr/Unsplash/Wikimedia, CORS *)
       try {
-        const wUrl = `https://pt.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages|info&pithumbsize=900&inprop=url&format=json&origin=*`;
-        const r = await fetch(wUrl);
-        if (r.ok) {
-          const d = await r.json();
-          const pages = Object.values((d && d.query && d.query.pages) || {});
-          for (const p of pages) {
-            const src = p && p.thumbnail && p.thumbnail.source;
-            if (src && !seen.has(src) && /\.(jpe?g|png|webp)/i.test(src)) {
-              seen.add(src);
-              imgs.push({
-                title: p.title || q,
-                imageUrl: src,
-                pageUrl: p.fullurl || `https://pt.wikipedia.org/wiki/${encodeURIComponent(String(p.title || '').replace(/\s+/g, '_'))}`,
-                domain: 'pt.wikipedia.org',
-              });
+        const ovRes = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(enQ)}&page_size=6&mature=false`);
+        if (ovRes.ok) {
+          const ovData = await ovRes.json();
+          const list = Array.isArray(ovData && ovData.results) ? ovData.results : [];
+          for (const it of list) {
+            const src = it.thumbnail || it.url;
+            if (src && /^https?:\/\//i.test(src)) {
+              pushImg(it.title || rawQ, src, it.foreign_landing_url || it.url, it.source || 'openverse.org');
             }
           }
         }
       } catch {}
-      // 2) Wikimedia Commons search fallback (high-res real photos)
+
+      // 2) Wikimedia Commons (high-res CORS-safe photos)
       if (imgs.length < limit) {
         try {
-          const cUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`;
+          const cUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(enQ)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`;
           const r = await fetch(cUrl);
           if (r.ok) {
             const d = await r.json();
@@ -1063,14 +1216,26 @@
               const info = p && Array.isArray(p.imageinfo) && p.imageinfo[0];
               const src = info && (info.thumburl || info.url);
               const mime = String((info && info.mime) || '');
-              if (src && !seen.has(src) && /^image\/(jpeg|png|webp)/i.test(mime)) {
-                seen.add(src);
-                imgs.push({
-                  title: String(p.title || q).replace(/^File:/i, '').replace(/\.[^.]+$/, ''),
-                  imageUrl: src,
-                  pageUrl: (info && info.descriptionurl) || src,
-                  domain: 'commons.wikimedia.org',
-                });
+              if (src && /^image\/(jpeg|png|webp)/i.test(mime)) {
+                pushImg(String(p.title || rawQ).replace(/^File:/i, '').replace(/\.[^.]+$/, ''), src, (info && info.descriptionurl) || src, 'commons.wikimedia.org');
+              }
+            }
+          }
+        } catch {}
+      }
+
+      // 3) Wikipedia PT-BR pageimages
+      if (imgs.length < limit) {
+        try {
+          const wUrl = `https://pt.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(rawQ)}&gsrlimit=6&prop=pageimages|info&pithumbsize=900&inprop=url&format=json&origin=*`;
+          const r = await fetch(wUrl);
+          if (r.ok) {
+            const d = await r.json();
+            const pages = Object.values((d && d.query && d.query.pages) || {});
+            for (const p of pages) {
+              const src = p && p.thumbnail && p.thumbnail.source;
+              if (src && /\.(jpe?g|png|webp)/i.test(src)) {
+                pushImg(p.title || rawQ, src, p.fullurl || src, 'pt.wikipedia.org');
               }
             }
           }
@@ -1349,13 +1514,6 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
       }, 40);
     };
 
-    function getFilteredMentionTools() {
-      const q = (state.mentionQuery || '').toLowerCase();
-      return getAvailableTools().filter(t =>
-        !q || t.id.includes(q) || t.title.toLowerCase().includes(q) || t.label.toLowerCase().includes(q)
-      );
-    }
-
     window.handleComposerInput = (el) => {
       el.style.height = 'auto';
       el.style.height = Math.min(el.scrollHeight, 144) + 'px';
@@ -1435,19 +1593,19 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
     function renderMentionPopover() {
       const box = document.getElementById('mentionPopover');
       if (!box) return;
-      const items = getFilteredMentionTools();
-      if (!state.mentionOpen || !items.length) {
+      if (!state.mentionOpen) {
         box.classList.add('hidden');
         box.innerHTML = '';
         return;
       }
+      const items = getFilteredMentionTools();
       box.classList.remove('hidden');
       box.innerHTML = `
         <div class="border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Ferramentas com @</p>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Skills (@)</p>
         </div>
         <div class="p-1.5 space-y-0.5">
-          ${items.map((t, idx) => `
+          ${items.length ? items.map((t, idx) => `
             <button type="button" onmousedown="event.preventDefault();selectMentionTool('${t.id}')"
               class="flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${idx === state.mentionIndex ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'}">
               <span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${idx === state.mentionIndex ? 'border-white/20 bg-white/10 dark:border-black/15 dark:bg-black/10' : 'border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950'}">
@@ -1461,10 +1619,15 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
                 <p class="mt-0.5 text-[11px] leading-snug ${idx === state.mentionIndex ? 'opacity-85' : 'text-zinc-500 dark:text-zinc-400'}">${esc(t.desc)}</p>
               </div>
             </button>
-          `).join('')}
+          `).join('') : `
+            <button type="button" onmousedown="event.preventDefault();state.mentionOpen=false;openSkillsView();startNewSkill();"
+              class="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
+              <i data-lucide="plus" class="h-4 w-4"></i>
+              <span>Nenhuma skill criada ainda · Criar Skill</span>
+            </button>
+          `}
         </div>
       `;
-      renderStudioPanel();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -2550,6 +2713,24 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         const msgKey = `${div.id}::${msgIdx}`;
         const isFbOpen = state.openFeedbackKey === msgKey;
         const fbVote = m.feedback || '';
+        const webImagesHtml = Array.isArray(m.webImages) && m.webImages.length
+          ? `
+            <div class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              ${m.webImages.slice(0, 3).map(wi => `
+                <a href="${esc(wi.pageUrl || wi.imageUrl)}" onclick="event.preventDefault();openExternalLink('${esc(wi.pageUrl || wi.imageUrl)}')"
+                  class="group overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 transition hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-950">
+                  <div class="aspect-[4/3] overflow-hidden bg-zinc-100 dark:bg-zinc-900">
+                    <img src="${esc(wi.imageUrl)}" alt="${esc(wi.title)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                  </div>
+                  <div class="flex items-center justify-between gap-1 px-2 py-1.5 text-[10px]">
+                    <span class="truncate font-semibold text-zinc-700 dark:text-zinc-200">${esc(wi.title)}</span>
+                    <i data-lucide="external-link" class="h-3 w-3 shrink-0 text-zinc-400"></i>
+                  </div>
+                </a>
+              `).join('')}
+            </div>
+          `
+          : '';
         const sourcesHtml = Array.isArray(m.sources) && m.sources.length
           ? `
             <div class="mt-2 rounded-2xl border border-zinc-200 bg-zinc-50/90 p-3 dark:border-zinc-800 dark:bg-zinc-950/70">
@@ -2581,7 +2762,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
             </span>
             <div class="min-w-0 max-w-[88%] flex-1">
               ${metaBadges ? `<div class="mb-1.5 flex flex-wrap items-center gap-1.5">${metaBadges}</div>` : ''}
-              <div class="rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-3 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900">${rendered}${sourcesHtml}</div>
+              <div class="rounded-2xl rounded-bl-md border border-zinc-200 bg-white px-4 py-3 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900">${rendered}${webImagesHtml}${sourcesHtml}</div>
               <div class="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
                 <button type="button" onclick="rateMessage(${msgIdx}, 'like')" title="Gostei (ensina o Noko)"
                   class="inline-flex h-6 items-center gap-1 rounded-lg border px-2 text-[10px] font-medium transition ${fbVote === 'like' ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'border-transparent text-zinc-400 hover:border-zinc-200 hover:bg-white hover:text-zinc-700 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:hover:text-zinc-200'}">
@@ -3246,13 +3427,16 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
       const isProtocolRequest = isEsteticaMode && usedTools.includes('protocolos');
       const isCampaignRequest = usedTools.includes('campanha');
       const isSearchRequest = usedTools.includes('pesquisa');
-      const isDirectImageRequest = /\b(gere|gerar|crie|criar|fa[çc]a|fazer)\s+(uma\s+)?(imagem|foto|arte|ilustra[çc][aã]o)\b/i.test(txt);
+      const activeMediaMode = state.mediaGenMode ? { ...state.mediaGenMode } : null;
+      const isDirectVideoRequest = Boolean(activeMediaMode && activeMediaMode.type === 'video') || /\b(gere|gerar|crie|criar|fa[çc]a|fazer)\s+(um\s+)?(v[ií]deo|reels|motion)\b/i.test(txt);
+      const isDirectImageRequest = Boolean(activeMediaMode && activeMediaMode.type === 'image') || /\b(gere|gerar|crie|criar|fa[çc]a|fazer)\s+(uma\s+|v[aá]rias\s+|\d+\s+)?(imagem|imagens|foto|fotos|arte|artes|ilustra[çc][aã]o)\b/i.test(txt);
 
       input.value = '';
       input.style.height = 'auto';
       state.mentionOpen = false;
       renderMentionPopover();
       clearPendingNokoFile();
+      clearMediaGenMode();
 
       const div = getActiveDivision();
       const attContext = attached
@@ -3273,20 +3457,28 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         const nlp = cfg.nlpEnabled ? analyzeNLP(txt) : { entities: [], sentiment: 'neutro', sentimentScore: 0, irony: false, features: [0.4, 0, 0, 0, 0, isEsteticaMode ? 1 : 0] };
         const nnOut = (cfg.neuralEnabled && state.db.neuralNet) ? nnForward(state.db.neuralNet, nlp.features).o : [0.55, 0.55, 0.55, 0.55, 0.5];
 
-        // Pesquisa Web real (fontes + imagens reais verificadas da internet)
+        // Pesquisa Web real (fontes + imagens reais verificadas da internet via Openverse + Wikimedia + Wikipedia)
         let searchSources = [];
+        let foundWebImages = [];
         let searchContext = '';
-        const wantsWebVisuals = isSearchRequest || /\b(exemplo|exemplos|refer[eê]ncia|refer[eê]ncias|foto da internet|imagem da internet|imagens da internet|mostra|mostre|v[ií]deo|reels|motion)\b/i.test(txt);
+        const wantsWebVisuals = isSearchRequest || isDirectVideoRequest || /\b(exemplo|exemplos|refer[eê]ncia|refer[eê]ncias|foto da internet|imagem da internet|imagens da internet|mostra|mostre|v[ií]deo|reels|motion|como [eé]|como fica)\b/i.test(txt);
         if (isSearchRequest) {
           searchSources = await runWebSearch(txt);
           if (searchSources.length) {
-            searchContext = `\nMODO @PESQUISA ATIVADO — RESULTADOS ENCONTRADOS NA WEB (use estas fontes reais para fundamentar sua resposta com precisão; os links clicáveis aparecerão automaticamente abaixo da sua resposta):\n${searchSources.map((s, idx) => `[${idx + 1}] ${s.title} (${s.domain}): ${s.snippet}`).join('\n')}`;
+            searchContext = `\nMODO PESQUISA ATIVADO — RESULTADOS ENCONTRADOS NA WEB (use estas fontes reais para fundamentar sua resposta com precisão; os links clicáveis aparecerão automaticamente abaixo da sua resposta):\n${searchSources.map((s, idx) => `[${idx + 1}] ${s.title} (${s.domain}): ${s.snippet}`).join('\n')}`;
           }
         }
         if (wantsWebVisuals) {
-          const webImgs = await runWebImageSearch(txt, 4);
-          if (webImgs.length) {
-            searchContext += `\nIMAGENS REAIS ENCONTRADAS NA INTERNET (URLs 100% verificadas — você PODE exibir no chat usando :::web_image[Legenda] ou incluir no vídeo em "cena: Manchete | Subtítulo | elemento | URL_DA_IMAGEM"):\n${webImgs.map((im, idx) => `[IMG ${idx + 1}] Título: ${im.title} | URL: ${im.imageUrl} | Fonte: ${im.pageUrl}`).join('\n')}`;
+          foundWebImages = await runWebImageSearch(txt, 4);
+          if (foundWebImages.length) {
+            searchContext += `\nIMAGENS REAIS ENCONTRADAS NA INTERNET (URLs 100% verificadas — você PODE exibir no chat usando :::web_image[Legenda] ou incluir no vídeo em "cena: Manchete | Subtítulo | elemento | URL_DA_IMAGEM"):\n${foundWebImages.map((im, idx) => `[IMG ${idx + 1}] Título: ${im.title} | URL: ${im.imageUrl} | Fonte: ${im.pageUrl}`).join('\n')}`;
+          }
+        }
+        if (activeMediaMode) {
+          if (activeMediaMode.type === 'video') {
+            searchContext += `\nMODO GERAR VÍDEO ATIVADO PELO USUÁRIO: OBRIGATÓRIO emitir um bloco :::video_motion[Título] no formato EXATO "${activeMediaMode.format}" com 4 a 6 cenas criativas (usando as URLs de imagens reais encontradas acima quando disponíveis!).`;
+          } else if (activeMediaMode.type === 'image') {
+            searchContext += `\nMODO GERAR IMAGEM ATIVADO PELO USUÁRIO (formato ${activeMediaMode.format}): OBRIGATÓRIO emitir pelo menos 1 bloco :::image_prompt[Título] com prompt fotográfico detalhado em inglês adequado à proporção ${activeMediaMode.format}.`;
           }
         }
 
@@ -3409,6 +3601,7 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
         });
         let approvedSkillsBlock = '';
         const approvedSkillNames = [];
+        let activeBrandStyle = null;
         for (const skId of requestedSkillIds) {
           const sk = (state.db.skills || []).find(s => s.id === skId);
           if (!sk) continue;
@@ -3416,7 +3609,12 @@ ATENÇÃO: O usuário NÃO ativou @protocolos nesta mensagem. Responda normalmen
           if (allowed) {
             approvedSkillNames.push(sk.name);
             const filesTxt = (sk.files || []).map((fl, fi) => `[Arquivo ${fi + 1}: ${fl.name}]\n${fl.extractedText || '(arquivo anexado)'}`).join('\n\n');
-            approvedSkillsBlock += `\n\n=== SKILL AUTORIZADA: ${sk.name} ===\nInstruções da Skill:\n${sk.text || ''}${filesTxt ? '\n\nArquivos da Skill:\n' + filesTxt : ''}\n=== FIM DA SKILL ===`;
+            let styleTxt = '';
+            if (sk.kind === 'style' && sk.style) {
+              activeBrandStyle = sk.style;
+              styleTxt = `\nIDENTIDADE VISUAL / ESTILO DA MARCA:\n- Paleta de cores: ${(sk.style.palette || []).join(', ') || 'Preto e Branco'}\n- Instagram 1: ${sk.style.ig1 || 'não informado'}\n- Instagram 2: ${sk.style.ig2 || 'não informado'}\n- WhatsApp: ${sk.style.whatsapp || 'não informado'}\n- Outras redes / Site: ${sk.style.socialOther || 'não informado'}\n- Informações da marca: ${sk.style.brandInfo || ''}${sk.style.logoDataUrl ? '\n- Logo oficial anexada (aplicada automaticamente em vídeos).' : ''}`;
+            }
+            approvedSkillsBlock += `\n\n=== SKILL AUTORIZADA: ${sk.name} ===${styleTxt}\nInstruções da Skill:\n${sk.text || ''}${filesTxt ? '\n\nArquivos da Skill:\n' + filesTxt : ''}\n=== FIM DA SKILL ===`;
           }
         }
         // Clean used skill chips from activeTools
@@ -3651,21 +3849,37 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
           state.activeTools = state.activeTools.filter(t => t !== 'pesquisa');
         }
 
-        const agentUsedNames = activeAgentsList.length ? activeAgentsList.map(a => a.name) : [];
-        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, campaignId: savedCampaignId, campaignRev: savedCampaignRev, sources: searchSources, nlpFeatures: nlp.features, agentsUsed: agentUsedNames, skillsUsed: approvedSkillNames, at: Date.now() });
-
-        // Auto-save any :::video_motion[...] blocks into Mídia → Vídeos
+        // Auto-save any :::video_motion[...] blocks into Mídia → Vídeos AND auto-inject real web photos & brand logo!
         const vidMatches = [...reply.matchAll(/:::video_motion\[([^\]]*)\]\s*\n([\s\S]*?)\n?:::/gi)];
         vidMatches.forEach(vm => {
           const parsedV = parseMotionVideoSpec(vm[1] || 'Vídeo Motion', vm[2] || '');
+          if (activeMediaMode && activeMediaMode.type === 'video' && activeMediaMode.format) {
+            parsedV.format = activeMediaMode.format;
+          }
+          if (foundWebImages.length && parsedV.scenes.length) {
+            parsedV.scenes.forEach((sc, si) => {
+              if (!sc.imgUrl && foundWebImages[si % foundWebImages.length]) {
+                sc.imgUrl = foundWebImages[si % foundWebImages.length].imageUrl;
+                preloadMotionWebImage(sc.imgUrl, parsedV.id);
+              }
+            });
+          }
+          if (activeBrandStyle) {
+            if (activeBrandStyle.logoDataUrl) parsedV.brandLogo = activeBrandStyle.logoDataUrl;
+            if (Array.isArray(activeBrandStyle.palette) && activeBrandStyle.palette[0]) parsedV.brandAccent = activeBrandStyle.palette[0];
+          }
+          _motionRegistry[parsedV.id] = parsedV;
           if (parsedV.scenes.length) {
             if (!Array.isArray(state.db.videos)) state.db.videos = [];
-            if (!state.db.videos.some(x => x.id === parsedV.id)) {
-              state.db.videos.unshift({ ...parsedV, clinicId: activeClinicKey, createdAt: Date.now() });
-              if (state.db.videos.length > 24) state.db.videos = state.db.videos.slice(0, 24);
-            }
+            state.db.videos = state.db.videos.filter(x => x.id !== parsedV.id);
+            state.db.videos.unshift({ ...parsedV, clinicId: activeClinicKey, createdAt: Date.now() });
+            if (state.db.videos.length > 24) state.db.videos = state.db.videos.slice(0, 24);
           }
         });
+
+        const showWebGalleryInChat = (isSearchRequest || (wantsWebVisuals && !isDirectVideoRequest && !isDirectImageRequest)) && foundWebImages.length > 0 && !/:::web_image\[/i.test(reply);
+        const agentUsedNames = activeAgentsList.length ? activeAgentsList.map(a => a.name) : [];
+        div.messages.push({ role: 'assistant', text: reply, protocolId: savedProtocolId, protocolRev: savedProtocolRev, campaignId: savedCampaignId, campaignRev: savedCampaignRev, sources: searchSources, webImages: showWebGalleryInChat ? foundWebImages : [], nlpFeatures: nlp.features, agentsUsed: agentUsedNames, skillsUsed: approvedSkillNames, at: Date.now() });
 
         // Auto-trigger ALL :::image_prompt[...] blocks (supports multiple images up to 4 at once!)
         const allImgMatches = [...reply.matchAll(/:::image_prompt\[([^\]]*)\]\s*\n([\s\S]*?)\n?:::/gi)];
@@ -3795,9 +4009,17 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       render();
     };
 
-    window.startNewSkill = () => {
+    window.startNewSkill = (kind = 'text') => {
       state.editingSkillId = 'new';
-      state.skillDraft = { name: '', description: '', text: '', files: [], permission: 'ask' };
+      state.skillDraft = {
+        kind,
+        name: '',
+        description: '',
+        text: '',
+        files: [],
+        permission: 'ask',
+        style: { logoDataUrl: '', palette: ['#18181b', '#fafafa', '#a1a1aa'], brandInfo: '', ig1: '', ig2: '', whatsapp: '', socialOther: '' },
+      };
       render();
     };
 
@@ -3806,12 +4028,48 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       if (!sk) return;
       state.editingSkillId = id;
       state.skillDraft = {
+        kind: sk.kind || 'text',
         name: sk.name || '',
         description: sk.description || '',
         text: sk.text || '',
         files: (sk.files || []).map(f => ({ ...f })),
         permission: sk.permission || 'ask',
+        style: {
+          logoDataUrl: (sk.style && sk.style.logoDataUrl) || '',
+          palette: (sk.style && Array.isArray(sk.style.palette) && sk.style.palette.length) ? [...sk.style.palette] : ['#18181b', '#fafafa'],
+          brandInfo: (sk.style && sk.style.brandInfo) || '',
+          ig1: (sk.style && sk.style.ig1) || '',
+          ig2: (sk.style && sk.style.ig2) || '',
+          whatsapp: (sk.style && sk.style.whatsapp) || '',
+          socialOther: (sk.style && sk.style.socialOther) || '',
+        },
       };
+      render();
+    };
+
+    window.handleSkillLogoUpload = (ev) => {
+      const f = ev.target && ev.target.files && ev.target.files[0];
+      if (!f || !state.skillDraft) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        if (!state.skillDraft.style) state.skillDraft.style = { palette: ['#18181b', '#fafafa'] };
+        state.skillDraft.style.logoDataUrl = String(rd.result || '');
+        render();
+      };
+      rd.readAsDataURL(f);
+    };
+
+    window.addSkillStyleColor = (hex) => {
+      if (!state.skillDraft || !state.skillDraft.style || !hex) return;
+      if (!state.skillDraft.style.palette.includes(hex)) {
+        state.skillDraft.style.palette.push(hex);
+        render();
+      }
+    };
+
+    window.removeSkillStyleColor = (hex) => {
+      if (!state.skillDraft || !state.skillDraft.style) return;
+      state.skillDraft.style.palette = state.skillDraft.style.palette.filter(c => c !== hex);
       render();
     };
 
@@ -3873,10 +4131,12 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       if (state.editingSkillId === 'new') {
         state.db.skills.unshift({
           id: 'sk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          kind: state.skillDraft.kind || 'text',
           slug,
           name,
           description: String(state.skillDraft.description || '').trim(),
           text,
+          style: state.skillDraft.kind === 'style' ? { ...(state.skillDraft.style || {}) } : null,
           files: (state.skillDraft.files || []).slice(0, 5),
           permission: state.skillDraft.permission || 'ask',
           createdAt: Date.now(),
@@ -3885,10 +4145,12 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       } else {
         const sk = state.db.skills.find(s => s.id === state.editingSkillId);
         if (sk) {
+          sk.kind = state.skillDraft.kind || 'text';
           sk.slug = slug;
           sk.name = name;
           sk.description = String(state.skillDraft.description || '').trim();
           sk.text = text;
+          sk.style = state.skillDraft.kind === 'style' ? { ...(state.skillDraft.style || {}) } : null;
           sk.files = (state.skillDraft.files || []).slice(0, 5);
           sk.permission = state.skillDraft.permission || 'ask';
           sk.updatedAt = Date.now();
@@ -3930,6 +4192,53 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
               </div>
               <button type="button" onclick="cancelSkillEdit()" class="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Voltar</button>
             </div>
+            <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-950">
+              <button type="button" onclick="state.skillDraft.kind='text';render();"
+                class="rounded-lg py-1.5 text-xs font-bold transition ${(d.kind || 'text') === 'text' ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100' : 'text-zinc-500'}">
+                Texto & Arquivos
+              </button>
+              <button type="button" onclick="state.skillDraft.kind='style';render();"
+                class="rounded-lg py-1.5 text-xs font-bold transition ${d.kind === 'style' ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100' : 'text-zinc-500'}">
+                Estilo & Marca
+              </button>
+            </div>
+            ${d.kind === 'style' ? `
+              <div class="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+                <div class="flex flex-wrap items-center gap-3">
+                  <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                    ${d.style && d.style.logoDataUrl ? `<img src="${esc(d.style.logoDataUrl)}" class="h-full w-full object-contain p-1" />` : `<i data-lucide="image" class="h-5 w-5 text-zinc-400"></i>`}
+                  </div>
+                  <div class="space-y-1">
+                    <p class="text-xs font-bold">Logo da Marca</p>
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-[11px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">
+                      <i data-lucide="upload" class="h-3 w-3"></i><span>Enviar logo</span>
+                      <input type="file" accept="image/*" onchange="handleSkillLogoUpload(event)" class="hidden" />
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <div class="mb-1.5 flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-zinc-500">Paleta de Cores (clique para remover)</span>
+                    <label class="cursor-pointer rounded-lg border border-zinc-300 bg-white px-2 py-0.5 text-[10px] font-semibold dark:border-zinc-700 dark:bg-zinc-900">+ Cor<input type="color" onchange="addSkillStyleColor(this.value)" class="hidden" /></label>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${((d.style && d.style.palette) || []).map(hx => `<button type="button" onclick="removeSkillStyleColor('${hx}')" title="Remover ${hx}" class="h-7 w-7 rounded-full border border-zinc-300 shadow-2xs" style="background:${hx}"></button>`).join('')}
+                  </div>
+                </div>
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                  <input type="text" value="${esc((d.style && d.style.ig1) || '')}" oninput="state.skillDraft.style.ig1=this.value" placeholder="Instagram 1 (ex.: @clinicaoficial)"
+                    class="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900" />
+                  <input type="text" value="${esc((d.style && d.style.ig2) || '')}" oninput="state.skillDraft.style.ig2=this.value" placeholder="Instagram 2 (ex.: @dra.nome)"
+                    class="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900" />
+                  <input type="text" value="${esc((d.style && d.style.whatsapp) || '')}" oninput="state.skillDraft.style.whatsapp=this.value" placeholder="WhatsApp (ex.: (11) 99999-9999)"
+                    class="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900" />
+                  <input type="text" value="${esc((d.style && d.style.socialOther) || '')}" oninput="state.skillDraft.style.socialOther=this.value" placeholder="Site / TikTok / Outras redes"
+                    class="h-9 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-700 dark:bg-zinc-900" />
+                </div>
+                <textarea rows="3" oninput="state.skillDraft.style.brandInfo=this.value" placeholder="Informações da marca, endereço, diferenciais e tom de voz..."
+                  class="w-full rounded-xl border border-zinc-200 bg-white p-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">${esc((d.style && d.style.brandInfo) || '')}</textarea>
+              </div>
+            ` : ''}
             <div class="grid gap-3 sm:grid-cols-2">
               <div>
                 <label class="mb-1 block text-[11px] font-semibold text-zinc-500">Nome da Skill *</label>
@@ -4148,7 +4457,7 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
     const _motionImgCache = {};
     function preloadMotionWebImage(url, vKey) {
       const u = String(url || '').trim();
-      if (!/^https?:\/\//i.test(u)) return null;
+      if (!/^(?:https?:\/\/|data:image\/)/i.test(u)) return null;
       if (_motionImgCache[u]) return _motionImgCache[u];
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -4544,8 +4853,20 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       const segY = H - Math.round(H * 0.045);
       ctx.fillStyle = pal.soft;
       ctx.fillRect(W * 0.08, segY, W * 0.84, Math.max(5, Math.round(H * 0.005)));
-      ctx.fillStyle = pal.ink;
+      ctx.fillStyle = spec.brandAccent || pal.ink;
       ctx.fillRect(W * 0.08, segY, W * 0.84 * (t / totalDur), Math.max(5, Math.round(H * 0.005)));
+
+      // Brand Style Skill Logo watermark (if active)
+      if (spec.brandLogo) {
+        const logoImg = preloadMotionWebImage(spec.brandLogo, vKey);
+        if (logoImg && logoImg._ready && !logoImg._failed) {
+          const lSize = Math.round(Math.min(W, H) * 0.11);
+          ctx.save();
+          ctx.globalAlpha = 0.92;
+          ctx.drawImage(logoImg, W * 0.06, H * 0.06, lSize, lSize);
+          ctx.restore();
+        }
+      }
     }
 
     function startSynthMusic(trackId, durationSec, withStreamDest = false) {

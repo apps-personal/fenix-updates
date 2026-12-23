@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.30",
-  "buildNumber": 55,
+  "centralVersion": "0.2.31",
+  "buildNumber": 56,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-23",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,20 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.14: busca e exibição de imagens reais da internet diretamente no chat (clicáveis para abrir o link da fonte), lista interativa de múltiplas tarefas (:::task_list) e vídeos Motion Graphics HD com suporte a fotos reais da internet + biblioteca interna oculta de 6 estilos, 6 animações e 5 efeitos visuais."
+    "Noko Bot v0.0.15: novo botão '+' estilo Gemini (Anexar arquivo, Gerar vídeo com barra de formato 9:16/16:9, Gerar imagem com formatos, Pesquisa, Campanha e Protocolos), menu @ exclusivo para Skills, novo tipo Skill de Estilo (logo, paleta de cores, informações, 2 Instagrams e WhatsApp) e novo motor de busca de imagens reais (Openverse + Wikimedia + Wikipedia) exibindo fotos imediatamente no chat e dentro dos vídeos Motion."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.31",
+      "date": "23/12/2026",
+      "title": "Atualização v0.2.31 Beta — Botão '+' Estilo Gemini, Skill de Estilo (Marca) & Imagens Reais no Chat e Vídeos",
+      "notes": [
+        "Noko Bot v0.0.15: botão de clipe substituído pelo botão '+' estilo Gemini com menu rápido (Anexar arquivo no topo, Gerar vídeo abrindo barra de formato Horizontal 16:9 / Vertical 9:16, Gerar imagem com formatos, Pesquisa Web, Campanha e Protocolos).",
+        "Noko Bot v0.0.15: menu @ agora exibe exclusivamente as suas Skills criadas.",
+        "Noko Bot v0.0.15: novo tipo 'Skill de Estilo (Marca)' com upload de logo, paleta de cores personalizada, informações da marca, Instagram 1, Instagram 2, WhatsApp e outras redes.",
+        "Noko Bot v0.0.15: novo motor de busca visual (Openverse + Wikimedia + Wikipedia) garantindo que imagens reais da internet apareçam imediatamente no chat (clicáveis) e sejam injetadas automaticamente nas cenas dos vídeos Motion Graphics."
+      ]
+    },
     {
       "version": "0.2.30",
       "date": "23/12/2026",
@@ -739,10 +750,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.14",
+      "latestVersion": "0.0.15",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-23",
       "versions": [
+        {
+          "version": "0.0.15",
+          "date": "23/12/2026",
+          "title": "Atualização v0.0.15 Beta",
+          "notes": [
+            "Novo botão '+' estilo Gemini no lugar do clipe: Anexar arquivo no topo, Gerar vídeo (com seletor 9:16 e 16:9 acima do teclado), Gerar imagem (com seletor de formato), Pesquisa Web, Campanha e Protocolos.",
+            "Menu @ agora dedicado exclusivamente às suas Skills.",
+            "Novo tipo 'Skill de Estilo (Marca)' com logo, paleta de cores, informações, Instagram 1, Instagram 2, WhatsApp e outras redes.",
+            "Novo motor de busca de imagens reais (Openverse + Wikimedia + Wikipedia) exibindo galeria clicável direto no chat e injetando fotos reais automaticamente nos vídeos Motion Graphics."
+          ]
+        },
         {
           "version": "0.0.14",
           "date": "23/12/2026",

@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.30",
-  "buildNumber": 55,
+  "centralVersion": "0.2.31",
+  "buildNumber": 56,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-23",
-  "title": "Atualização v0.2.30 Beta — Imagens da Internet no Chat & Vídeo, Biblioteca Interna de Animações & Lista de Tarefas",
+  "title": "Atualização v0.2.31 Beta — Botão '+' Estilo Gemini, Skill de Estilo (Marca) & Imagens Reais no Chat e Vídeos",
   "notes": [
-    "Noko Bot v0.0.14: busca e exibição de imagens reais da internet diretamente no chat (clicáveis para abrir o link da fonte), lista interativa de múltiplas tarefas (:::task_list) e vídeos Motion Graphics HD com suporte a fotos reais da internet + biblioteca interna oculta de 6 estilos, 6 animações e 5 efeitos visuais."
+    "Noko Bot v0.0.15: novo botão '+' estilo Gemini (Anexar arquivo, Gerar vídeo com barra de formato 9:16/16:9, Gerar imagem com formatos, Pesquisa, Campanha e Protocolos), menu @ exclusivo para Skills, novo tipo Skill de Estilo (logo, paleta de cores, informações, 2 Instagrams e WhatsApp) e novo motor de busca de imagens reais (Openverse + Wikimedia + Wikipedia) exibindo fotos imediatamente no chat e dentro dos vídeos Motion."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 57071
+      "size": 58996
     },
     {
       "path": "assets/app.css",
-      "size": 178047
+      "size": 178115
     },
     {
       "path": "assets/app.js",
-      "size": 1222575
+      "size": 1224787
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -79,7 +79,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 277827
+      "size": 298728
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -491,10 +491,21 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.14",
+      "latestVersion": "0.0.15",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-23",
       "versions": [
+        {
+          "version": "0.0.15",
+          "date": "23/12/2026",
+          "title": "Atualização v0.0.15 Beta",
+          "notes": [
+            "Novo botão '+' estilo Gemini no lugar do clipe: Anexar arquivo no topo, Gerar vídeo (com seletor 9:16 e 16:9 acima do teclado), Gerar imagem (com seletor de formato), Pesquisa Web, Campanha e Protocolos.",
+            "Menu @ agora dedicado exclusivamente às suas Skills.",
+            "Novo tipo 'Skill de Estilo (Marca)' com logo, paleta de cores, informações, Instagram 1, Instagram 2, WhatsApp e outras redes.",
+            "Novo motor de busca de imagens reais (Openverse + Wikimedia + Wikipedia) exibindo galeria clicável direto no chat e injetando fotos reais automaticamente nos vídeos Motion Graphics."
+          ]
+        },
         {
           "version": "0.0.14",
           "date": "23/12/2026",
