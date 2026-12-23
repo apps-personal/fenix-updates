@@ -1,16 +1,26 @@
 {
-  "centralVersion": "0.2.29",
-  "buildNumber": 54,
+  "centralVersion": "0.2.30",
+  "buildNumber": 55,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-23",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.13: novo motor de Vídeo Motion Graphics HD com estilo Claro/Luxo/Escuro e 10 elementos vetoriais desenhados e animados (rosto, gota, folha, brilho, calendário, coração, gráfico, escudo, relógio), novo Painel lateral de Pré-visualização/Arquivos/Código (divide a tela no PC e abre gaveta no celular) e criação de elementos visuais em código (HTML/CSS/SVG/JS)."
+    "Noko Bot v0.0.14: busca e exibição de imagens reais da internet diretamente no chat (clicáveis para abrir o link da fonte), lista interativa de múltiplas tarefas (:::task_list) e vídeos Motion Graphics HD com suporte a fotos reais da internet + biblioteca interna oculta de 6 estilos, 6 animações e 5 efeitos visuais."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.30",
+      "date": "23/12/2026",
+      "title": "Atualização v0.2.30 Beta — Imagens da Internet no Chat & Vídeo, Biblioteca Interna de Animações & Lista de Tarefas",
+      "notes": [
+        "Noko Bot v0.0.14: busca real de imagens da internet (Wikipedia/Wikimedia) renderizadas automaticamente na UI Inteligente (:::web_image e URLs de imagem) com link clicável abrindo a fonte original.",
+        "Noko Bot v0.0.14: vídeos Motion Graphics agora podem incorporar imagens reais da internet com efeito Ken Burns + biblioteca interna oculta de 6 estilos visuais, 6 animações e 5 efeitos de fundo.",
+        "Noko Bot v0.0.14: lista interativa de múltiplas tarefas (:::task_list) com barra de progresso automática quando o usuário pede várias tarefas na mesma mensagem."
+      ]
+    },
     {
       "version": "0.2.29",
       "date": "21/12/2026",
@@ -729,10 +739,20 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.13",
+      "latestVersion": "0.0.14",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-21",
+      "updatedAt": "2026-12-23",
       "versions": [
+        {
+          "version": "0.0.14",
+          "date": "23/12/2026",
+          "title": "Atualização v0.0.14 Beta",
+          "notes": [
+            "Busca e exibição de imagens reais da internet no chat (:::web_image e URLs de imagem) clicáveis para abrir o link da fonte original.",
+            "Vídeos Motion Graphics HD com suporte a fotos reais da internet (efeito Ken Burns) + biblioteca interna oculta de 6 estilos, 6 animações e 5 efeitos visuais.",
+            "Lista interativa de múltiplas tarefas (:::task_list) com barra de progresso quando o usuário solicita várias tarefas."
+          ]
+        },
         {
           "version": "0.0.13",
           "date": "21/12/2026",

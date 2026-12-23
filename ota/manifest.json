@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.29",
-  "buildNumber": 54,
+  "centralVersion": "0.2.30",
+  "buildNumber": 55,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-21",
-  "title": "Atualização v0.2.29 Beta — Vídeo Motion HD Claro com Elementos Desenhados, Painel Dividido & Elementos em Código",
+  "updatedAt": "2026-12-23",
+  "title": "Atualização v0.2.30 Beta — Imagens da Internet no Chat & Vídeo, Biblioteca Interna de Animações & Lista de Tarefas",
   "notes": [
-    "Noko Bot v0.0.13: novo motor de Vídeo Motion Graphics HD com estilo Claro/Luxo/Escuro e 10 elementos vetoriais desenhados e animados (rosto, gota, folha, brilho, calendário, coração, gráfico, escudo, relógio), novo Painel lateral de Pré-visualização/Arquivos/Código (divide a tela no PC e abre gaveta no celular) e criação de elementos visuais em código (HTML/CSS/SVG/JS)."
+    "Noko Bot v0.0.14: busca e exibição de imagens reais da internet diretamente no chat (clicáveis para abrir o link da fonte), lista interativa de múltiplas tarefas (:::task_list) e vídeos Motion Graphics HD com suporte a fotos reais da internet + biblioteca interna oculta de 6 estilos, 6 animações e 5 efeitos visuais."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 55678
+      "size": 57071
     },
     {
       "path": "assets/app.css",
-      "size": 177472
+      "size": 178047
     },
     {
       "path": "assets/app.js",
-      "size": 1220927
+      "size": 1222575
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -79,7 +79,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 263626
+      "size": 277827
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -491,10 +491,20 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.13",
+      "latestVersion": "0.0.14",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-21",
+      "updatedAt": "2026-12-23",
       "versions": [
+        {
+          "version": "0.0.14",
+          "date": "23/12/2026",
+          "title": "Atualização v0.0.14 Beta",
+          "notes": [
+            "Busca e exibição de imagens reais da internet no chat (:::web_image e URLs de imagem) clicáveis para abrir o link da fonte original.",
+            "Vídeos Motion Graphics HD com suporte a fotos reais da internet (efeito Ken Burns) + biblioteca interna oculta de 6 estilos, 6 animações e 5 efeitos visuais.",
+            "Lista interativa de múltiplas tarefas (:::task_list) com barra de progresso quando o usuário solicita várias tarefas."
+          ]
+        },
         {
           "version": "0.0.13",
           "date": "21/12/2026",

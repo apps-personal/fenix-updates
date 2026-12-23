@@ -168,7 +168,7 @@
             <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             <span id="voiceStatusText">Ouvindo... fale agora (clique no microfone para parar)</span>
           </div>
-          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.13 Beta</p>
+          <p class="mt-1.5 text-center text-[10px] text-zinc-400">Noko Bot · v0.0.14 Beta</p>
         </div>
       </footer>
       <div id="firstMentionToast" class="pointer-events-none fixed bottom-24 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-zinc-300 bg-zinc-900 px-4 py-2 text-xs font-medium text-white shadow-xl transition-opacity duration-500 dark:border-zinc-700 dark:bg-zinc-100 dark:text-zinc-950">
@@ -1025,6 +1025,88 @@
       window.open(target, '_blank', 'noopener,noreferrer');
     };
 
+    async function runWebImageSearch(query, limit = 4) {
+      const q = String(query || '').replace(/@[a-zA-Z0-9_-]+/g, '').trim();
+      if (!q) return [];
+      const imgs = [];
+      const seen = new Set();
+      // 1) Wikipedia PT-BR pageimages (CORS-safe, high relevance in Portuguese)
+      try {
+        const wUrl = `https://pt.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=pageimages|info&pithumbsize=900&inprop=url&format=json&origin=*`;
+        const r = await fetch(wUrl);
+        if (r.ok) {
+          const d = await r.json();
+          const pages = Object.values((d && d.query && d.query.pages) || {});
+          for (const p of pages) {
+            const src = p && p.thumbnail && p.thumbnail.source;
+            if (src && !seen.has(src) && /\.(jpe?g|png|webp)/i.test(src)) {
+              seen.add(src);
+              imgs.push({
+                title: p.title || q,
+                imageUrl: src,
+                pageUrl: p.fullurl || `https://pt.wikipedia.org/wiki/${encodeURIComponent(String(p.title || '').replace(/\s+/g, '_'))}`,
+                domain: 'pt.wikipedia.org',
+              });
+            }
+          }
+        }
+      } catch {}
+      // 2) Wikimedia Commons search fallback (high-res real photos)
+      if (imgs.length < limit) {
+        try {
+          const cUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`;
+          const r = await fetch(cUrl);
+          if (r.ok) {
+            const d = await r.json();
+            const pages = Object.values((d && d.query && d.query.pages) || {});
+            for (const p of pages) {
+              const info = p && Array.isArray(p.imageinfo) && p.imageinfo[0];
+              const src = info && (info.thumburl || info.url);
+              const mime = String((info && info.mime) || '');
+              if (src && !seen.has(src) && /^image\/(jpeg|png|webp)/i.test(mime)) {
+                seen.add(src);
+                imgs.push({
+                  title: String(p.title || q).replace(/^File:/i, '').replace(/\.[^.]+$/, ''),
+                  imageUrl: src,
+                  pageUrl: (info && info.descriptionurl) || src,
+                  domain: 'commons.wikimedia.org',
+                });
+              }
+            }
+          }
+        } catch {}
+      }
+      return imgs.slice(0, limit);
+    }
+
+    function renderWebImageCardHtml(imgUrl, caption, sourceUrl) {
+      const safeImg = String(imgUrl || '').trim();
+      if (!/^https?:\/\//i.test(safeImg)) return '';
+      const safeSrc = /^https?:\/\//i.test(String(sourceUrl || '').trim()) ? String(sourceUrl).trim() : safeImg;
+      let domain = 'web';
+      try { domain = new URL(safeSrc).hostname.replace(/^www\./, ''); } catch {}
+      const titleTxt = String(caption || domain).trim();
+      return `
+        <div class="my-2 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xs transition hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-600">
+          <a href="${esc(safeSrc)}" onclick="event.preventDefault();openExternalLink('${esc(safeSrc)}')" class="block bg-zinc-100 dark:bg-zinc-900">
+            <img src="${esc(safeImg)}" alt="${esc(titleTxt)}" loading="lazy"
+              onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');"
+              class="max-h-72 w-full object-cover" />
+            <div class="hidden items-center justify-center gap-2 p-4 text-xs text-zinc-500">
+              <i data-lucide="external-link" class="h-4 w-4"></i><span>Abrir imagem na fonte (${esc(domain)})</span>
+            </div>
+          </a>
+          <div class="flex items-center justify-between gap-2 px-3 py-2 text-[11px]">
+            <span class="truncate font-semibold text-zinc-800 dark:text-zinc-200">${esc(titleTxt)}</span>
+            <a href="${esc(safeSrc)}" onclick="event.preventDefault();openExternalLink('${esc(safeSrc)}')"
+              class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+              <i data-lucide="external-link" class="h-3 w-3"></i><span>${esc(domain)}</span>
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
     async function runWebSearch(query) {
       const q = String(query || '').replace(/@pesquisa/gi, '').replace(/@protocolos/gi, '').trim();
       if (!q) return [];
@@ -1468,6 +1550,17 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
           closeList();
           continue;
         }
+        if (/^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)$/.test(line)) {
+          closeList();
+          const im = line.match(/^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)$/);
+          html += renderWebImageCardHtml(im[2], im[1] || 'Imagem da web', im[2]);
+          continue;
+        }
+        if (/^https?:\/\/\S+\.(?:jpe?g|png|webp)(?:\?\S*)?$/i.test(line)) {
+          closeList();
+          html += renderWebImageCardHtml(line, 'Referência visual', line);
+          continue;
+        }
         if (/^###\s+/.test(line)) {
           closeList();
           html += `<h4 class="mt-3 mb-1 text-xs font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">${formatInlineSmart(line.replace(/^###\s+/, ''))}</h4>`;
@@ -1500,7 +1593,7 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         buf = [];
       };
 
-      const openRe = /^(?:[-•*]\s*)?:::(protocol|campaign|image_prompt|video_motion|code_element|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
+      const openRe = /^(?:[-•*]\s*)?:::(protocol|campaign|image_prompt|video_motion|code_element|web_image|task_list|copy|card|steps|grid|checklist|table|quote|tip|alert)(?:\[([^\]]*)\])?\s*$/i;
       const closeRe = /^(?:[-•*]\s*)?:::\s*$/;
       const containerKinds = new Set(['protocol', 'campaign']);
       let i = 0;
@@ -1660,6 +1753,49 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         } else if (kind === 'code_element') {
           const ce = registerCodeElement(title, body);
           out += renderCodeElementCardHtml(ce);
+        } else if (kind === 'web_image') {
+          const linesW = body.split('\n').map(l => l.trim()).filter(Boolean);
+          let imgUrl = '', srcUrl = '', cap = title || '';
+          linesW.forEach(l => {
+            const um = l.match(/^(?:url|imagem|img)\s*:\s*(https?:\/\/\S+)/i);
+            if (um) { imgUrl = um[1]; return; }
+            const sm = l.match(/^(?:fonte|link|source)\s*:\s*(https?:\/\/\S+)/i);
+            if (sm) { srcUrl = sm[1]; return; }
+            const lm = l.match(/^(?:legenda|t[ií]tulo)\s*:\s*(.+)$/i);
+            if (lm) { cap = lm[1].trim(); return; }
+            if (!imgUrl && /^https?:\/\/\S+/.test(l)) imgUrl = l.match(/^https?:\/\/\S+/)[0];
+          });
+          if (imgUrl) out += renderWebImageCardHtml(imgUrl, cap || title || 'Referência da internet', srcUrl || imgUrl);
+        } else if (kind === 'task_list') {
+          const tItems = body.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+            const clean = l.replace(/^[-•*]\s*/, '').replace(/^\d+\.\s*/, '');
+            if (/^\[x\]\s*/i.test(clean)) return { status: 'done', text: clean.replace(/^\[x\]\s*/i, '') };
+            if (/^\[~\]\s*/i.test(clean)) return { status: 'doing', text: clean.replace(/^\[~\]\s*/i, '') };
+            if (/^\[\s?\]\s*/.test(clean)) return { status: 'todo', text: clean.replace(/^\[\s?\]\s*/, '') };
+            return { status: 'done', text: clean };
+          });
+          const doneCnt = tItems.filter(x => x.status === 'done').length;
+          const pct = tItems.length ? Math.round((doneCnt / tItems.length) * 100) : 100;
+          out += `
+            <div class="my-2.5 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50/90 shadow-2xs dark:border-zinc-800 dark:bg-zinc-950/80">
+              <div class="flex items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+                <span class="flex items-center gap-1.5 text-xs font-bold">
+                  <i data-lucide="list-checks" class="h-4 w-4"></i>
+                  <span>${esc(title || 'Lista de Tarefas')}</span>
+                </span>
+                <span class="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">${doneCnt}/${tItems.length} · ${pct}%</span>
+              </div>
+              <div class="h-1 w-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full bg-zinc-900 transition-all dark:bg-zinc-100" style="width:${pct}%"></div></div>
+              <div class="divide-y divide-zinc-200/70 px-3.5 py-1 dark:divide-zinc-800/70">
+                ${tItems.map(it => `
+                  <label class="flex cursor-pointer items-start gap-2.5 py-2 text-xs">
+                    <input type="checkbox" ${it.status === 'done' ? 'checked' : ''} class="mt-0.5 h-3.5 w-3.5 rounded accent-zinc-900 dark:accent-zinc-100" />
+                    <span class="flex-1 leading-snug ${it.status === 'done' ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-600 dark:text-zinc-400'}">${formatInlineSmart(it.text)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `;
         } else if (kind === 'copy') {
           const copyId = 'cp_' + Math.random().toString(36).slice(2, 9);
           const cleanBody = body.replace(/\{(?:azul|verde|roxo|ambar|laranja|rosa|vermelho|accent):([^}]+)\}/gi, '$1').replace(/==([^=]+)==/g, '$1');
@@ -3137,13 +3273,20 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
         const nlp = cfg.nlpEnabled ? analyzeNLP(txt) : { entities: [], sentiment: 'neutro', sentimentScore: 0, irony: false, features: [0.4, 0, 0, 0, 0, isEsteticaMode ? 1 : 0] };
         const nnOut = (cfg.neuralEnabled && state.db.neuralNet) ? nnForward(state.db.neuralNet, nlp.features).o : [0.55, 0.55, 0.55, 0.55, 0.5];
 
-        // Pesquisa Web real quando @pesquisa estiver ativo
+        // Pesquisa Web real (fontes + imagens reais verificadas da internet)
         let searchSources = [];
         let searchContext = '';
+        const wantsWebVisuals = isSearchRequest || /\b(exemplo|exemplos|refer[eê]ncia|refer[eê]ncias|foto da internet|imagem da internet|imagens da internet|mostra|mostre|v[ií]deo|reels|motion)\b/i.test(txt);
         if (isSearchRequest) {
           searchSources = await runWebSearch(txt);
           if (searchSources.length) {
             searchContext = `\nMODO @PESQUISA ATIVADO — RESULTADOS ENCONTRADOS NA WEB (use estas fontes reais para fundamentar sua resposta com precisão; os links clicáveis aparecerão automaticamente abaixo da sua resposta):\n${searchSources.map((s, idx) => `[${idx + 1}] ${s.title} (${s.domain}): ${s.snippet}`).join('\n')}`;
+          }
+        }
+        if (wantsWebVisuals) {
+          const webImgs = await runWebImageSearch(txt, 4);
+          if (webImgs.length) {
+            searchContext += `\nIMAGENS REAIS ENCONTRADAS NA INTERNET (URLs 100% verificadas — você PODE exibir no chat usando :::web_image[Legenda] ou incluir no vídeo em "cena: Manchete | Subtítulo | elemento | URL_DA_IMAGEM"):\n${webImgs.map((im, idx) => `[IMG ${idx + 1}] Título: ${im.title} | URL: ${im.imageUrl} | Fonte: ${im.pageUrl}`).join('\n')}`;
           }
         }
 
@@ -3187,6 +3330,8 @@ ${cfg.memoryEnabled ? '- Se o usuário revelar uma preferência, dado fixo da cl
 UI INTELIGENTE NATIVA:
 Quando fizer sentido organizar a resposta, combine texto natural com blocos visuais variados (varie conforme o assunto):
 - :::copy[Título] ... ::: (USE SEMPRE que entregar um texto pronto para copiar e colar em outro lugar: mensagem de WhatsApp, legenda de Instagram, e-mail, orientação para cliente, roteiro ou template!)
+- :::task_list[Plano de Tarefas] (USE SEMPRE que o usuário pedir múltiplas tarefas ou um trabalho com várias etapas! Coloque itens como "- [x] Tarefa concluída" ou "- [ ] Próximo passo") ... :::
+- :::web_image[Legenda da Imagem] (USE quando houver IMAGENS REAIS ENCONTRADAS NA INTERNET no contexto acima e fizer sentido mostrar exemplos visuais clicáveis no chat: linhas "url: https://..." e "fonte: https://...") ... :::
 - :::card[Título] ... :::
 - :::grid[Título] (linhas "Rótulo: Valor") ... :::
 - :::steps[Título] (passos "1. ...") ... :::
@@ -3335,11 +3480,13 @@ cena: Hidratação Profunda | Ativos puros e toque suave | gota
 cena: Cuidado Natural | Protocolo seguro e personalizado | folha
 cena: Agende Agora | Garanta seu horário esta semana | calendario
 :::
-Regras do vídeo:
+Regras do vídeo (biblioteca interna automática — escolha sem expor nomes técnicos ao usuário):
 - formato: 9:16 (vertical/reels), 1:1 (feed) ou 16:9 (horizontal).
 - musica: suave (elegante/clínica), moderna (ritmo dinâmico) ou cinema (impactante).
-- tema: claro (padrão limpo editorial), luxo (champagne/creme sofisticado) ou escuro (contraste noturno).
-- Cada cena tem formato "cena: Manchete Curta (2-4 palavras) | Subtítulo claro | elemento", escolhendo o elemento desenhado ideal entre: rosto, gota, folha, brilho, calendario, coracao, grafico, estrela, escudo, relogio.
+- tema/estilo: claro (padrão limpo editorial), luxo (champagne sofisticado), editorial (papel quente revista), clinico (branco prata clínico), suave_botanico (creme botânico) ou escuro (contraste noturno).
+- anim: mola, deslize, zoom_suave, revelar, flutuar ou pulso.
+- efeito: particulas, grade, ondas, brilhos ou vinheta.
+- Cada cena tem formato "cena: Manchete Curta (2-4 palavras) | Subtítulo claro | elemento" OU "cena: Manchete Curta | Subtítulo | elemento | URL_VERIFICADA_DA_INTERNET" (se houver imagem real da internet no contexto!), escolhendo o elemento desenhado ideal entre: rosto, gota, folha, brilho, calendario, coracao, grafico, estrela, escudo, relogio.
 - Nunca cite nomes de ferramentas externas de vídeo.
 
 MONTAGEM DE ELEMENTOS EM CÓDIGO (HTML/CSS/SVG/JS com prévia ao vivo no Painel):
@@ -3998,11 +4145,27 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
     const _motionRegistry = {};
     const _motionRunners = {};
 
+    const _motionImgCache = {};
+    function preloadMotionWebImage(url, vKey) {
+      const u = String(url || '').trim();
+      if (!/^https?:\/\//i.test(u)) return null;
+      if (_motionImgCache[u]) return _motionImgCache[u];
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => { img._ready = true; drawMotionFrame(vKey, 0.9); };
+      img.onerror = () => { img._failed = true; };
+      img.src = u;
+      _motionImgCache[u] = img;
+      return img;
+    }
+
     function parseMotionVideoSpec(title, body) {
       const lines = String(body || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       let format = '9:16';
       let music = 'suave';
       let theme = 'claro';
+      let anim = 'mola';
+      let effect = 'grade';
       const defaultElems = ['rosto', 'gota', 'folha', 'brilho', 'calendario', 'coracao'];
       const scenes = [];
       lines.forEach(l => {
@@ -4010,21 +4173,27 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
         if (fm) { format = fm[1]; return; }
         const mm = l.match(/^m[uú]sica\s*:\s*(suave|moderna|cinema|mudo)/i);
         if (mm) { music = mm[1].toLowerCase(); return; }
-        const tm = l.match(/^(?:tema|estilo)\s*:\s*(claro|escuro|luxo)/i);
+        const tm = l.match(/^(?:tema|estilo)\s*:\s*(claro|escuro|luxo|editorial|clinico|suave_botanico)/i);
         if (tm) { theme = tm[1].toLowerCase(); return; }
+        const am = l.match(/^anim(?:a[cç][aã]o)?\s*:\s*(mola|deslize|zoom_suave|revelar|flutuar|pulso)/i);
+        if (am) { anim = am[1].toLowerCase(); return; }
+        const em = l.match(/^efeito\s*:\s*(particulas|grade|ondas|brilhos|vinheta)/i);
+        if (em) { effect = em[1].toLowerCase(); return; }
         const cm = l.match(/^cena\s*\d*\s*:\s*(.+)$/i);
         if (cm) {
           const parts = cm[1].split('|').map(s => s.trim());
-          const elem = (parts[2] || defaultElems[scenes.length % defaultElems.length]).toLowerCase();
-          scenes.push({ headline: parts[0] || '', sub: parts[1] || '', elem });
+          const elem = (parts[2] && !/^https?:\/\//i.test(parts[2]) ? parts[2] : defaultElems[scenes.length % defaultElems.length]).toLowerCase();
+          const imgUrl = parts.find(p => /^https?:\/\//i.test(p)) || '';
+          scenes.push({ headline: parts[0] || '', sub: parts[1] || '', elem, imgUrl });
         }
       });
       if (!scenes.length) {
-        scenes.push({ headline: title || 'Noko Motion', sub: 'Apresentação em movimento', elem: 'brilho' });
+        scenes.push({ headline: title || 'Noko Motion', sub: 'Apresentação em movimento', elem: 'brilho', imgUrl: '' });
       }
       const id = 'vid_' + btoa(unescape(encodeURIComponent((title + '|' + scenes.map(s => s.headline).join(',')).slice(0, 70)))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
-      const spec = { id, title: title || 'Vídeo Motion', format, music, theme, scenes };
+      const spec = { id, title: title || 'Vídeo Motion', format, music, theme, anim, effect, scenes };
       _motionRegistry[id] = spec;
+      scenes.forEach(s => { if (s.imgUrl) preloadMotionWebImage(s.imgUrl, id); });
       return spec;
     }
 
@@ -4221,12 +4390,16 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       const spring = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
       const fadeOut = localT > 0.86 ? Math.max(0, (1 - localT) / 0.14) : 1;
 
-      const sc = spec.scenes[idx] || { headline: spec.title, sub: '', elem: 'brilho' };
-      const pal = spec.theme === 'escuro'
-        ? { bg1: '#09090b', bg2: '#18181b', ink: '#ffffff', sub: 'rgba(228,228,231,0.82)', soft: 'rgba(255,255,255,0.08)', grid: 'rgba(255,255,255,0.04)', pillBg: 'rgba(255,255,255,0.12)' }
-        : spec.theme === 'luxo'
-          ? { bg1: '#fdfbf7', bg2: '#f3ece1', ink: '#1c1917', sub: 'rgba(68,64,60,0.85)', soft: 'rgba(120,113,108,0.10)', grid: 'rgba(120,113,108,0.06)', pillBg: 'rgba(28,25,23,0.08)' }
-          : { bg1: '#ffffff', bg2: '#f4f4f5', ink: '#09090b', sub: 'rgba(63,63,70,0.85)', soft: 'rgba(24,24,27,0.06)', grid: 'rgba(24,24,27,0.04)', pillBg: 'rgba(24,24,27,0.07)' };
+      const sc = spec.scenes[idx] || { headline: spec.title, sub: '', elem: 'brilho', imgUrl: '' };
+      const STYLE_LIB = {
+        claro: { bg1: '#ffffff', bg2: '#f4f4f5', ink: '#09090b', sub: 'rgba(63,63,70,0.85)', soft: 'rgba(24,24,27,0.06)', grid: 'rgba(24,24,27,0.04)', pillBg: 'rgba(24,24,27,0.07)' },
+        luxo: { bg1: '#fdfbf7', bg2: '#f3ece1', ink: '#1c1917', sub: 'rgba(68,64,60,0.85)', soft: 'rgba(120,113,108,0.10)', grid: 'rgba(120,113,108,0.06)', pillBg: 'rgba(28,25,23,0.08)' },
+        editorial: { bg1: '#faf6f0', bg2: '#ece5d8', ink: '#18181b', sub: 'rgba(63,63,70,0.86)', soft: 'rgba(24,24,27,0.07)', grid: 'rgba(24,24,27,0.05)', pillBg: 'rgba(24,24,27,0.08)' },
+        clinico: { bg1: '#f8fafc', bg2: '#e2e8f0', ink: '#0f172a', sub: 'rgba(51,65,85,0.88)', soft: 'rgba(15,23,42,0.06)', grid: 'rgba(15,23,42,0.04)', pillBg: 'rgba(15,23,42,0.07)' },
+        suave_botanico: { bg1: '#f6f9f6', bg2: '#e6eee7', ink: '#14261c', sub: 'rgba(40,68,52,0.85)', soft: 'rgba(20,38,28,0.07)', grid: 'rgba(20,38,28,0.045)', pillBg: 'rgba(20,38,28,0.08)' },
+        escuro: { bg1: '#09090b', bg2: '#18181b', ink: '#ffffff', sub: 'rgba(228,228,231,0.82)', soft: 'rgba(255,255,255,0.08)', grid: 'rgba(255,255,255,0.04)', pillBg: 'rgba(255,255,255,0.12)' },
+      };
+      const pal = STYLE_LIB[spec.theme] || STYLE_LIB.claro;
 
       // Background gradient
       const grad = ctx.createLinearGradient(0, 0, W, H);
@@ -4235,14 +4408,47 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle moving architectural grid lines
+      // Hidden Effects Library: grade | particulas | ondas | brilhos | vinheta
+      const ef = spec.effect || 'grade';
       ctx.save();
-      ctx.strokeStyle = pal.grid;
-      ctx.lineWidth = 1.5;
-      const step = Math.round(Math.min(W, H) / 8);
-      const shift = (t * 14) % step;
-      for (let x = -step + shift; x < W + step; x += step) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      if (ef === 'particulas') {
+        ctx.fillStyle = pal.soft;
+        for (let k = 0; k < 14; k++) {
+          const px = ((k * 137 + t * (18 + (k % 4) * 7)) % (W + 80)) - 40;
+          const py = ((k * 211 + Math.sin(t + k) * 36) % H + H) % H;
+          ctx.beginPath(); ctx.arc(px, py, 6 + (k % 5) * 5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (ef === 'ondas') {
+        ctx.strokeStyle = pal.soft;
+        ctx.lineWidth = 3;
+        for (let w = 0; w < 3; w++) {
+          ctx.beginPath();
+          for (let x = 0; x <= W; x += 24) {
+            const y = H * (0.25 + w * 0.25) + Math.sin(x * 0.012 + t * 2 + w) * 28;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (ef === 'brilhos') {
+        ctx.fillStyle = pal.ink;
+        for (let k = 0; k < 10; k++) {
+          ctx.globalAlpha = 0.08 + 0.14 * Math.abs(Math.sin(t * 2.4 + k * 1.3));
+          const sx = ((k * 193) % Math.max(1, W - 80)) + 40;
+          const sy = ((k * 263) % Math.max(1, H - 120)) + 60;
+          ctx.beginPath(); ctx.arc(sx, sy, 3 + (k % 3) * 2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (ef === 'vinheta') {
+        ctx.strokeStyle = pal.soft;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(W * 0.04, H * 0.03, W * 0.92, H * 0.94);
+      } else {
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1.5;
+        const step = Math.round(Math.min(W, H) / 8);
+        const shift = (t * 14) % step;
+        for (let x = -step + shift; x < W + step; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
       }
       ctx.restore();
 
@@ -4263,11 +4469,35 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       ctx.fillText(`0${idx + 1} / 0${spec.scenes.length}`, W / 2, py + pillH / 2);
       ctx.restore();
 
-      // Real drawn vector illustration centered above headline
+      // Real web image (with Ken Burns zoom) OR real drawn vector element centered above headline
+      const loadedImg = sc.imgUrl ? preloadMotionWebImage(sc.imgUrl, vKey) : null;
       ctx.save();
       ctx.globalAlpha = Math.min(1, p * 1.4) * fadeOut;
-      const elemSize = Math.round(Math.min(W, H) * 0.26);
-      drawStudioVectorElement(ctx, sc.elem || 'brilho', W / 2, H * 0.31, elemSize, t, spring, pal.ink, pal.soft);
+      const animMode = spec.anim || 'mola';
+      const elemScale = animMode === 'zoom_suave' ? (0.85 + 0.15 * ease) : animMode === 'pulso' ? (1 + 0.04 * Math.sin(t * 5)) : spring;
+      const slideX = animMode === 'deslize' ? (1 - ease) * 65 : 0;
+      if (loadedImg && loadedImg._ready && !loadedImg._failed) {
+        const frameW = Math.round(Math.min(W, H) * 0.56);
+        const frameH = Math.round(frameW * 0.72);
+        const fx = (W - frameW) / 2 + slideX;
+        const fy = H * 0.17;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(fx, fy, frameW, frameH, 24) : ctx.rect(fx, fy, frameW, frameH);
+        ctx.clip();
+        const kb = 1.0 + localT * 0.12;
+        const dw = frameW * kb, dh = frameH * kb;
+        ctx.drawImage(loadedImg, fx - (dw - frameW) / 2, fy - (dh - frameH) / 2, dw, dh);
+        ctx.restore();
+        ctx.strokeStyle = pal.soft;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(fx, fy, frameW, frameH, 24) : ctx.rect(fx, fy, frameW, frameH);
+        ctx.stroke();
+      } else {
+        const elemSize = Math.round(Math.min(W, H) * 0.26);
+        drawStudioVectorElement(ctx, sc.elem || 'brilho', W / 2 + slideX, H * 0.31, elemSize, t, elemScale, pal.ink, pal.soft);
+      }
       ctx.restore();
 
       // Expanding kinetic divider line
