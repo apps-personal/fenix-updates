@@ -1,16 +1,26 @@
 {
-  "centralVersion": "0.2.31",
-  "buildNumber": 56,
+  "centralVersion": "0.2.32",
+  "buildNumber": 57,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-26",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Noko Bot v0.0.15: novo botão '+' estilo Gemini (Anexar arquivo, Gerar vídeo com barra de formato 9:16/16:9, Gerar imagem com formatos, Pesquisa, Campanha e Protocolos), menu @ exclusivo para Skills, novo tipo Skill de Estilo (logo, paleta de cores, informações, 2 Instagrams e WhatsApp) e novo motor de busca de imagens reais (Openverse + Wikimedia + Wikipedia) exibindo fotos imediatamente no chat e dentro dos vídeos Motion."
+    "Estética v0.1.18: novo alternador Digital / Físico em Documentos & PDF com 3.081 modelos de fichas prontas, 17 especialidades, 16 fichas ilustradas locais, Editor A4 completo estilo Canva, 5 estilos visuais no papel, Minha Marca, modo Preencher e botões separados de Baixar em PDF e Imprimir."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.32",
+      "date": "26/12/2026",
+      "title": "Atualização v0.2.32 Beta — Fichas Físicas (3.081 Modelos) + Editor A4 no Estética",
+      "notes": [
+        "Estética v0.1.18: alternador Digital / Físico em Documentos & PDF mantendo todas as fichas digitais existentes.",
+        "Estética v0.1.18: biblioteca completa com 3.081 modelos prontos em 17 especialidades + 16 fichas ilustradas salvas localmente.",
+        "Estética v0.1.18: Editor visual A4 estilo Canva com 5 estilos de papel, Minha Marca, Minhas Fichas, Ficha em branco, modo Preencher e exportação separada (Baixar em PDF, Imprimir e PNG)."
+      ]
+    },
     {
       "version": "0.2.31",
       "date": "23/12/2026",
@@ -523,10 +533,20 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.17",
+      "latestVersion": "0.1.18",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-21",
+      "updatedAt": "2026-12-26",
       "versions": [
+        {
+          "version": "0.1.18",
+          "date": "26/12/2026",
+          "title": "Atualização v0.1.18 Beta",
+          "notes": [
+            "Nova aba Físico (3.081 modelos) em Documentos & PDF ao lado das Fichas Digitais.",
+            "Editor visual A4 completo com 17 especialidades, 16 fichas ilustradas locais, 5 estilos de papel, Minha Marca, Minhas Fichas, Ficha em branco e modo Preencher.",
+            "Botões separados de Baixar em PDF, Imprimir e Baixar PNG, com tema claro/escuro sincronizado."
+          ]
+        },
         {
           "version": "0.1.17",
           "date": "21/12/2026",
