@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.38",
-  "buildNumber": 63,
+  "centralVersion": "0.2.39",
+  "buildNumber": 64,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-27",
-  "title": "Atualização v0.2.38 Beta — Arquivos (Prévia + Long-Press) & Pop-up de Download (10s)",
+  "title": "Atualização v0.2.39 Beta — Editor de Vídeo Completo no Designer",
   "notes": [
-    "Estética v0.1.23, Designer v0.0.7 & Noko Bot v0.0.19: corrigido download em Arquivos (baixa de verdade em vez de abrir a imagem), prévia na galeria com botão Baixar no topo, seleção por segurar (sem bolinha fixa) e pop-up fixo de download (10s) em todos os apps."
+    "Designer v0.0.8: nova interface completa de Editor de Vídeo (9:16 e 16:9) com timeline interativa, corte (trim), velocidade (0.5× a 2×), filtros + brilho/contraste/saturação, textos/logos temporizados, música de fundo com mixer e exportação real em vídeo (.webm) com barra de progresso."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 68235
+      "size": 69515
     },
     {
       "path": "assets/app.css",
-      "size": 179477
+      "size": 180559
     },
     {
       "path": "assets/app.js",
-      "size": 1236125
+      "size": 1237655
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -147,7 +147,7 @@
     },
     {
       "path": "apps/noko-designer/index.html",
-      "size": 88063
+      "size": 122502
     },
     {
       "path": "apps/noko-bot/index.html",
@@ -591,10 +591,19 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.7",
+      "latestVersion": "0.0.8",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.0.8",
+          "date": "27/12/2026",
+          "title": "Atualização v0.0.8 Beta",
+          "notes": [
+            "Nova interface dedicada de Editor de Vídeo (9:16 e 16:9) com linha do tempo interativa, controles de transporte, corte (trim), velocidade (0.5× a 2×), filtros/brilho/contraste/saturação, textos/logos com tempo de aparição e música de fundo com mixer.",
+            "Exportação real em vídeo (.webm) com barra de progresso (%) e pop-up fixo de download (10s)."
+          ]
+        },
         {
           "version": "0.0.7",
           "date": "27/12/2026",
