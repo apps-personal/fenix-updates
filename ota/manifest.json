@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.36",
-  "buildNumber": 61,
+  "centralVersion": "0.2.37",
+  "buildNumber": 62,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-27",
-  "title": "Atualização v0.2.36 Beta — POP Central (Vigilância Sanitária / ANVISA)",
+  "title": "Atualização v0.2.37 Beta — Motor de Edição Avançado no Designer",
   "notes": [
-    "Estética v0.1.22: novo módulo POP Central (Vigilância Sanitária / ANVISA) com 12 modelos prontos alinhados às RDC 15/2012, RDC 222/2018 e RDC 63/2011, editor A4, vínculo com Fichas Físicas/Anamneses, controle de revisões e botões separados de Baixar em PDF e Imprimir."
+    "Designer v0.0.6: integrado o motor de edição avançado estilo Canva (sem fichas) com Desfazer/Refazer (Ctrl+Z/Ctrl+Y), guias magnéticas de alinhamento (Snap), alça de redimensionamento, duplo clique para editar texto no canvas, atalhos de teclado, ordem/alinhamento de camadas, zoom (-/100%/+), 6 novas fontes e exportação separada (Baixar PNG, Baixar em PDF e Imprimir) com reforço mobile."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 65320
+      "size": 66687
     },
     {
       "path": "assets/app.css",
-      "size": 178681
+      "size": 179276
     },
     {
       "path": "assets/app.js",
-      "size": 1232449
+      "size": 1234124
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -147,7 +147,7 @@
     },
     {
       "path": "apps/noko-designer/index.html",
-      "size": 67378
+      "size": 86515
     },
     {
       "path": "apps/noko-bot/index.html",
@@ -581,10 +581,19 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.5",
+      "latestVersion": "0.0.6",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-21",
+      "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.0.6",
+          "date": "27/12/2026",
+          "title": "Atualização v0.0.6 Beta",
+          "notes": [
+            "Integrado o motor de edição avançado estilo Canva (sem fichas): Desfazer/Refazer (Ctrl+Z/Ctrl+Y), guias magnéticas de alinhamento (Snap), alça de redimensionamento, duplo clique para editar texto no canvas, atalhos de teclado, ordem/alinhamento de camadas, zoom (-/100%/+) e 6 novas fontes.",
+            "Novo menu de exportação separado: Baixar PNG, Baixar em PDF e Imprimir, todos com reforço de download no celular."
+          ]
+        },
         {
           "version": "0.0.5",
           "date": "21/12/2026",

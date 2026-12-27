@@ -24,7 +24,8 @@
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;700;800&family=Playfair+Display:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=DM+Serif+Display&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@500;700;800&family=Playfair+Display:wght@500;700&family=Poppins:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -59,15 +60,38 @@
           <img src="../../assets/noko/icon-designer-light.png" alt="Designer" class="hidden h-full w-full object-contain dark:block" />
         </span>
         <span class="truncate text-sm font-bold tracking-tight">Designer</span>
-        <span class="hidden rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline dark:bg-zinc-800 dark:text-zinc-400">v0.0.5</span>
+        <span class="hidden rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 sm:inline dark:bg-zinc-800 dark:text-zinc-400">v0.0.6</span>
         <span id="saveStatusBadge" class="hidden rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 md:inline dark:bg-zinc-800 dark:text-zinc-400">Salvo</span>
       </div>
 
-      <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <button id="btnExportDesign" type="button" onclick="exportDesignPng()"
-          class="hidden h-9 items-center gap-1 rounded-xl bg-zinc-900 px-2.5 text-xs font-semibold text-white hover:bg-zinc-800 sm:gap-1.5 sm:px-3.5 dark:bg-zinc-100 dark:text-zinc-950">
-          <i data-lucide="download" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Baixar PNG</span><span class="sm:hidden">PNG</span>
-        </button>
+      <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div id="editorHeaderActions" class="hidden items-center gap-1">
+          <button id="btnUndo" type="button" onclick="undoDesign()" title="Desfazer (Ctrl+Z)" disabled
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 disabled:opacity-35 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+            <i data-lucide="undo-2" class="h-3.5 w-3.5"></i>
+          </button>
+          <button id="btnRedo" type="button" onclick="redoDesign()" title="Refazer (Ctrl+Y)" disabled
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 disabled:opacity-35 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
+            <i data-lucide="redo-2" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+        <div class="relative">
+          <button id="btnExportDesign" type="button" onclick="event.stopPropagation();toggleExportMenu()"
+            class="hidden h-9 items-center gap-1 rounded-xl bg-zinc-900 px-2.5 text-xs font-semibold text-white hover:bg-zinc-800 sm:gap-1.5 sm:px-3.5 dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i><span class="hidden sm:inline">Baixar</span><span class="sm:hidden">Exportar</span>
+          </button>
+          <div id="exportMenuPop" class="absolute right-0 top-11 z-50 hidden w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+            <button type="button" onclick="closeExportMenu();exportDesignPng()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <i data-lucide="image" class="h-3.5 w-3.5"></i><span>Baixar PNG</span>
+            </button>
+            <button type="button" onclick="closeExportMenu();exportDesignPdf()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <i data-lucide="file-text" class="h-3.5 w-3.5"></i><span>Baixar em PDF</span>
+            </button>
+            <button type="button" onclick="closeExportMenu();printDesign()" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Imprimir</span>
+            </button>
+          </div>
+        </div>
         <button type="button" onclick="toggleTheme()" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950">
           <i data-lucide="moon" class="h-4 w-4 dark:hidden"></i>
           <i data-lucide="sun" class="hidden h-4 w-4 dark:block"></i>
@@ -104,8 +128,14 @@
     const FONTS = [
       { id: 'Inter', label: 'Inter (Moderna)' },
       { id: 'Playfair Display', label: 'Playfair Display' },
+      { id: 'Cormorant Garamond', label: 'Cormorant Garamond' },
+      { id: 'DM Serif Display', label: 'DM Serif Display' },
+      { id: 'Cinzel', label: 'Cinzel (Clássica)' },
+      { id: 'Lora', label: 'Lora (Editorial)' },
+      { id: 'Poppins', label: 'Poppins (Limpa)' },
       { id: 'Montserrat', label: 'Montserrat' },
       { id: 'Bebas Neue', label: 'Bebas Neue' },
+      { id: 'Great Vibes', label: 'Great Vibes (Assinatura)' },
       { id: 'Dancing Script', label: 'Dancing Script' },
       { id: 'Space Mono', label: 'Space Mono' },
     ];
@@ -162,7 +192,162 @@
       cropBottom: 0,
       cropLeft: 0,
       mobileSheet: null, // null | 'arquivos' | 'biblioteca' | 'cores' | 'camada'
+      zoom: 1,
+      hist: [],
+      hi: -1,
     };
+
+    function snapshotHistory() {
+      if (state.view !== 'editor') return;
+      const snap = JSON.stringify({
+        bgColor: state.bgColor,
+        layers: state.layers.map(l => ({ ...l })),
+      });
+      if (state.hist[state.hi] === snap) return;
+      state.hist = state.hist.slice(0, state.hi + 1);
+      state.hist.push(snap);
+      if (state.hist.length > 40) state.hist.shift();
+      state.hi = state.hist.length - 1;
+      updateUndoButtons();
+    }
+    function updateUndoButtons() {
+      const u = document.getElementById('btnUndo');
+      const r = document.getElementById('btnRedo');
+      if (u) u.disabled = state.hi <= 0;
+      if (r) r.disabled = state.hi >= state.hist.length - 1;
+    }
+    window.undoDesign = () => {
+      if (state.hi <= 0) return;
+      state.hi--;
+      const obj = JSON.parse(state.hist[state.hi]);
+      state.bgColor = obj.bgColor;
+      state.layers = obj.layers;
+      if (state.selectedId && !state.layers.find(l => l.id === state.selectedId)) state.selectedId = null;
+      autoSaveProject();
+      render();
+      updateUndoButtons();
+    };
+    window.redoDesign = () => {
+      if (state.hi >= state.hist.length - 1) return;
+      state.hi++;
+      const obj = JSON.parse(state.hist[state.hi]);
+      state.bgColor = obj.bgColor;
+      state.layers = obj.layers;
+      if (state.selectedId && !state.layers.find(l => l.id === state.selectedId)) state.selectedId = null;
+      autoSaveProject();
+      render();
+      updateUndoButtons();
+    };
+    window.setStageZoom = (val) => {
+      state.zoom = Math.max(0.4, Math.min(2, Number(val) || 1));
+      const zv = document.getElementById('stageZoomVal');
+      const inner = document.getElementById('designStage');
+      if (zv) zv.textContent = Math.round(state.zoom * 100) + '%';
+      if (inner) inner.style.transform = `scale(${state.zoom})`;
+    };
+    window.toggleExportMenu = () => {
+      const m = document.getElementById('exportMenuPop');
+      if (m) m.classList.toggle('hidden');
+    };
+    window.closeExportMenu = () => {
+      const m = document.getElementById('exportMenuPop');
+      if (m) m.classList.add('hidden');
+    };
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest || (!ev.target.closest('#exportMenuPop') && !ev.target.closest('#btnExportDesign'))) {
+        closeExportMenu();
+      }
+    });
+
+    window.bringLayerForward = () => {
+      const i = state.layers.findIndex(l => l.id === state.selectedId);
+      if (i < 0 || i >= state.layers.length - 1) return;
+      const tmp = state.layers[i];
+      state.layers[i] = state.layers[i + 1];
+      state.layers[i + 1] = tmp;
+      snapshotHistory(); autoSaveProject(); renderStageOnly();
+    };
+    window.sendLayerBackward = () => {
+      const i = state.layers.findIndex(l => l.id === state.selectedId);
+      if (i <= 0) return;
+      const tmp = state.layers[i];
+      state.layers[i] = state.layers[i - 1];
+      state.layers[i - 1] = tmp;
+      snapshotHistory(); autoSaveProject(); renderStageOnly();
+    };
+    window.centerLayerH = () => {
+      const l = state.layers.find(x => x.id === state.selectedId);
+      if (!l) return;
+      const el = document.querySelector(`[data-lid="${l.id}"]`);
+      const stage = document.getElementById('stageInner');
+      const estW = l.type === 'text' && el && stage ? (el.offsetWidth / Math.max(1, stage.clientWidth)) * state.canvasW : (l.w || 0);
+      l.x = Math.round((state.canvasW - estW) / 2);
+      snapshotHistory(); autoSaveProject(); renderStageOnly();
+    };
+    window.centerLayerV = () => {
+      const l = state.layers.find(x => x.id === state.selectedId);
+      if (!l) return;
+      const el = document.querySelector(`[data-lid="${l.id}"]`);
+      const stage = document.getElementById('stageInner');
+      const estH = l.type === 'text' && el && stage ? (el.offsetHeight / Math.max(1, stage.clientHeight)) * state.canvasH : (l.h || 0);
+      l.y = Math.round((state.canvasH - estH) / 2);
+      snapshotHistory(); autoSaveProject(); renderStageOnly();
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (state.view !== 'editor') return;
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redoDesign(); else undoDesign();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redoDesign(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelectedLayer(); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { if (state.selectedId) { e.preventDefault(); deleteSelectedLayer(); } return; }
+      if (state.selectedId && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        const l = state.layers.find(x => x.id === state.selectedId);
+        if (!l) return;
+        const step = e.shiftKey ? 15 : 3;
+        if (e.key === 'ArrowUp') l.y -= step;
+        if (e.key === 'ArrowDown') l.y += step;
+        if (e.key === 'ArrowLeft') l.x -= step;
+        if (e.key === 'ArrowRight') l.x += step;
+        autoSaveProject(); renderStageOnly();
+      }
+    });
+
+    function getDesignerBridge() {
+      try { if (window.fenixAndroid) return window.fenixAndroid; } catch {}
+      try { if (window.FenixNative) return window.FenixNative; } catch {}
+      try { if (window.parent && window.parent !== window && window.parent.fenixAndroid) return window.parent.fenixAndroid; } catch {}
+      try { if (window.top && window.top !== window && window.top.fenixAndroid) return window.top.fenixAndroid; } catch {}
+      return null;
+    }
+    function designerSaveBlob(blob, fileName, mimeType) {
+      const type = mimeType || blob.type || 'application/octet-stream';
+      const bridge = getDesignerBridge();
+      if (bridge && typeof bridge.downloadBase64File === 'function') {
+        const fr = new FileReader();
+        fr.onload = () => { try { bridge.downloadBase64File(fileName, type, String(fr.result || '')); toast('Arquivo salvo em Downloads!'); } catch { toast('Erro ao salvar no celular.'); } };
+        fr.readAsDataURL(blob);
+        return;
+      }
+      const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(max-width:768px)').matches);
+      if (isMob && navigator.share && navigator.canShare) {
+        try {
+          const f = new File([blob], fileName, { type });
+          if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: fileName }).catch(() => {}); return; }
+        } catch {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName; a.rel = 'noopener';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { try { URL.revokeObjectURL(url); a.remove(); } catch {} }, 10000);
+    }
 
     window.toggleMobileSheet = (sheetName) => {
       state.mobileSheet = state.mobileSheet === sheetName ? null : sheetName;
@@ -725,16 +910,73 @@
       }
       const dataUrl = c.toDataURL('image/png');
       const fileName = `designer-${state.format.id}-${Date.now()}.png`;
-      const bridge = window.fenixAndroid || window.FenixNative || (window.parent && (window.parent.fenixAndroid || window.parent.FenixNative)) || null;
-      if (bridge && typeof bridge.downloadBase64File === 'function') {
-        bridge.downloadBase64File(fileName, 'image/png', dataUrl);
-        toast('Imagem salva em Downloads!');
-        return;
+      c.toBlob((blob) => {
+        if (blob) designerSaveBlob(blob, fileName, 'image/png');
+        else {
+          const a = document.createElement('a'); a.href = dataUrl; a.download = fileName; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 10000);
+        }
+        toast('PNG pronto!');
+      }, 'image/png');
+    };
+
+    async function renderDesignToCanvas() {
+      const c = document.createElement('canvas');
+      c.width = state.canvasW; c.height = state.canvasH;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = state.bgColor || '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      for (const l of state.layers) {
+        const fDef = FILTERS.find(f => f.id === l.filter) || FILTERS[0];
+        if (l.type === 'image') {
+          await new Promise((res) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              ctx.save();
+              ctx.filter = fDef.css !== 'none' ? fDef.css : 'none';
+              ctx.drawImage(img, l.x, l.y, l.w, l.h);
+              ctx.restore();
+              res();
+            };
+            img.onerror = () => res();
+            img.src = l.dataUrl;
+          });
+        } else if (l.type === 'text') {
+          const fs = Number(l.fontSize) || 56;
+          const fam = l.fontFamily || 'Inter';
+          ctx.save();
+          ctx.fillStyle = l.color || '#18181b';
+          ctx.font = `${l.bold ? '700' : '400'} ${fs}px "${fam}", sans-serif`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+          const lineH = fs * 1.18, optTop = fs * 0.09;
+          String(l.text || '').split('\n').forEach((line, idx) => ctx.fillText(line, l.x, l.y + optTop + idx * lineH));
+          ctx.restore();
+        }
       }
-      const a = document.createElement('a');
-      a.href = dataUrl; a.download = fileName; a.rel = 'noopener';
-      document.body.appendChild(a); a.click(); a.remove();
-      toast('PNG baixado!');
+      return c;
+    }
+
+    window.exportDesignPdf = async () => {
+      if (!window.jspdf) { toast('PDF ainda carregando, tente novamente.'); return; }
+      toast('Gerando PDF…');
+      const c = await renderDesignToCanvas();
+      const { jsPDF } = window.jspdf;
+      const orient = state.canvasW > state.canvasH ? 'landscape' : 'portrait';
+      const pdf = new jsPDF({ orientation: orient, unit: 'px', format: [state.canvasW, state.canvasH] });
+      pdf.addImage(c.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, state.canvasW, state.canvasH);
+      const fname = `designer-${(state.title || state.format.id).toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.pdf`;
+      designerSaveBlob(pdf.output('blob'), fname, 'application/pdf');
+      toast('PDF pronto!');
+    };
+
+    window.printDesign = async () => {
+      const c = await renderDesignToCanvas();
+      const dataUrl = c.toDataURL('image/png');
+      const pw = window.open('', '_blank', 'width=900,height=900');
+      if (!pw) { toast('Permita pop-ups ou use Baixar em PDF.'); return; }
+      pw.document.write(`<!doctype html><html><head><title>${esc(state.title)}</title><style>@page{margin:0}body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff}img{max-width:100vw;max-height:100vh;object-fit:contain}</style></head><body><img src="${dataUrl}" /></body></html>`);
+      pw.document.close();
+      setTimeout(() => { pw.focus(); pw.print(); }, 400);
     };
 
     function renderHome() {
@@ -874,12 +1116,18 @@
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Camada</p>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
               <button type="button" onclick="duplicateSelectedLayer()" class="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-50 px-2 py-1 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">
                 <i data-lucide="copy" class="h-3 w-3"></i>Duplicar
               </button>
               <button type="button" onclick="deleteSelectedLayer()" class="rounded-lg px-1.5 py-1 text-[10px] font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">Excluir</button>
             </div>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button type="button" onclick="bringLayerForward()" title="Trazer para frente" class="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950"><i data-lucide="arrow-up" class="h-3 w-3"></i>Frente</button>
+            <button type="button" onclick="sendLayerBackward()" title="Enviar para trás" class="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950"><i data-lucide="arrow-down" class="h-3 w-3"></i>Trás</button>
+            <button type="button" onclick="centerLayerH()" title="Centralizar horizontalmente" class="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">Centro H</button>
+            <button type="button" onclick="centerLayerV()" title="Centralizar verticalmente" class="inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 text-[10px] font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950">Centro V</button>
           </div>
 
           ${sel.type === 'text' ? `
@@ -1073,11 +1321,21 @@
             <div onclick="if(event.target===this){state.selectedId=null;state.mobileSheet=null;render();}"
               class="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-200/70 p-3 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/60">
               <div id="designStage" ondragover="event.preventDefault()" ondrop="onCanvasDrop(event)"
-                class="relative mx-auto w-full overflow-hidden rounded-lg shadow-2xl select-none"
-                style="aspect-ratio:${aspectRatio};max-width:${maxW};background:${esc(state.bgColor)};">
+                class="relative mx-auto w-full overflow-hidden rounded-lg shadow-2xl select-none transition-transform duration-100"
+                style="aspect-ratio:${aspectRatio};max-width:${maxW};background:${esc(state.bgColor)};transform:scale(${state.zoom});transform-origin:center center;">
                 <div id="stageInner" class="absolute inset-0"></div>
+                <div id="snapGuideV" class="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-sky-500/90"></div>
+                <div id="snapGuideH" class="pointer-events-none absolute inset-x-0 top-1/2 hidden h-px -translate-y-1/2 bg-sky-500/90"></div>
               </div>
-              <p class="mt-2.5 text-center text-[11px] text-zinc-500">${state.format.name} (${state.canvasW}×${state.canvasH}) · Salvamento automático ativo.</p>
+              <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <div class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold shadow-2xs dark:border-zinc-700 dark:bg-zinc-900">
+                  <button type="button" onclick="setStageZoom(state.zoom - 0.1)" class="flex h-6 w-6 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800">−</button>
+                  <span id="stageZoomVal" class="w-10 text-center">${Math.round(state.zoom * 100)}%</span>
+                  <button type="button" onclick="setStageZoom(state.zoom + 0.1)" class="flex h-6 w-6 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800">+</button>
+                  <button type="button" onclick="setStageZoom(1)" class="ml-0.5 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] hover:bg-zinc-200 dark:bg-zinc-800">100%</button>
+                </div>
+                <p class="text-[11px] text-zinc-500">${state.format.name} (${state.canvasW}×${state.canvasH}) · Duplo clique no texto para editar</p>
+              </div>
             </div>
           </div>
 
@@ -1161,27 +1419,93 @@
 
       stage.querySelectorAll('[data-lid]').forEach(el => {
         if (el.tagName === 'VIDEO') return;
+        const lid = el.getAttribute('data-lid');
+        const layer = state.layers.find(x => x.id === lid);
+        if (!layer) return;
+
+        // Corner resize handle on selected image/shape layer
+        if (lid === state.selectedId && layer.type === 'image') {
+          const handle = document.createElement('div');
+          handle.title = 'Arraste para redimensionar';
+          handle.className = 'absolute z-20 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-white bg-zinc-900 shadow-md dark:border-zinc-900 dark:bg-zinc-100';
+          handle.style.left = ((layer.x + layer.w) / state.canvasW) * 100 + '%';
+          handle.style.top = ((layer.y + layer.h) / state.canvasH) * 100 + '%';
+          handle.style.transform = 'translate(-50%, -50%)';
+          handle.onpointerdown = (ev) => {
+            ev.stopPropagation(); ev.preventDefault();
+            const startX = ev.clientX;
+            const origW = layer.w, origH = layer.h;
+            const ratio = origH / Math.max(1, origW);
+            const scaleX = state.canvasW / Math.max(1, stage.clientWidth * state.zoom);
+            const moveR = (m) => {
+              const nw = Math.max(40, Math.round(origW + (m.clientX - startX) * scaleX));
+              layer.w = nw;
+              layer.h = Math.max(40, Math.round(nw * ratio));
+              el.style.width = (layer.w / state.canvasW) * 100 + '%';
+              el.style.height = (layer.h / state.canvasH) * 100 + '%';
+              handle.style.left = ((layer.x + layer.w) / state.canvasW) * 100 + '%';
+              handle.style.top = ((layer.y + layer.h) / state.canvasH) * 100 + '%';
+            };
+            const upR = () => {
+              window.removeEventListener('pointermove', moveR);
+              window.removeEventListener('pointerup', upR);
+              snapshotHistory(); autoSaveProject(); render();
+            };
+            window.addEventListener('pointermove', moveR);
+            window.addEventListener('pointerup', upR);
+          };
+          stage.appendChild(handle);
+        }
+
+        // Double-click inline text editing directly on canvas
+        if (layer.type === 'text') {
+          el.ondblclick = (ev) => {
+            ev.stopPropagation();
+            el.setAttribute('contenteditable', 'true');
+            el.focus();
+            const finish = () => {
+              el.removeAttribute('contenteditable');
+              layer.text = el.innerText;
+              snapshotHistory(); autoSaveProject(); render();
+            };
+            el.onblur = finish;
+            el.onkeydown = (ke) => { if (ke.key === 'Escape') el.blur(); };
+          };
+        }
+
         el.onpointerdown = (e) => {
+          if (el.getAttribute('contenteditable') === 'true') return;
           e.stopPropagation();
-          const lid = el.getAttribute('data-lid');
           state.selectedId = lid;
-          const layer = state.layers.find(x => x.id === lid);
-          if (!layer) return;
           const startX = e.clientX, startY = e.clientY;
           const origX = layer.x, origY = layer.y;
-          const scaleX = state.canvasW / Math.max(1, stage.clientWidth);
-          const scaleY = state.canvasH / Math.max(1, stage.clientHeight);
+          const scaleX = state.canvasW / Math.max(1, stage.clientWidth * state.zoom);
+          const scaleY = state.canvasH / Math.max(1, stage.clientHeight * state.zoom);
+          const gV = document.getElementById('snapGuideV');
+          const gH = document.getElementById('snapGuideH');
+          const snapTol = state.canvasW * 0.018;
           const move = (ev) => {
-            layer.x = Math.round(origX + (ev.clientX - startX) * scaleX);
-            layer.y = Math.round(origY + (ev.clientY - startY) * scaleY);
+            let nx = Math.round(origX + (ev.clientX - startX) * scaleX);
+            let ny = Math.round(origY + (ev.clientY - startY) * scaleY);
+            const lw = layer.type === 'text' ? (el.offsetWidth * scaleX) : (layer.w || 0);
+            const lh = layer.type === 'text' ? (el.offsetHeight * scaleY) : (layer.h || 0);
+            const cx = nx + lw / 2, cy = ny + lh / 2;
+            const snapV = Math.abs(cx - state.canvasW / 2) < snapTol;
+            const snapH = Math.abs(cy - state.canvasH / 2) < snapTol;
+            if (snapV) nx = Math.round(state.canvasW / 2 - lw / 2);
+            if (snapH) ny = Math.round(state.canvasH / 2 - lh / 2);
+            if (gV) gV.classList.toggle('hidden', !snapV);
+            if (gH) gH.classList.toggle('hidden', !snapH);
+            layer.x = nx; layer.y = ny;
             el.style.left = (layer.x / state.canvasW) * 100 + '%';
             el.style.top = (layer.y / state.canvasH) * 100 + '%';
           };
           const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
-            autoSaveProject();
-            render();
+            if (gV) gV.classList.add('hidden');
+            if (gH) gH.classList.add('hidden');
+            snapshotHistory(); autoSaveProject(); render();
           };
           window.addEventListener('pointermove', move);
           window.addEventListener('pointerup', up);
@@ -1191,11 +1515,13 @@
 
     function render() {
       const btnExp = document.getElementById('btnExportDesign');
+      const hdrAct = document.getElementById('editorHeaderActions');
       const backLbl = document.getElementById('backBtnLabel');
       if (btnExp) { btnExp.classList.toggle('hidden', state.view !== 'editor'); btnExp.classList.toggle('inline-flex', state.view === 'editor'); }
+      if (hdrAct) { hdrAct.classList.toggle('hidden', state.view !== 'editor'); hdrAct.classList.toggle('flex', state.view === 'editor'); }
       if (backLbl) backLbl.textContent = state.view === 'home' ? 'Central' : 'Início';
       document.getElementById('app').innerHTML = state.view === 'editor' ? renderEditor() : state.view === 'attach' ? renderAttachScreen() : renderHome();
-      if (state.view === 'editor') renderStageOnly();
+      if (state.view === 'editor') { renderStageOnly(); updateUndoButtons(); snapshotHistory(); }
       if (window.lucide) lucide.createIcons();
     }
 
