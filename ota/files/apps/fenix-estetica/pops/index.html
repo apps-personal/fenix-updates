@@ -39,7 +39,7 @@
   }
 </style>
 </head>
-<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+<body class="min-h-screen overflow-x-hidden bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
 
 <header class="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
   <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -705,7 +705,7 @@ function renderEdit() {
         <!-- Folha A4 Oficial (Pronta para PDF & Impressão) -->
         <div id="popA4Print" class="a4-sheet mx-auto rounded-2xl p-6 sm:p-10">
           <div class="border border-zinc-900">
-            <div class="grid grid-cols-[1fr_180px] border-b border-zinc-900">
+            <div class="grid grid-cols-1 border-b border-zinc-900 sm:grid-cols-[1fr_180px]">
               <div class="flex items-center gap-3 p-4">
                 ${b.logo ? `<img src="${b.logo}" class="h-12 w-12 object-contain" alt="Logo" />` : `<div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-xs font-extrabold text-white">POP</div>`}
                 <div class="min-w-0">
@@ -714,7 +714,7 @@ function renderEdit() {
                   ${b.endereco ? `<p class="text-[10px] text-zinc-500">${esc(b.endereco)}</p>` : ''}
                 </div>
               </div>
-              <div class="border-l border-zinc-900 p-3 text-[11px] leading-snug">
+              <div class="border-t border-zinc-900 p-3 text-[11px] leading-snug sm:border-l sm:border-t-0">
                 <div><b>Código:</b> ${esc(p.codigo)}</div>
                 <div><b>Versão:</b> ${esc(p.versao)}</div>
                 <div><b>Emissão:</b> ${fmtDate(p.emissao)}</div>
@@ -846,7 +846,7 @@ function rerenderPreviewOnly() {
   const b = state.brand;
   el.innerHTML = `
     <div class="border border-zinc-900">
-      <div class="grid grid-cols-[1fr_180px] border-b border-zinc-900">
+      <div class="grid grid-cols-1 border-b border-zinc-900 sm:grid-cols-[1fr_180px]">
         <div class="flex items-center gap-3 p-4">
           ${b.logo ? `<img src="${b.logo}" class="h-12 w-12 object-contain" alt="Logo" />` : `<div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-xs font-extrabold text-white">POP</div>`}
           <div class="min-w-0">
@@ -855,7 +855,7 @@ function rerenderPreviewOnly() {
             ${b.endereco ? `<p class="text-[10px] text-zinc-500">${esc(b.endereco)}</p>` : ''}
           </div>
         </div>
-        <div class="border-l border-zinc-900 p-3 text-[11px] leading-snug">
+        <div class="border-t border-zinc-900 p-3 text-[11px] leading-snug sm:border-l sm:border-t-0">
           <div><b>Código:</b> ${esc(p.codigo)}</div>
           <div><b>Versão:</b> ${esc(p.versao)}</div>
           <div><b>Emissão:</b> ${fmtDate(p.emissao)}</div>
