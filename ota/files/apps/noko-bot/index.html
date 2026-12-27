@@ -862,22 +862,63 @@
       render();
     };
 
+    function getNokoNativeBridge() {
+      try { if (window.fenixAndroid) return window.fenixAndroid; } catch {}
+      try { if (window.FenixNative) return window.FenixNative; } catch {}
+      try { if (window.parent && window.parent !== window && window.parent.fenixAndroid) return window.parent.fenixAndroid; } catch {}
+      try { if (window.top && window.top !== window && window.top.fenixAndroid) return window.top.fenixAndroid; } catch {}
+      return null;
+    }
+
+    function isNokoMobile() {
+      try {
+        if (getNokoNativeBridge()) return true;
+        if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return true;
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      } catch { return false; }
+    }
+
+    function nokoSaveBlob(blob, fileName, mimeType) {
+      const safeName = fileName || 'arquivo';
+      const type = mimeType || blob.type || 'application/octet-stream';
+      const bridge = getNokoNativeBridge();
+      if (bridge && typeof bridge.downloadBase64File === 'function') {
+        const fr = new FileReader();
+        fr.onload = () => { try { bridge.downloadBase64File(safeName, type, String(fr.result || '')); } catch {} };
+        fr.readAsDataURL(blob);
+        return;
+      }
+      if (isNokoMobile() && navigator.share && navigator.canShare) {
+        try {
+          const f = new File([blob], safeName, { type });
+          if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: safeName }).catch(() => {}); return; }
+        } catch {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = safeName; a.rel = 'noopener';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { try { URL.revokeObjectURL(url); a.remove(); } catch {} }, 10000);
+    }
+
     window.downloadGeneratedImage = (imgId) => {
       const im = (state.db.images || []).find(x => x.id === imgId);
       if (!im || !im.dataUrl) return;
       const safeName = (im.title || 'noko-imagem').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.jpg';
-      try {
-        if (window.fenixAndroid && window.fenixAndroid.downloadBase64File) {
-          window.fenixAndroid.downloadBase64File(safeName, 'image/jpeg', im.dataUrl);
-          return;
-        }
-      } catch {}
+      const bridge = getNokoNativeBridge();
+      if (bridge && typeof bridge.downloadBase64File === 'function') {
+        try { bridge.downloadBase64File(safeName, 'image/jpeg', im.dataUrl); return; } catch {}
+      }
+      if (isNokoMobile()) {
+        fetch(im.dataUrl).then(r => r.blob()).then(b => nokoSaveBlob(b, safeName, 'image/jpeg')).catch(() => {});
+        return;
+      }
       const a = document.createElement('a');
       a.href = im.dataUrl;
       a.download = safeName;
       document.body.appendChild(a);
       a.click();
-      a.remove();
+      setTimeout(() => { try { a.remove(); } catch {} }, 10000);
     };
 
     async function enhanceImagePromptToEnglish(rawPrompt, title) {
@@ -5067,14 +5108,7 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       rec.onstop = () => {
         if (musicObj) musicObj.stop();
         const blob = new Blob(chunks, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = (slugifySkillName(spec.title) || 'video-noko') + '.webm';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        nokoSaveBlob(blob, (slugifySkillName(spec.title) || 'video-noko') + '.webm', 'video/webm');
         if (expBtn) { expBtn.disabled = false; expBtn.innerHTML = '<i data-lucide="download" class="h-3 w-3"></i><span>Baixar Vídeo</span>'; if (window.lucide) lucide.createIcons(); }
       };
       rec.start();
@@ -5116,14 +5150,7 @@ O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visua
       const item = _codeElemRegistry[id];
       if (!item) return;
       const blob = new Blob([item.srcdoc], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = (slugifySkillName(item.title) || 'elemento-noko') + '.html';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      nokoSaveBlob(blob, (slugifySkillName(item.title) || 'elemento-noko') + '.html', 'text/html;charset=utf-8');
     };
 
     function renderCodeElementCardHtml(ce) {

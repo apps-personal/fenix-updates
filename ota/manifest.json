@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.34",
-  "buildNumber": 59,
+  "centralVersion": "0.2.35",
+  "buildNumber": 60,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-26",
-  "title": "Atualização v0.2.34 Beta — Noko Bot Clínico, Nova Guia Formulários & Fichas Físicas Redesenhadas",
+  "updatedAt": "2026-12-27",
+  "title": "Atualização v0.2.35 Beta — Downloads Reforçados & Navegação Direta no Celular",
   "notes": [
-    "Noko Bot v0.0.17 & Estética v0.1.20: Noko Bot reativado e conectado à base clínica das 3.081 fichas, novo botão Formulários abrindo em outra guia (Digital + Físico juntos) e Fichas Físicas redesenhadas com barra lateral agrupada em 4 blocos."
+    "Estética v0.1.21 & Noko Bot v0.0.18: downloads reforçados no celular (ponte nativa Android + compartilhamento nativo) para PDFs, imagens, arquivos, vídeos e fichas físicas; links que abrem nova guia no computador agora abrem direto na mesma janela no celular."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,7 +19,7 @@
     },
     {
       "path": "version.json",
-      "size": 62546
+      "size": 64086
     },
     {
       "path": "assets/app.css",
@@ -27,7 +27,7 @@
     },
     {
       "path": "assets/app.js",
-      "size": 1229078
+      "size": 1230975
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 440817
+      "size": 443293
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -51,7 +51,7 @@
     },
     {
       "path": "apps/fenix-estetica/fichas-fisicas/index.html",
-      "size": 692153
+      "size": 693110
     },
     {
       "path": "apps/fenix-estetica/fichas-fisicas/il/atend.jpg",
@@ -147,7 +147,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 303838
+      "size": 305485
     },
     {
       "path": "apps/noko-bot/fichas-knowledge.json",
@@ -336,10 +336,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.20",
+      "latestVersion": "0.1.21",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-26",
+      "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.1.21",
+          "date": "27/12/2026",
+          "title": "Atualização v0.1.21 Beta",
+          "notes": [
+            "Downloads reforçados no celular (ponte nativa Android, compartilhamento nativo e tempo seguro de 10s) para PDFs, imagens, planilhas, backup e fichas físicas.",
+            "No celular, botões e links que abrem outra janela no computador (Formulários, Noko Bot, Tela cheia) agora abrem diretamente na mesma janela sem travar."
+          ]
+        },
         {
           "version": "0.1.20",
           "date": "26/12/2026",
@@ -591,10 +600,18 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.17",
+      "latestVersion": "0.0.18",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-26",
+      "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.0.18",
+          "date": "27/12/2026",
+          "title": "Atualização v0.0.18 Beta",
+          "notes": [
+            "Downloads reforçados no celular (nokoSaveBlob com ponte nativa Android e compartilhamento nativo) para imagens geradas, vídeos .webm e elementos .html."
+          ]
+        },
         {
           "version": "0.0.17",
           "date": "26/12/2026",

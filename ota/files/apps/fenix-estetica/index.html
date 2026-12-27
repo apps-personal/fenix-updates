@@ -1311,12 +1311,21 @@ function setNav(navId) {
 
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
   if (btn.dataset.nav === 'formularios-guia') {
+    if (isMobileClient()) {
+      state.docTab = 'formularios';
+      setNav('documentos');
+      return;
+    }
     window.open('./index.html?standalone=formularios', '_blank', 'noopener');
     $('sidebar').classList.add('-translate-x-full');
     $('mobileBackdrop').classList.add('hidden');
     return;
   }
   if (btn.dataset.nav === 'bot') {
+    if (isMobileClient()) {
+      setNav('bot');
+      return;
+    }
     const clinicKey = encodeURIComponent(CLINIC_ID || currentKey || 'clinica');
     const clinicName = encodeURIComponent(currentKey || 'Minha Clínica');
     const botUrl = `../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}`;
@@ -1408,20 +1417,99 @@ function cardStat(label, value, tone = 'zinc') {
   </div>`;
 }
 
-function nokoDownloadDataUrl(dataUrl, fileName, mimeType) {
-  const bridge = window.fenixAndroid || window.FenixNative || (window.parent && (window.parent.fenixAndroid || window.parent.FenixNative)) || null;
+function getNativeBridge() {
+  try { if (window.fenixAndroid) return window.fenixAndroid; } catch {}
+  try { if (window.FenixNative) return window.FenixNative; } catch {}
+  try { if (window.parent && window.parent !== window && window.parent.fenixAndroid) return window.parent.fenixAndroid; } catch {}
+  try { if (window.parent && window.parent !== window && window.parent.FenixNative) return window.parent.FenixNative; } catch {}
+  try { if (window.top && window.top !== window && window.top.fenixAndroid) return window.top.fenixAndroid; } catch {}
+  return null;
+}
+
+function isMobileClient() {
+  try {
+    if (getNativeBridge()) return true;
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return true;
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  } catch { return false; }
+}
+
+function nokoDownloadBlob(blob, fileName, mimeType) {
+  const safeName = fileName || 'arquivo';
+  const type = mimeType || blob.type || 'application/octet-stream';
+  const bridge = getNativeBridge();
   if (bridge && typeof bridge.downloadBase64File === 'function') {
-    bridge.downloadBase64File(fileName || 'arquivo', mimeType || 'application/octet-stream', dataUrl);
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        bridge.downloadBase64File(safeName, type, String(fr.result || ''));
+        if (typeof toast === 'function') toast('Arquivo salvo em Downloads!');
+      } catch (e) {
+        if (typeof toast === 'function') toast('Erro ao salvar no celular.');
+      }
+    };
+    fr.readAsDataURL(blob);
     return;
   }
+  if (isMobileClient() && navigator.share && navigator.canShare) {
+    try {
+      const f = new File([blob], safeName, { type });
+      if (navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: safeName }).catch(() => {});
+        return;
+      }
+    } catch {}
+  }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = fileName || 'arquivo';
+  a.href = url;
+  a.download = safeName;
   a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
-  a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(url); a.remove(); } catch {} }, 10000);
 }
+
+function nokoDownloadDataUrl(dataUrl, fileName, mimeType) {
+  const safeName = fileName || 'arquivo';
+  const type = mimeType || 'application/octet-stream';
+  const bridge = getNativeBridge();
+  if (bridge && typeof bridge.downloadBase64File === 'function') {
+    bridge.downloadBase64File(safeName, type, dataUrl);
+    if (typeof toast === 'function') toast('Arquivo salvo em Downloads!');
+    return;
+  }
+  if (isMobileClient() && String(dataUrl).startsWith('data:')) {
+    try {
+      fetch(dataUrl).then(r => r.blob()).then(b => nokoDownloadBlob(b, safeName, type)).catch(() => {});
+      return;
+    } catch {}
+  }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = safeName;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { try { a.remove(); } catch {} }, 10000);
+}
+
+// Intercepta links internos target="_blank" no celular para abrir na mesma janela (evita travar em WebViews)
+document.addEventListener('click', (ev) => {
+  if (!isMobileClient()) return;
+  const a = ev.target && ev.target.closest ? ev.target.closest('a[target="_blank"]') : null;
+  if (!a) return;
+  const href = a.getAttribute('href') || '';
+  if (!href || href.startsWith('https://wa.me/') || href.startsWith('http://') || href.startsWith('https://')) {
+    if (href.includes(location.host) && location.host) {
+      ev.preventDefault();
+      window.location.href = href;
+    }
+    return;
+  }
+  ev.preventDefault();
+  window.location.href = href;
+}, true);
 
 function emptyState(icon, title, subtitle) {
   return `<div class="flex flex-col items-center justify-center px-6 py-10 text-center">
@@ -3950,10 +4038,7 @@ function renderConfig() {
 
 window.exportBackupJson = () => {
   const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `backup-fenix-${todayISO()}.json`;
-  a.click();
+  nokoDownloadBlob(blob, `backup-fenix-${todayISO()}.json`, 'application/json');
 };
 
 function setTheme(t) {
@@ -5553,10 +5638,7 @@ window.downloadDocAs = (id, ext) => {
     ? `<html><meta charset="utf-8"><body><h1>${esc(d.titulo || 'Documento')}</h1><pre style="font-family:sans-serif;white-space:pre-wrap">${esc(d.conteudo || '')}</pre></body></html>`
     : (d.conteudo || '');
   const blob = new Blob([content], { type: ext === 'doc' ? 'application/msword' : 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${name}.${ext}`;
-  a.click();
+  nokoDownloadBlob(blob, `${name}.${ext}`, ext === 'doc' ? 'application/msword' : 'text/plain;charset=utf-8');
 };
 
 window.downloadRelatorioTxt = () => {
@@ -5579,10 +5661,7 @@ window.downloadRelatorioTxt = () => {
     ...k.avs.map(s => `- ${fmtDate(s.data)} | ${k.cliNome(s.clientId)} | ${s.obs || 'Avulsa'} | ${fmtBRL(s.valor)}`),
   ];
   const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `relatorio-fenix-${todayISO()}.txt`;
-  a.click();
+  nokoDownloadBlob(blob, `relatorio-fenix-${todayISO()}.txt`, 'text/plain;charset=utf-8');
 };
 
 window.criarPastaPlanilha = () => {
@@ -5663,18 +5742,7 @@ window.plnExportCsv = () => {
   const st = getPlnStore(); const p = st.arq.find(x => x.nome === st.sel); if (!p) return;
   const csv = [p.cols.join(';'), ...p.rows.map(r => p.cols.map((_, i) => `"${String(r[i] || '').replace(/"/g, '""')}"`).join(';'))].join('\n');
   const fileName = (p.nome || 'planilha').toLowerCase().replace(/[^a-z0-9]+/gi, '-') + '.csv';
-  const bridge = window.fenixAndroid || window.FenixNative || (window.parent && (window.parent.fenixAndroid || window.parent.FenixNative)) || null;
-  if (bridge && typeof bridge.downloadBase64File === 'function') {
-    const b64 = btoa(unescape(encodeURIComponent('\uFEFF' + csv)));
-    bridge.downloadBase64File(fileName, 'text/csv;charset=utf-8;', 'data:text/csv;charset=utf-8;base64,' + b64);
-    toast('CSV salvo em Downloads!');
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = fileName;
-  a.rel = 'noopener';
-  document.body.appendChild(a); a.click(); a.remove();
+  nokoDownloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), fileName, 'text/csv;charset=utf-8');
 };
 
 const FB_CONFIG = {
