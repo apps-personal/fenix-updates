@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.33",
-  "buildNumber": 58,
+  "centralVersion": "0.2.34",
+  "buildNumber": 59,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-26",
-  "title": "Atualização v0.2.33 Beta — Noko Bot em Manutenção (Noko Construtor)",
+  "title": "Atualização v0.2.34 Beta — Noko Bot Clínico, Nova Guia Formulários & Fichas Físicas Redesenhadas",
   "notes": [
-    "Noko Bot v0.0.16 & Estética v0.1.19: Noko Bot colocado temporariamente em manutenção com a tela 'O Noko está trabalhando!' (Noko Construtor) tanto no app próprio quanto dentro do Fênix Estética."
+    "Noko Bot v0.0.17 & Estética v0.1.20: Noko Bot reativado e conectado à base clínica das 3.081 fichas, novo botão Formulários abrindo em outra guia (Digital + Físico juntos) e Fichas Físicas redesenhadas com barra lateral agrupada em 4 blocos."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 61028
+      "size": 62546
     },
     {
       "path": "assets/app.css",
-      "size": 178272
+      "size": 178271
     },
     {
       "path": "assets/app.js",
-      "size": 1227210
+      "size": 1229078
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 439751
+      "size": 440817
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -51,7 +51,7 @@
     },
     {
       "path": "apps/fenix-estetica/fichas-fisicas/index.html",
-      "size": 689561
+      "size": 692153
     },
     {
       "path": "apps/fenix-estetica/fichas-fisicas/il/atend.jpg",
@@ -147,7 +147,11 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 301058
+      "size": 303838
+    },
+    {
+      "path": "apps/noko-bot/fichas-knowledge.json",
+      "size": 29458
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -332,10 +336,20 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.19",
+      "latestVersion": "0.1.20",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-26",
       "versions": [
+        {
+          "version": "0.1.20",
+          "date": "26/12/2026",
+          "title": "Atualização v0.1.20 Beta",
+          "notes": [
+            "Novo botão Formulários no menu Clínico abrindo em outra guia com Digital e Físico (3.081) juntos.",
+            "Barra lateral das Fichas Físicas simplificada em 4 grupos recolhíveis + visual moderno alinhado à Noko Tech.",
+            "Noko Bot restaurado no menu lateral e conectado à base clínica real das fichas."
+          ]
+        },
         {
           "version": "0.1.19",
           "date": "26/12/2026",
@@ -577,10 +591,18 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.16",
+      "latestVersion": "0.0.17",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-26",
       "versions": [
+        {
+          "version": "0.0.17",
+          "date": "26/12/2026",
+          "title": "Atualização v0.0.17 Beta",
+          "notes": [
+            "Noko Bot reativado e conectado à base clínica das 3.081 fichas (113 procedimentos, riscos, contraindicações, cuidados pós e alertas) para gerar protocolos mais completos."
+          ]
+        },
         {
           "version": "0.0.16",
           "date": "26/12/2026",

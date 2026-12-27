@@ -62,7 +62,7 @@
   </div>
   <script>
     (function(){
-      var NOKO_BOT_MAINTENANCE = true;
+      var NOKO_BOT_MAINTENANCE = false;
       var ov = document.getElementById('nokoMaintenanceOverlay');
       if (!NOKO_BOT_MAINTENANCE && ov) ov.style.display = 'none';
       if (window.self !== window.top) {
@@ -3725,7 +3725,50 @@ Sempre que o usuário pedir para criar um elemento visual em código, componente
 :::
 O app renderiza a prévia ao vivo na tela e abre no Painel lateral de Pré-visualização e Código!`;
 
-        const system = `${roleContext}\n${modelDirective}${agentsDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${searchContext}${approvedSkillsBlock}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
+        // Base clínica real das 3.081 fichas (procedimentos, riscos, contraindicações, cuidados pós e alertas)
+        let fichasClinicalBlock = '';
+        try {
+          if (!window.__NOKO_FICHAS_KB) {
+            const kbRes = await fetch('./fichas-knowledge.json');
+            if (kbRes.ok) window.__NOKO_FICHAS_KB = await kbRes.json();
+          }
+          const kb = window.__NOKO_FICHAS_KB;
+          if (kb && Array.isArray(kb.PROCS)) {
+            const normKb = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const q = normKb(txt);
+            const matched = kb.PROCS.filter(p => {
+              const pn = normKb(p.name);
+              const words = pn.split(/\s+/).filter(w => w.length >= 5);
+              return q.includes(pn) || (pn.length >= 5 && pn.includes(q)) || words.some(w => q.includes(w));
+            }).slice(0, 4);
+            const catMap = { facial:'facial', hof:'injetavel', toxina:'toxina', bio:'injetavel', corporal:'corporal', tec:'tecnologia', depil:'depilacao', sobr:'cilios', micro:'micro', mass:'massagem', capilar:'capilar', podo:'podo', make:'make', posop:'posop' };
+            const isClin = IS_ESTETICA || isProtocolRequest || isEditingExistingProto || matched.length > 0;
+            if (isClin) {
+              const blocks = [];
+              if (matched.length) {
+                blocks.push('PROCEDIMENTOS ENCONTRADOS NA BIBLIOTECA DE FICHAS DA CLÍNICA:');
+                matched.forEach(p => {
+                  const pk = p.prof || catMap[p.cat] || p.cat;
+                  const r = (kb.RISK && kb.RISK[pk]) || [];
+                  const c = (kb.CONTRA && kb.CONTRA[pk]) || [];
+                  const k = (kb.CARE && kb.CARE[pk]) || [];
+                  blocks.push(`• ${p.name}: ${p.desc || ''}`
+                    + (r.length ? `\n  Riscos: ${r.slice(0, 5).join('; ')}` : '')
+                    + (c.length ? `\n  Contraindicações: ${c.slice(0, 6).join('; ')}` : '')
+                    + (k.length ? `\n  Cuidados pós-procedimento: ${k.slice(0, 6).join('; ')}` : ''));
+                });
+              }
+              if (isProtocolRequest || isEditingExistingProto) {
+                blocks.push(`CHECKLIST CLÍNICO PADRÃO DE ANAMNESE: ${(kb.HEALTH || []).slice(0, 12).join(', ')}.`);
+                blocks.push(`SINAIS DE ALERTA PÓS-PROCEDIMENTO: ${(kb.ALERT || []).join('; ')}.`);
+                blocks.push('Ao estruturar protocolos, utilize SEMPRE estas regras clínicas reais (indicação, contraindicações, riscos, sessões, cuidados pós e sinais de alerta).');
+              }
+              if (blocks.length) fichasClinicalBlock = '\n\n' + blocks.join('\n') + '\n';
+            }
+          }
+        } catch (e) {}
+
+        const system = `${roleContext}\n${modelDirective}${agentsDirective}\n${antiHallucinationRules}\n${cognitiveContext}${memoryBlock}${feedbackBlock}${esteticaLiveContext}${fichasClinicalBlock}${searchContext}${approvedSkillsBlock}\n${nokoAppsKnowledge}\n${clinicalTraining}\nConversa atual: "${div.name}".\n${smartUiInstructions}\n${imagePromptInstruction}\n${protocolInstructions}\n${campaignInstructions}\n${silentDirectives}`;
 
         const res = await fetch(AI_ENDPOINT, {
           method: 'POST',

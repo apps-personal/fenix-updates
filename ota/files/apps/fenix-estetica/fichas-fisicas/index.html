@@ -507,6 +507,69 @@ html.dark .nav button.on .cnt { background: rgba(0,0,0,0.2) !important; }
 .ib { color: var(--ink) !important; }
 .ib:hover { background: var(--soft) !important; }
 .brandcard, .brandform, .xlock { background: var(--surface) !important; border-color: var(--line) !important; }
+/* Noko Tech clean modern cards (replaces bulky tall arch frames) */
+.card, .mock {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 16px !important;
+  padding: 10px !important;
+  transition: border-color .15s, transform .15s, box-shadow .15s !important;
+}
+.card:hover, .mock:hover {
+  border-color: var(--ink) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.06) !important;
+}
+.arch {
+  border-radius: 10px !important;
+  padding: 12px 12px 0 !important;
+  background: var(--soft) !important;
+  aspect-ratio: 4 / 4.2 !important;
+  overflow: hidden !important;
+}
+.arch .pill {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+.cat-group {
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: transparent;
+}
+.cat-group-hd {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--soft);
+  user-select: none;
+}
+.cat-group-hd::-webkit-details-marker { display: none; }
+.cat-group-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+.cat-group-list button {
+  padding: 6px 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 7px !important;
+}
+.top h2 em, .sec h3 em { font-style: normal !important; font-weight: 800 !important; }
 /* Keep paper pages pure white/styled regardless of dark mode */
 .page { color: #1e1a17; }
 @media (max-width: 760px) {
@@ -1699,7 +1762,25 @@ const ICON={
 /* ================= GALERIA ================= */
 const G={view:'home',cat:'all',kind:'all',style:'all',q:'',shown:40,mine:[]};
 const catCount=c=>TPL.filter(t=>t.cat===c).length;
-function renderCatNav(){$('#catNav').innerHTML=`<button data-c="all" class="${G.cat==='all'&&G.view==='home'?'on':''}">Todas<span class="cnt">${TPL.length.toLocaleString('pt-BR')}</span></button>`+CATS.map(([k,n])=>`<button data-c="${k}" class="${G.cat===k&&G.view==='home'?'on':''}">${n}<span class="cnt">${catCount(k)}</span></button>`).join('');
+const CAT_GROUPS = [
+  ['Rosto & Injetáveis', ['facial','hof','toxina','bio']],
+  ['Corporal & Tecnologias', ['corporal','tec','mass','posop']],
+  ['Beleza & Cuidados', ['depil','sobr','micro','capilar','podo','make']],
+  ['Clínica & Gestão', ['gestao','docs','planners']]
+];
+function renderCatNav(){
+  const catMap = Object.fromEntries(CATS);
+  const allBtn = `<button data-c="all" class="${G.cat==='all'&&G.view==='home'?'on':''}">Todas as fichas<span class="cnt">${TPL.length.toLocaleString('pt-BR')}</span></button>`;
+  const groupsHtml = CAT_GROUPS.map(([gName, keys], idx) => {
+    const valid = keys.filter(k => catMap[k]);
+    const isActive = valid.includes(G.cat) && G.view === 'home';
+    const sum = valid.reduce((a, k) => a + catCount(k), 0);
+    return `<details class="cat-group" ${isActive || (G.cat === 'all' && idx === 0) ? 'open' : ''}>
+      <summary class="cat-group-hd"><span>${gName}</span><span class="cnt">${sum}</span></summary>
+      <div class="cat-group-list">${valid.map(k => `<button data-c="${k}" class="${G.cat===k&&G.view==='home'?'on':''}">${catMap[k]}<span class="cnt">${catCount(k)}</span></button>`).join('')}</div>
+    </details>`;
+  }).join('');
+  $('#catNav').innerHTML = allBtn + groupsHtml;
   $('#cntAll').textContent=TPL.length.toLocaleString('pt-BR');$('#cntIlus').textContent=featTpl().length;}
 function filtered(){const q=norm(G.q.trim());return TPL.filter(t=>(G.cat==='all'||t.cat===G.cat)&&(G.kind==='all'||t.kind===G.kind)&&(G.style==='all'||t.style===G.style)&&(!q||q.split(/\s+/).every(w=>t.q.includes(w))))}
 function coverHTML(t,pill){const st=STYLES[t.style];return archHTML(st.dark?'#E3E8E1':st.tone,pill,`data-t="${t.id}"`)}

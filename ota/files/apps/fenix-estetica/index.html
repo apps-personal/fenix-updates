@@ -267,6 +267,10 @@
             <button data-nav="toxina" class="nav-item flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium transition">
               <i data-lucide="scan-face" class="h-4 w-4 shrink-0"></i><span class="nav-label truncate">Mapa de Aplicação</span>
             </button>
+            <button data-nav="formularios-guia" class="nav-item flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 font-medium transition">
+              <span class="flex items-center gap-2.5 min-w-0"><i data-lucide="clipboard-list" class="h-4 w-4 shrink-0"></i><span class="nav-label truncate">Formulários</span></span>
+              <i data-lucide="external-link" class="nav-label h-3 w-3 shrink-0 opacity-60"></i>
+            </button>
           </div>
         </div>
 
@@ -1306,8 +1310,19 @@ function setNav(navId) {
 }
 
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.dataset.nav === 'formularios-guia') {
+    window.open('./index.html?standalone=formularios', '_blank', 'noopener');
+    $('sidebar').classList.add('-translate-x-full');
+    $('mobileBackdrop').classList.add('hidden');
+    return;
+  }
   if (btn.dataset.nav === 'bot') {
-    setNav('bot');
+    const clinicKey = encodeURIComponent(CLINIC_ID || currentKey || 'clinica');
+    const clinicName = encodeURIComponent(currentKey || 'Minha Clínica');
+    const botUrl = `../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}`;
+    window.open(botUrl, '_blank', 'noopener,noreferrer');
+    $('sidebar').classList.add('-translate-x-full');
+    $('mobileBackdrop').classList.add('hidden');
     return;
   }
   if (btn.dataset.nav === 'toxina') state.mapaView = 'list';
@@ -3968,24 +3983,22 @@ function renderPortalCliente() {
 }
 
 function renderNokoBot() {
+  const clinicKey = encodeURIComponent(String(currentKey || 'clinica-padrao'));
+  const clinicName = encodeURIComponent(String(currentKey || 'Sua Clínica'));
   return `
-    <div class="flex min-h-[calc(100vh-9rem)] items-center justify-center px-4 py-10">
-      <div class="mx-auto flex w-full max-w-md flex-col items-center rounded-3xl border border-zinc-200 bg-white p-8 text-center shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-        <img src="../../assets/noko/noko-construtor-dark.png" alt="Noko Construtor trabalhando" class="mb-5 h-36 w-36 object-contain dark:hidden" />
-        <img src="../../assets/noko/noko-construtor-light.png" alt="Noko Construtor trabalhando" class="mb-5 hidden h-36 w-36 object-contain dark:block" />
-        <h2 class="text-xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">O Noko está trabalhando!</h2>
-        <p class="mt-2 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-          O <strong class="font-semibold text-zinc-800 dark:text-zinc-200">Noko Bot</strong> está temporariamente indisponível enquanto fazemos melhorias e ajustes importantes. Voltamos em breve!
-        </p>
-        <div class="mt-5 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-          <span class="h-2 w-2 animate-pulse rounded-full bg-zinc-500 dark:bg-zinc-300"></span>
-          <span>Em construção · Temporariamente indisponível</span>
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-semibold">Noko Bot</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Assistente exclusivo da clínica ${esc(currentKey || 'Sua Clínica')} — conectado à base clínica das 3.081 fichas.</p>
         </div>
-        <button type="button" onclick="setNav('inicio')"
-          class="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-900 px-5 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
-          <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i>
-          <span>Voltar ao Início</span>
-        </button>
+        <a href="../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}" target="_blank" rel="noopener"
+          class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+          <i data-lucide="external-link" class="h-3.5 w-3.5"></i><span>Abrir em outra guia</span>
+        </a>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <iframe src="../noko-bot/index.html?mode=estetica&clinic=${clinicKey}&name=${clinicName}" title="Noko Bot" class="h-[calc(100vh-11.5rem)] min-h-[620px] w-full border-0"></iframe>
       </div>
     </div>
   `;
@@ -7530,7 +7543,18 @@ window.initToxinaPostRender = function initToxinaPostRender() {
   let restored = false;
 
   try {
-    setNav('inicio');
+    const isFormulariosGuia = params.get('standalone') === 'formularios';
+    if (isFormulariosGuia) {
+      state.docTab = params.get('mode') === 'fisico' ? 'fisico' : 'formularios';
+      setNav('documentos');
+      const sb = $('sidebar');
+      if (sb) sb.classList.add('hidden');
+      const mb = $('btnMobileMenu');
+      if (mb) mb.classList.add('hidden');
+      document.title = 'Formulários (Digital & Físico) — Fênix Estética';
+    } else {
+      setNav('inicio');
+    }
 
     if (SB && !forceLogin) {
       try {
