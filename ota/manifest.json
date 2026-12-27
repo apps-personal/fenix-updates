@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.32",
-  "buildNumber": 57,
+  "centralVersion": "0.2.33",
+  "buildNumber": 58,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-26",
-  "title": "Atualização v0.2.32 Beta — Fichas Físicas (3.081 Modelos) + Editor A4 no Estética",
+  "title": "Atualização v0.2.33 Beta — Noko Bot em Manutenção (Noko Construtor)",
   "notes": [
-    "Estética v0.1.18: novo alternador Digital / Físico em Documentos & PDF com 3.081 modelos de fichas prontas, 17 especialidades, 16 fichas ilustradas locais, Editor A4 completo estilo Canva, 5 estilos visuais no papel, Minha Marca, modo Preencher e botões separados de Baixar em PDF e Imprimir."
+    "Noko Bot v0.0.16 & Estética v0.1.19: Noko Bot colocado temporariamente em manutenção com a tela 'O Noko está trabalhando!' (Noko Construtor) tanto no app próprio quanto dentro do Fênix Estética."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,15 +19,15 @@
     },
     {
       "path": "version.json",
-      "size": 60070
+      "size": 61028
     },
     {
       "path": "assets/app.css",
-      "size": 178115
+      "size": 178272
     },
     {
       "path": "assets/app.js",
-      "size": 1226084
+      "size": 1227210
     },
     {
       "path": "apps/fenix-chat/index.html",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 439652
+      "size": 439751
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -147,7 +147,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 298728
+      "size": 301058
     },
     {
       "path": "assets/designer/pizza-calabresa.png",
@@ -332,10 +332,18 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.18",
+      "latestVersion": "0.1.19",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-26",
       "versions": [
+        {
+          "version": "0.1.19",
+          "date": "26/12/2026",
+          "title": "Atualização v0.1.19 Beta",
+          "notes": [
+            "Noko Bot colocado temporariamente em modo de manutenção (tela do Noko Construtor) ao acessar pelo menu lateral do Estética."
+          ]
+        },
         {
           "version": "0.1.18",
           "date": "26/12/2026",
@@ -569,10 +577,18 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.15",
+      "latestVersion": "0.0.16",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-23",
+      "updatedAt": "2026-12-26",
       "versions": [
+        {
+          "version": "0.0.16",
+          "date": "26/12/2026",
+          "title": "Atualização v0.0.16 Beta",
+          "notes": [
+            "Noko Bot colocado temporariamente em manutenção exibindo a tela “O Noko está trabalhando!” com o personagem Noko Construtor."
+          ]
+        },
         {
           "version": "0.0.15",
           "date": "23/12/2026",
