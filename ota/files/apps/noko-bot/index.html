@@ -878,9 +878,32 @@
       } catch { return false; }
     }
 
+    function showNokoDownloadingPopup(fileName, seconds = 10) {
+      const ex = document.getElementById('nokoDownloadingModal');
+      if (ex) ex.remove();
+      const ov = document.createElement('div');
+      ov.id = 'nokoDownloadingModal';
+      ov.className = 'fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs';
+      ov.innerHTML = `<div class="flex w-full max-w-xs flex-col items-center rounded-3xl border border-zinc-200 bg-white p-6 text-center shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="mb-3 h-10 w-10 animate-spin rounded-full border-4 border-zinc-200 border-t-zinc-900 dark:border-zinc-700 dark:border-t-zinc-100"></div>
+        <p class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Baixando arquivo…</p>
+        <p class="mt-1 max-w-full truncate text-xs text-zinc-500 dark:text-zinc-400">${esc(fileName || 'arquivo')}</p>
+        <p class="mt-3 rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">Aguarde <span id="nokoDlCountdown">${seconds}</span>s · não feche esta tela</p>
+      </div>`;
+      document.body.appendChild(ov);
+      let left = seconds;
+      const iv = setInterval(() => {
+        left--;
+        const cd = document.getElementById('nokoDlCountdown');
+        if (cd) cd.textContent = Math.max(0, left);
+        if (left <= 0) { clearInterval(iv); ov.remove(); }
+      }, 1000);
+    }
+
     function nokoSaveBlob(blob, fileName, mimeType) {
       const safeName = fileName || 'arquivo';
       const type = mimeType || blob.type || 'application/octet-stream';
+      showNokoDownloadingPopup(safeName, 10);
       const bridge = getNokoNativeBridge();
       if (bridge && typeof bridge.downloadBase64File === 'function') {
         const fr = new FileReader();
@@ -907,12 +930,14 @@
       const safeName = (im.title || 'noko-imagem').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.jpg';
       const bridge = getNokoNativeBridge();
       if (bridge && typeof bridge.downloadBase64File === 'function') {
+        showNokoDownloadingPopup(safeName, 10);
         try { bridge.downloadBase64File(safeName, 'image/jpeg', im.dataUrl); return; } catch {}
       }
       if (isNokoMobile()) {
         fetch(im.dataUrl).then(r => r.blob()).then(b => nokoSaveBlob(b, safeName, 'image/jpeg')).catch(() => {});
         return;
       }
+      showNokoDownloadingPopup(safeName, 10);
       const a = document.createElement('a');
       a.href = im.dataUrl;
       a.download = safeName;

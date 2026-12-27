@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.37",
-  "buildNumber": 62,
+  "centralVersion": "0.2.38",
+  "buildNumber": 63,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-27",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Designer v0.0.6: integrado o motor de edição avançado estilo Canva (sem fichas) com Desfazer/Refazer (Ctrl+Z/Ctrl+Y), guias magnéticas de alinhamento (Snap), alça de redimensionamento, duplo clique para editar texto no canvas, atalhos de teclado, ordem/alinhamento de camadas, zoom (-/100%/+), 6 novas fontes e exportação separada (Baixar PNG, Baixar em PDF e Imprimir) com reforço mobile."
+    "Estética v0.1.23, Designer v0.0.7 & Noko Bot v0.0.19: corrigido download em Arquivos (baixa de verdade em vez de abrir a imagem), prévia na galeria com botão Baixar no topo, seleção por segurar (sem bolinha fixa) e pop-up fixo de download (10s) em todos os apps."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.38",
+      "date": "27/12/2026",
+      "title": "Atualização v0.2.38 Beta — Arquivos (Prévia + Long-Press) & Pop-up de Download (10s)",
+      "notes": [
+        "Estética v0.1.23: download real em Arquivos (sem apenas abrir a imagem) e prévia funcional na galeria com botão Baixar no topo.",
+        "Estética v0.1.23: seleção na galeria por segurar (~450ms), sem bolinha fixa.",
+        "Pop-up fixo de download (10s) aplicado em Estética, Fichas Físicas, POPs, Designer e Noko Bot."
+      ]
+    },
     {
       "version": "0.2.37",
       "date": "27/12/2026",
@@ -582,10 +592,20 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.22",
+      "latestVersion": "0.1.23",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.1.23",
+          "date": "27/12/2026",
+          "title": "Atualização v0.1.23 Beta",
+          "notes": [
+            "Corrigido download em Arquivos (baixa de verdade em vez de abrir a imagem) e adicionada prévia ao clicar na galeria com botão Baixar no topo.",
+            "Seleção na galeria agora é feita segurando a imagem (sem bolinha fixa); clique para marcar/desmarcar e sai automaticamente ao limpar.",
+            "Novo pop-up fixo de download (10s) no Estética, Fichas Físicas e POPs."
+          ]
+        },
         {
           "version": "0.1.22",
           "date": "27/12/2026",
@@ -823,10 +843,18 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.6",
+      "latestVersion": "0.0.7",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.0.7",
+          "date": "27/12/2026",
+          "title": "Atualização v0.0.7 Beta",
+          "notes": [
+            "Pop-up fixo de download (10s) exibindo progresso enquanto o arquivo é salvo com segurança no celular."
+          ]
+        },
         {
           "version": "0.0.6",
           "date": "27/12/2026",
@@ -864,10 +892,18 @@
       ]
     },
     "noko-bot": {
-      "latestVersion": "0.0.18",
+      "latestVersion": "0.0.19",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.0.19",
+          "date": "27/12/2026",
+          "title": "Atualização v0.0.19 Beta",
+          "notes": [
+            "Pop-up fixo de download (10s) exibindo progresso enquanto imagens, vídeos ou códigos são salvos no celular."
+          ]
+        },
         {
           "version": "0.0.18",
           "date": "27/12/2026",

@@ -2138,8 +2138,22 @@ function loadScript(src){return new Promise((res,rej)=>{if(document.querySelecto
 async function libs(){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');}
 async function pageCanvas(pg){const host=$('#exportHost');host.innerHTML='';const n=renderPage(pg,E.doc);host.appendChild(n);try{await document.fonts.ready}catch(e){}const c=await html2canvas(n,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});host.innerHTML='';return c}
 const fname=s=>(s||'ficha').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,80)||'ficha';
+function showNokoDlPopup(name,sec){
+  const ex=document.getElementById('nokoDownloadingModal');if(ex)ex.remove();
+  const ov=document.createElement('div');ov.id='nokoDownloadingModal';
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);padding:16px;backdrop-filter:blur(3px)';
+  ov.innerHTML='<div style="width:100%;max-width:300px;background:var(--surface,#fff);color:var(--ink,#18181b);border:1px solid var(--line,#e4e4e7);border-radius:24px;padding:24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.25);font-family:Inter,system-ui,sans-serif">'
+    +'<div style="width:36px;height:36px;margin:0 auto 12px;border-radius:999px;border:4px solid var(--line,#e4e4e7);border-top-color:var(--ink,#18181b);animation:nokoSpin .8s linear infinite"></div>'
+    +'<div style="font-size:14px;font-weight:700">Baixando arquivo…</div>'
+    +'<div style="font-size:11px;color:var(--muted,#71717a);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(name||'arquivo')+'</div>'
+    +'<div style="display:inline-block;margin-top:12px;background:var(--soft,#f4f4f5);padding:4px 12px;border-radius:999px;font-size:11px;font-weight:600">Aguarde <span id="nokoDlCountdown">'+sec+'</span>s · não feche esta tela</div>'
+    +'</div><style>@keyframes nokoSpin{to{transform:rotate(360deg)}}</style>';
+  document.body.appendChild(ov);
+  let left=sec;const iv=setInterval(()=>{left--;const cd=document.getElementById('nokoDlCountdown');if(cd)cd.textContent=Math.max(0,left);if(left<=0){clearInterval(iv);ov.remove();toast('Download concluído!');}},1000);
+}
 async function saveFile(name,blob){
   const safeName=name||'ficha';
+  showNokoDlPopup(safeName,10);
   const type=(blob&&blob.type)||'application/octet-stream';
   let bridge=null;
   try{bridge=window.fenixAndroid||window.FenixNative||(window.parent&&window.parent!==window&&(window.parent.fenixAndroid||window.parent.FenixNative))||(window.top&&window.top!==window&&window.top.fenixAndroid)||null;}catch(e){}
