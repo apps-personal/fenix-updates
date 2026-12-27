@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>POPs · Vigilância Sanitária — Fênix Estética</title>
+<link rel="icon" type="image/png" href="../../../favicon.png" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { darkMode: 'class' };</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script>
+(function(){
+  try {
+    var t = localStorage.getItem('fenix_theme') || localStorage.getItem('noko_theme') || localStorage.getItem('theme') || 'light';
+    if (t === 'dark') document.documentElement.classList.add('dark');
+    var z = Number(localStorage.getItem('noko_global_zoom') || 100);
+    if (z >= 75 && z <= 125 && z !== 100) document.documentElement.style.zoom = (z/100) + '';
+  } catch(e){}
+})();
+</script>
+<style>
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .a4-sheet {
+    width: 100%;
+    max-width: 794px;
+    background: #ffffff;
+    color: #18181b;
+    border: 1px solid #e4e4e7;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+  }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff !important; color: #000 !important; }
+    .no-print { display: none !important; }
+    .a4-sheet { border: none !important; box-shadow: none !important; max-width: 100% !important; padding: 0 !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+
+<header class="no-print sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/95">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+    <div class="flex min-w-0 items-center gap-2.5">
+      <button type="button" id="btnBackEstetica" onclick="goBack()"
+        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700">
+        <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Estética</span>
+      </button>
+      <div class="min-w-0">
+        <h1 class="truncate text-sm font-extrabold sm:text-base">POP Central · Vigilância Sanitária</h1>
+        <p class="hidden truncate text-[11px] text-zinc-500 sm:block dark:text-zinc-400">Procedimentos Operacionais Padrão alinhados às RDC 15/2012, RDC 222/2018 e RDC 63/2011 (ANVISA).</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" onclick="openNewPop()" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200">
+        <i data-lucide="plus" class="h-3.5 w-3.5"></i><span>Novo POP</span>
+      </button>
+      <button type="button" onclick="toggleTheme()" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800">
+        <i data-lucide="moon" class="h-4 w-4 dark:hidden"></i>
+        <i data-lucide="sun" class="hidden h-4 w-4 dark:block"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="appRoot" class="mx-auto max-w-7xl px-4 py-5"></main>
+
+<div id="toast" class="no-print fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"></div>
+
+<script>
+const STORAGE_KEY = 'noko_pops_v1';
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function uid() { return 'pop_' + Math.random().toString(36).slice(2, 9); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function addYearISO(iso) {
+  const d = new Date((iso || todayISO()) + 'T12:00:00');
+  d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return d && m && y ? `${d}/${m}/${y}` : iso;
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window.__popToastT);
+  window.__popToastT = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function getNativeBridge() {
+  try { if (window.fenixAndroid) return window.fenixAndroid; } catch {}
+  try { if (window.FenixNative) return window.FenixNative; } catch {}
+  try { if (window.parent && window.parent !== window && window.parent.fenixAndroid) return window.parent.fenixAndroid; } catch {}
+  try { if (window.top && window.top !== window && window.top.fenixAndroid) return window.top.fenixAndroid; } catch {}
+  return null;
+}
+function isMobileClient() {
+  try {
+    if (getNativeBridge()) return true;
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return true;
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  } catch { return false; }
+}
+function saveBlobMobileSafe(blob, fileName, mimeType) {
+  const type = mimeType || blob.type || 'application/octet-stream';
+  const bridge = getNativeBridge();
+  if (bridge && typeof bridge.downloadBase64File === 'function') {
+    const fr = new FileReader();
+    fr.onload = () => {
+      try { bridge.downloadBase64File(fileName, type, String(fr.result || '')); toast('PDF salvo em Downloads!'); }
+      catch { toast('Erro ao salvar no celular.'); }
+    };
+    fr.readAsDataURL(blob);
+    return;
+  }
+  if (isMobileClient() && navigator.share && navigator.canShare) {
+    try {
+      const f = new File([blob], fileName, { type });
+      if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: fileName }).catch(() => {}); return; }
+    } catch {}
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fileName; a.rel = 'noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { try { URL.revokeObjectURL(url); a.remove(); } catch {} }, 10000);
+}
+
+function goBack() {
+  if (window.history.length > 1 && document.referrer) {
+    window.history.back();
+  } else {
+    window.location.href = '../index.html';
+  }
+}
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('fenix_theme', dark ? 'dark' : 'light'); } catch {}
+}
+
+function loadClinicBrand() {
+  try {
+    const af = JSON.parse(localStorage.getItem('af-brand') || 'null');
+    if (af && af.clinica && af.clinica !== 'Nome da sua Clínica') {
+      return {
+        clinica: af.clinica,
+        prof: af.prof || 'Responsável Técnico(a)',
+        registro: af.registro || 'Conselho / Registro',
+        endereco: [af.endereco, af.cidade].filter(Boolean).join(' — '),
+        logo: af.logo || '',
+        cnpj: af.cnpj || '',
+      };
+    }
+    const fx = JSON.parse(localStorage.getItem('fenix_estetica_config') || localStorage.getItem('fx_config') || 'null');
+    if (fx) {
+      return {
+        clinica: fx.clinica || fx.clinicName || 'Minha Clínica de Estética',
+        prof: fx.prof || fx.profName || 'Responsável Técnico(a)',
+        registro: fx.registro || 'Conselho / Registro',
+        endereco: [fx.endereco, fx.cidade].filter(Boolean).join(' — '),
+        logo: fx.logo || '',
+        cnpj: fx.cnpj || '',
+      };
+    }
+  } catch {}
+  return { clinica: 'Minha Clínica de Estética', prof: 'Responsável Técnico(a)', registro: 'Conselho / Registro', endereco: '', logo: '', cnpj: '' };
+}
+
+function loadSavedFichasFisicas() {
+  try {
+    const all = JSON.parse(localStorage.getItem('af-docs') || '{}');
+    return Object.values(all).filter(Boolean).map(d => ({
+      id: 'ff:' + d.id,
+      nome: (d.name || 'Ficha Física') + ' (Física)',
+      tipo: 'Física'
+    }));
+  } catch { return []; }
+}
+
+const DEFAULT_POPS = [
+  {
+    codigo: 'POP-001',
+    categoria: 'Biossegurança',
+    titulo: 'Higienização das Mãos e Uso de EPIs',
+    norma: 'RDC ANVISA nº 63/2011 · Nota Técnica GVIMS/GGTES',
+    objetivo: 'Padronizar a técnica correta de higienização das mãos e o uso adequado de Equipamentos de Proteção Individual (EPIs) para prevenção de infecções cruzadas.',
+    abrangencia: 'Todos os profissionais, estagiários e equipe de apoio que atuam nas salas de atendimento.',
+    materiais: 'Sabonete líquido neutro antisséptico, papel-toalha descartável, álcool em gel 70%, luvas de procedimento descartáveis, máscara cirúrgica/PFF2, óculos de proteção, touca e jaleco/avental.',
+    passos: [
+      'Retirar adornos (anéis, pulseiras, relógios) e manter unhas curtas e limpas antes de iniciar os atendimentos.',
+      'Higienizar as mãos com água e sabonete líquido por 40 a 60 segundos (palmas, dorso, espaços interdigitais, polegares, pontas dos dedos e punhos) antes e após cada cliente.',
+      'Utilizar álcool em gel 70% por 20 a 30 segundos entre etapas sem sujidade visível.',
+      'Paramentar-se com touca, máscara, óculos de proteção e luvas descartáveis antes de qualquer contato com mucosas, sangue ou procedimentos invasivos.',
+      'Descartar luvas e máscaras após cada atendimento e higienizar imediatamente as mãos.'
+    ],
+    riscos: 'Dermatite de contato, contaminação cruzada e exposição ocupacional. Em caso de rasgo de luva, interromper o procedimento, higienizar as mãos e trocar imediatamente.',
+    registros: 'Checklist mensal de reposição de sabonete/álcool 70% e lista de treinamento da equipe.',
+    anexos: ['Lista de presença de treinamento em biossegurança']
+  },
+  {
+    codigo: 'POP-002',
+    categoria: 'Biossegurança',
+    titulo: 'Limpeza e Desinfecção de Salas, Macas e Superfícies',
+    norma: 'RDC ANVISA nº 15/2012 · Manual de Limpeza ANVISA',
+    objetivo: 'Garantir a higienização e desinfecção segura de macas, bancadas, refletores, carrinhos auxiliares e pisos entre atendimentos e ao término do expediente.',
+    abrangencia: 'Salas de procedimentos, recepção e sanitários da clínica.',
+    materiais: 'Álcool 70% ou quaternário de amônio regularizado na ANVISA, panos descartáveis/perfex de uso exclusivo por área, luvas de borracha, papel-lençol descartável.',
+    passos: [
+      'Retirar e descartar o papel-lençol utilizado na maca após cada cliente.',
+      'Aplicar o saneante regularizado na ANVISA em pano limpo (nunca borrifar direto em equipamentos eletrônicos).',
+      'Realizar fricção unidirecional em maca, braços, carrinho auxiliar, cabos, lupas e bancada.',
+      'Aguardar o tempo de secagem/ação indicado pelo fabricante do desinfetante.',
+      'Instalar novo papel-lençol descartável e registrar a limpeza diária/terminal na planilha da sala.'
+    ],
+    riscos: 'Não misturar produtos químicos diferentes (ex.: cloro com álcool). Em caso de derramamento de sangue ou fluido orgânico, remover com papel absorvente e desinfetar imediatamente.',
+    registros: 'Planilha diária de limpeza concorrente e semanal de limpeza terminal.',
+    anexos: ['Planilha de Controle de Higienização de Ambientes']
+  },
+  {
+    codigo: 'POP-003',
+    categoria: 'Biossegurança',
+    titulo: 'Processamento de Materiais e Operação da Autoclave',
+    norma: 'RDC ANVISA nº 15/2012',
+    objetivo: 'Estabelecer o fluxo seguro de limpeza prévia, secagem, embalagem, esterilização em autoclave, validação biológica/química e armazenamento de instrumentais reutilizáveis.',
+    abrangencia: 'Área de expurgo/CME e profissionais responsáveis pelo reprocessamento de instrumentais (ou comprovação de uso 100% descartável).',
+    materiais: 'Detergente enzimático, escovas macias, papel grau cirúrgico, seladora, fita indicadora química, indicador biológico, autoclave calibrada e água destilada.',
+    passos: [
+      'Imediatamente após o uso, imergir os instrumentais metálicos em solução de detergente enzimático pelo tempo recomendado pelo fabricante.',
+      'Escovar sob água corrente, enxaguar abundantemente e secar completamente com pano limpo que não solte fiapos.',
+      'Inspecionar integridade e embalar individualmente em papel grau cirúrgico, selando e identificando data de esterilização, validade e responsável.',
+      'Acomodar os pacotes na autoclave sem empilhar excessivamente e executar o ciclo completo conforme manual do fabricante.',
+      'Conferir viragem da fita química em cada ciclo e realizar o teste biológico semanalmente, arquivando todos os laudos.'
+    ],
+    riscos: 'Falha de esterilização invalida todo o lote (reprocessar imediatamente). Nunca utilizar pacotes úmidos, rasgados ou com prazo vencido.',
+    registros: 'Livro/planilha de ciclos da autoclave, laudos de teste biológico e manutenção preventiva.',
+    anexos: ['Planilha de Controle de Autoclave']
+  },
+  {
+    codigo: 'POP-004',
+    categoria: 'Resíduos (PGRSS)',
+    titulo: 'Gerenciamento e Descarte de Resíduos e Perfurocortantes',
+    norma: 'RDC ANVISA nº 222/2018 (PGRSS)',
+    objetivo: 'Padronizar a segregação na fonte, acondicionamento, armazenamento e coleta externa dos resíduos de serviços de saúde (Grupos A, D e E).',
+    abrangencia: 'Todas as salas de atendimento e abrigo temporário de resíduos.',
+    materiais: 'Coletor rígido para perfurocortantes (Grupo E), lixeira com pedal e saco branco leitoso com símbolo infectante (Grupo A), lixeira para lixo comum (Grupo D).',
+    passos: [
+      'Descartar agulhas, lâminas, cânulas, ampolas e vidros quebrados diretamente no coletor rígido (Grupo E) sem reencapar.',
+      'Respeitar o limite máximo de preenchimento de 2/3 (linha pontilhada) da caixa de perfurocortantes.',
+      'Descartar gazes, algodões e luvas contaminados com sangue ou fluidos biológicos no saco branco leitoso (Grupo A).',
+      'Descartar papéis, embalagens secas e resíduos não contaminados no lixo comum (Grupo D).',
+      'Armazenar os resíduos fechados e identificados até a coleta pela empresa terceirizada licenciada, arquivando os MTRs.'
+    ],
+    riscos: 'Proibido reencapar agulhas ou forçar resíduos no coletor rígido. Em caso de acidente perfurocortante, acionar imediatamente o POP-007.',
+    registros: 'Manifestos de Transporte de Resíduos (MTR) e contrato vigente com empresa coletora licenciada.',
+    anexos: ['PGRSS — Plano de Gerenciamento de Resíduos']
+  },
+  {
+    codigo: 'POP-005',
+    categoria: 'Gestão & Produtos',
+    titulo: 'Recebimento, Armazenamento, Lote e Validade de Produtos',
+    norma: 'RDC ANVISA nº 63/2011',
+    objetivo: 'Controlar procedência, registro na ANVISA, integridade das embalagens, temperatura de armazenamento e prazos de validade de cosméticos, saneantes e injetáveis.',
+    abrangencia: 'Estoque, geladeira clínica e salas de procedimento.',
+    materiais: 'Termômetro digital com registro de máxima/mínima (se houver termolábeis), planilhas de controle de lote/validade e notas fiscais.',
+    passos: [
+      'Conferir no recebimento: integridade do lacre, número de registro/notificação ANVISA, lote, data de fabricação e validade.',
+      'Armazenar produtos seguindo o método PVPS (Primeiro que Vence, Primeiro que Sai), longe de luz solar direta e umidade.',
+      'Para produtos termolábeis (ex.: toxina botulínica), manter em geladeira exclusiva entre 2 °C e 8 °C com checagem diária de temperatura.',
+      'Registrar lote e validade dos produtos injetáveis diretamente na ficha clínica da cliente.',
+      'Segregar e identificar produtos vencidos ou alterados para descarte adequado.'
+    ],
+    riscos: 'Nunca utilizar produtos sem rótulo, com embalagem violada ou fora da temperatura recomendada pelo fabricante.',
+    registros: 'Planilha diária de temperatura da geladeira e controle mensal de validade.',
+    anexos: ['Etiquetas de Lote / Registro na Ficha da Cliente']
+  },
+  {
+    codigo: 'POP-006',
+    categoria: 'Gestão & Produtos',
+    titulo: 'Manutenção Preventiva e Calibração de Equipamentos',
+    norma: 'RDC ANVISA nº 63/2011',
+    objetivo: 'Assegurar segurança elétrica, eficácia e conformidade regulatória dos equipamentos estéticos (laser, radiofrequência, ultrassom, autoclave, etc.).',
+    abrangencia: 'Todos os equipamentos eletromédicos e aparelhos estéticos da clínica.',
+    materiais: 'Manual do fabricante, etiquetas de calibração, certificados de assistência técnica autorizada e registro ANVISA.',
+    passos: [
+      'Manter inventário atualizado com marca, modelo, número de série e registro ANVISA de cada aparelho.',
+      'Realizar inspeção visual de cabos, ponteiras e conexões antes do início da jornada diária.',
+      'Executar manutenção preventiva e calibração periódica exclusivamente com assistência técnica autorizada.',
+      'Em caso de falha ou anomalia, retirar o aparelho imediatamente de uso e sinalizar com etiqueta “FORA DE USO”.',
+      'Arquivar todos os laudos e ordens de serviço em pasta específica para fiscalização.'
+    ],
+    riscos: 'Operar equipamentos com calibração vencida ou cabos danificados gera risco de queimadura, choque elétrico e interdição sanitária.',
+    registros: 'Inventário de equipamentos e laudos anuais de manutenção/calibração.',
+    anexos: ['Ficha de Equipamento / Registro de Manutenção']
+  },
+  {
+    codigo: 'POP-007',
+    categoria: 'Biossegurança',
+    titulo: 'Conduta em Acidentes Biológicos e Intercorrências',
+    norma: 'RDC ANVISA nº 63/2011 · NR-32',
+    objetivo: 'Estabelecer ações imediatas em caso de acidente com material perfurocortante/biológico ou intercorrência clínica durante/após atendimento.',
+    abrangencia: 'Toda a equipe da clínica e clientes em atendimento.',
+    materiais: 'Água corrente, sabonete líquido, gaze estéril, kit de primeiros socorros, telefones de emergência e ficha de notificação.',
+    passos: [
+      'Acidente perfurocortante: lavar o local exaustivamente com água corrente e sabonete; não espremer nem aplicar substâncias cáusticas.',
+      'Em contato com mucosas: lavar abundantemente com água ou soro fisiológico.',
+      'Encaminhar o profissional imediatamente ao serviço de saúde de referência para avaliação e emissão de CAT, se aplicável.',
+      'Intercorrência clínica: interromper o procedimento imediatamente, avaliar sinais vitais, seguir conduta de suporte e acionar médico/SAMU (192) se necessário.',
+      'Registrar data, hora, produto/lote, conduta adotada e evolução no prontuário da cliente.'
+    ],
+    riscos: 'O atraso no atendimento após exposição biológica reduz a eficácia das medidas profiláticas.',
+    registros: 'Livro de registro de acidentes/intercorrências e fichas de evolução clínica.',
+    anexos: ['Termo de Ciência e Telefones de Emergência']
+  },
+  {
+    codigo: 'POP-008',
+    categoria: 'Atendimento & Fichas',
+    titulo: 'Fluxo de Atendimento: Anamnese e TCLE',
+    norma: 'RDC ANVISA nº 63/2011',
+    objetivo: 'Garantir que todo atendimento seja precedido de avaliação clínica, preenchimento da Ficha de Anamnese e assinatura do Termo de Consentimento Livre e Esclarecido (TCLE).',
+    abrangencia: 'Recepção e todos os profissionais habilitados.',
+    materiais: 'Ficha de Anamnese (Digital ou Física), Termo de Consentimento (TCLE), orientações pós-procedimento e assinatura digital ou manuscrita.',
+    passos: [
+      'Identificar corretamente a cliente (nome completo, documento, contato e data de nascimento).',
+      'Aplicar a Ficha de Anamnese completa (histórico de saúde, gestação, alergias, medicamentos em uso, procedimentos prévios).',
+      'Avaliar possíveis contraindicações absolutas ou relativas antes de liberar o procedimento.',
+      'Explicar benefícios, riscos, alternativas e cuidados pós-procedimento, colhendo assinatura no TCLE.',
+      'Arquivar ficha, TCLE, fotos autorizadas e registro de lotes no prontuário da cliente.'
+    ],
+    riscos: 'Nunca realizar procedimentos invasivos ou estéticos sem Anamnese atualizada e TCLE assinado.',
+    registros: 'Prontuário individual (digital no sistema ou físico em arquivo restrito).',
+    anexos: ['Anamnese Digital', 'TCLE da Biblioteca de Fichas Físicas']
+  },
+  {
+    codigo: 'POP-009',
+    categoria: 'Procedimentos',
+    titulo: 'Limpeza de Pele Profunda',
+    norma: 'Boas Práticas Estéticas · Biossegurança ANVISA',
+    objetivo: 'Padronizar a execução segura da limpeza de pele profunda com higienização, emoliência, extração asséptica e finalização calmante.',
+    abrangencia: 'Profissionais habilitados em estética facial.',
+    materiais: 'Higienizante, esfoliante, emoliente, gazes estéreis, extrator higienizado/descartável, alta frequência, máscara calmante, fotoprotetor FPS 50+ e EPIs.',
+    passos: [
+      'Confirmar Anamnese atualizada e verificar ausência de infecções ativas ou uso recente de ácidos fortes.',
+      'Realizar higienização e avaliação do tipo/condição de pele sob iluminação adequada.',
+      'Aplicar emoliente e realizar extração com gazes estéreis ou descartáveis, evitando trauma excessivo.',
+      'Realizar antissepsia/alta frequência e aplicar máscara calmante/cicatrizante.',
+      'Finalizar com fotoprotetor e entregar orientações pós-procedimento.'
+    ],
+    riscos: 'Eritema transitório, edema leve ou lesão por extração inadequada. Descartar imediatamente materiais contaminados no Grupo A.',
+    registros: 'Ficha de avaliação facial e evolução de sessão.',
+    anexos: ['Ficha de Avaliação · Limpeza de Pele', 'Orientações Pós-Procedimento']
+  },
+  {
+    codigo: 'POP-010',
+    categoria: 'Procedimentos',
+    titulo: 'Microagulhamento Facial e Corporal',
+    norma: 'RDC 15/2012 · RDC 222/2018 · Boas Práticas',
+    objetivo: 'Garantir segurança asséptica, uso único e descarte correto dos dispositivos de microagulhamento (roller/cartucho estéril).',
+    abrangencia: 'Profissionais legalmente habilitados conforme conselho de classe.',
+    materiais: 'Dispositivo/cartucho estéril de uso único (registro ANVISA), antisséptico cutâneo, ativos estéreis, gazes estéreis, EPIs e coletor perfurocortante (Grupo E).',
+    passos: [
+      'Revisar Anamnese, contraindicações (gestação, infecção ativa, uso de isotretinoína, queloide) e coletar TCLE assinado.',
+      'Apresentar embalagem estéril lacrada à cliente e conferir validade/registro ANVISA.',
+      'Realizar higienização e antissepsia rigorosa da região.',
+      'Executar o microagulhamento respeitando profundidade segura por área anatômica.',
+      'Descartar imediatamente o roller/cartucho usado no coletor rígido (Grupo E) e orientar cuidados pós-procedimento.'
+    ],
+    riscos: 'PROIBIDO reutilizar roller ou cartucho mesmo na mesma cliente. Risco de infecção, hiperpigmentação pós-inflamatória e cicatrizes se não houver antissepsia adequada.',
+    registros: 'Registro do lote/validade do cartucho, profundidade usada e TCLE.',
+    anexos: ['Ficha de Avaliação · Microagulhamento', 'TCLE · Microagulhamento']
+  },
+  {
+    codigo: 'POP-011',
+    categoria: 'Procedimentos',
+    titulo: 'Aplicação de Toxina Botulínica',
+    norma: 'RDC 63/2011 · RDC 222/2018',
+    objetivo: 'Padronizar preparo, rastreabilidade de lote/validade, antissepsia, aplicação e descarte seguro de seringas e agulhas.',
+    abrangencia: 'Exclusivamente profissionais com habilitação legal para procedimentos injetáveis.',
+    materiais: 'Toxina botulínica registrada na ANVISA (armazenada 2–8 °C), soro fisiológico estéril 0,9%, seringas/agulhas estéreis descartáveis, álcool 70%, gazes, EPIs e coletor Grupo E.',
+    passos: [
+      'Conferir Anamnese, ausência de contraindicações (gestação, lactação, doenças neuromusculares) e assinatura do TCLE.',
+      'Realizar registro fotográfico padronizado e demarcação anatômica no Mapa de Aplicação.',
+      'Reconstituir o produto com técnica asséptica, registrando data, hora, diluição, lote e validade.',
+      'Realizar antissepsia da pele e aplicar nos pontos planejados com material 100% descartável.',
+      'Descartar seringas/agulhas no coletor Grupo E e agendar retorno de reavaliação (14–15 dias).'
+    ],
+    riscos: 'Hematoma, cefaleia transitória, assimetria ou ptose palpebral. Em caso de intercorrência, acionar protocolo POP-007.',
+    registros: 'Mapa de Aplicação com unidades (U) por ponto, etiqueta de lote/validade e TCLE.',
+    anexos: ['Mapa de Aplicação', 'Ficha de Toxina Botulínica', 'TCLE · Toxina Botulínica']
+  },
+  {
+    codigo: 'POP-012',
+    categoria: 'Procedimentos',
+    titulo: 'Preenchimento com Ácido Hialurônico & Bioestimuladores',
+    norma: 'RDC 63/2011 · RDC 222/2018',
+    objetivo: 'Padronizar rastreabilidade de produto/lote, antissepsia rigorosa, técnica segura e protocolo de intercorrências para injetáveis.',
+    abrangencia: 'Profissionais legalmente habilitados para injetáveis estéticos.',
+    materiais: 'Preenchedor/bioestimulador com registro ANVISA, cânulas/agulhas estéreis descartáveis, clorexidina/álcool 70%, gazes estéreis, hialuronidase de emergência e EPIs.',
+    passos: [
+      'Validar Anamnese completa, alergias, procedimentos prévios e colher assinatura no TCLE.',
+      'Registrar fotos de avaliação e planejar áreas/volumes no Mapa de Aplicação.',
+      'Conferir lacre, lote e validade na presença da cliente e colar a etiqueta de rastreabilidade no prontuário.',
+      'Executar antissepsia ampla e realizar a aplicação com técnica asséptica e aspiração quando indicada.',
+      'Descartar perfurocortantes no Grupo E, orientar cuidados pós e sinais de alerta.'
+    ],
+    riscos: 'Edema, hematoma, nódulos ou oclusão vascular (emergência!). Manter kit de hialuronidase e protocolo POP-007 imediatamente acessível.',
+    registros: 'Etiqueta de lote/validade, volume injetado (mL) por região, TCLE e fotos.',
+    anexos: ['Ficha de Ácido Hialurônico', 'Mapa de Aplicação', 'TCLE · Preenchimento']
+  }
+];
+
+function loadPops() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch {}
+  const now = todayISO();
+  const brand = loadClinicBrand();
+  const seeded = DEFAULT_POPS.map((p, idx) => ({
+    id: 'seed_' + (idx + 1),
+    ...p,
+    versao: '1.0',
+    status: 'Vigente',
+    emissao: now,
+    revisao: addYearISO(now),
+    elaboradoPor: brand.prof,
+    responsavelTecnico: brand.prof,
+    registro: brand.registro,
+    updatedAt: Date.now()
+  }));
+  savePops(seeded);
+  return seeded;
+}
+function savePops(list) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+}
+
+let state = {
+  pops: loadPops(),
+  view: 'list', // 'list' | 'edit'
+  activeId: null,
+  catFilter: 'Todas',
+  search: '',
+  brand: loadClinicBrand()
+};
+
+function getStatusBadge(pop) {
+  const today = todayISO();
+  if (pop.status === 'Vigente' && pop.revisao && pop.revisao < today) {
+    return { label: 'Revisão vencida', cls: 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' };
+  }
+  if (pop.status === 'Rascunho') {
+    return { label: 'Rascunho', cls: 'border border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' };
+  }
+  return { label: 'Vigente', cls: 'bg-zinc-200 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100' };
+}
+
+function openPop(id) {
+  state.activeId = id;
+  state.view = 'edit';
+  render();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function openNewPop() {
+  const now = todayISO();
+  const num = String(state.pops.length + 1).padStart(3, '0');
+  const p = {
+    id: uid(),
+    codigo: 'POP-' + num,
+    categoria: 'Procedimentos',
+    titulo: 'Novo Procedimento Operacional Padrão',
+    norma: 'RDC ANVISA nº 63/2011',
+    objetivo: '',
+    abrangencia: 'Toda a equipe habilitada da clínica.',
+    materiais: '',
+    passos: ['Descreva o primeiro passo do procedimento.'],
+    riscos: '',
+    registros: '',
+    anexos: [],
+    versao: '1.0',
+    status: 'Rascunho',
+    emissao: now,
+    revisao: addYearISO(now),
+    elaboradoPor: state.brand.prof,
+    responsavelTecnico: state.brand.prof,
+    registro: state.brand.registro,
+    updatedAt: Date.now()
+  };
+  state.pops.unshift(p);
+  savePops(state.pops);
+  openPop(p.id);
+}
+
+function deletePop(id) {
+  if (!confirm('Excluir este POP permanentemente?')) return;
+  state.pops = state.pops.filter(p => p.id !== id);
+  savePops(state.pops);
+  state.view = 'list';
+  state.activeId = null;
+  toast('POP excluído.');
+  render();
+}
+
+function duplicatePop(id) {
+  const src = state.pops.find(p => p.id === id);
+  if (!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = uid();
+  copy.codigo = src.codigo + '-C';
+  copy.titulo = src.titulo + ' (Cópia)';
+  copy.status = 'Rascunho';
+  copy.updatedAt = Date.now();
+  state.pops.unshift(copy);
+  savePops(state.pops);
+  toast('POP duplicado.');
+  openPop(copy.id);
+}
+
+function updateActiveField(field, value) {
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!p) return;
+  p[field] = value;
+  p.updatedAt = Date.now();
+  savePops(state.pops);
+}
+
+function updateStep(idx, value) {
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!p) return;
+  p.passos[idx] = value;
+  p.updatedAt = Date.now();
+  savePops(state.pops);
+}
+function addStep() {
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!p) return;
+  p.passos.push('');
+  savePops(state.pops);
+  render();
+}
+function removeStep(idx) {
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!p) return;
+  p.passos.splice(idx, 1);
+  savePops(state.pops);
+  render();
+}
+function toggleAnexo(nome) {
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!p) return;
+  if (!Array.isArray(p.anexos)) p.anexos = [];
+  const i = p.anexos.indexOf(nome);
+  if (i >= 0) p.anexos.splice(i, 1);
+  else p.anexos.push(nome);
+  savePops(state.pops);
+  render();
+}
+function addCustomAnexo() {
+  const inp = document.getElementById('customAnexoInput');
+  const val = (inp?.value || '').trim();
+  if (!val) return;
+  toggleAnexo(val);
+}
+
+async function downloadPopPdf() {
+  const el = document.getElementById('popA4Print');
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!el || !p) return;
+  toast('Gerando PDF A4…');
+  try {
+    const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const imgData = canvas.toDataURL('image/jpeg', 0.94);
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const pw = 210, ph = 297;
+    const imgH = (canvas.height * pw) / canvas.width;
+    let heightLeft = imgH;
+    let position = 0;
+    pdf.addImage(imgData, 'JPEG', 0, position, pw, imgH);
+    heightLeft -= ph;
+    while (heightLeft > 2) {
+      position = heightLeft - imgH;
+      pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, position, pw, imgH);
+      heightLeft -= ph;
+    }
+    const fname = (p.codigo + '-' + p.titulo).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').slice(0,60) + '.pdf';
+    saveBlobMobileSafe(pdf.output('blob'), fname, 'application/pdf');
+    toast('PDF pronto!');
+  } catch (e) {
+    console.error(e);
+    toast('Não foi possível gerar o PDF. Tente Imprimir.');
+  }
+}
+
+function printPop() {
+  window.print();
+}
+
+function renderList() {
+  const cats = ['Todas', ...new Set(state.pops.map(p => p.categoria))];
+  const q = state.search.trim().toLowerCase();
+  const filtered = state.pops.filter(p => {
+    const okCat = state.catFilter === 'Todas' || p.categoria === state.catFilter;
+    const okQ = !q || (p.codigo + ' ' + p.titulo + ' ' + p.categoria + ' ' + p.norma).toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+
+  const vencidos = state.pops.filter(p => p.status === 'Vigente' && p.revisao && p.revisao < todayISO()).length;
+
+  return `
+    <div class="space-y-5">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Total de POPs</p>
+          <p class="mt-1 text-2xl font-extrabold">${state.pops.length}</p>
+        </div>
+        <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Vigentes</p>
+          <p class="mt-1 text-2xl font-extrabold">${state.pops.filter(p => p.status === 'Vigente').length}</p>
+        </div>
+        <div class="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Revisões Vencidas</p>
+          <p class="mt-1 text-2xl font-extrabold">${vencidos}</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          ${cats.map(c => `
+            <button type="button" onclick="state.catFilter='${esc(c)}';render()"
+              class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${state.catFilter === c ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'}">${esc(c)}</button>
+          `).join('')}
+        </div>
+        <input type="search" value="${esc(state.search)}" oninput="state.search=this.value;render()" placeholder="Buscar código, norma ou título..."
+          class="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-zinc-500 sm:w-72 dark:border-zinc-700 dark:bg-zinc-900" />
+      </div>
+
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        ${filtered.map(p => {
+          const b = getStatusBadge(p);
+          return `
+            <div onclick="openPop('${p.id}')" class="cursor-pointer rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-300">
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-zinc-100 px-2 py-0.5 text-[11px] font-bold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">${esc(p.codigo)}</span>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${b.cls}">${b.label}</span>
+              </div>
+              <h3 class="mt-2.5 text-sm font-bold leading-snug">${esc(p.titulo)}</h3>
+              <p class="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">${esc(p.categoria)} · ${esc(p.norma)}</p>
+              <div class="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 text-[11px] text-zinc-500 dark:border-zinc-800">
+                <span>Rev. ${esc(p.versao)} · Próx.: ${fmtDate(p.revisao)}</span>
+                <span class="font-semibold text-zinc-900 dark:text-zinc-100">Abrir →</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderEdit() {
+  const p = state.pops.find(x => x.id === state.activeId);
+  if (!p) { state.view = 'list'; return renderList(); }
+  const b = state.brand;
+  const savedFichas = loadSavedFichasFisicas();
+  const quickAnexos = ['Anamnese Digital', 'TCLE Assinado', 'Planilha de Controle de Autoclave', 'Planilha de Temperatura', 'Planilha de Higienização Diária', 'MTR — Coleta de Resíduos'];
+
+  return `
+    <div class="space-y-4">
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+        <button type="button" onclick="state.view='list';render()" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800">
+          <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i><span>Lista de POPs</span>
+        </button>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="duplicatePop('${p.id}')" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>Duplicar</span>
+          </button>
+          <button type="button" onclick="printPop()" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200 px-3 text-xs font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+            <i data-lucide="printer" class="h-3.5 w-3.5"></i><span>Imprimir</span>
+          </button>
+          <button type="button" onclick="downloadPopPdf()" class="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i><span>Baixar em PDF</span>
+          </button>
+          <button type="button" onclick="deletePop('${p.id}')" class="inline-flex h-9 items-center justify-center rounded-xl border border-zinc-200 px-2.5 text-xs font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:hover:bg-zinc-800">
+            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid gap-5 lg:grid-cols-[1fr_360px]">
+        <!-- Folha A4 Oficial (Pronta para PDF & Impressão) -->
+        <div id="popA4Print" class="a4-sheet mx-auto rounded-2xl p-6 sm:p-10">
+          <div class="border border-zinc-900">
+            <div class="grid grid-cols-[1fr_180px] border-b border-zinc-900">
+              <div class="flex items-center gap-3 p-4">
+                ${b.logo ? `<img src="${b.logo}" class="h-12 w-12 object-contain" alt="Logo" />` : `<div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-xs font-extrabold text-white">POP</div>`}
+                <div class="min-w-0">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Procedimento Operacional Padrão · ANVISA</p>
+                  <p class="text-sm font-extrabold leading-tight text-zinc-900">${esc(b.clinica)}</p>
+                  ${b.endereco ? `<p class="text-[10px] text-zinc-500">${esc(b.endereco)}</p>` : ''}
+                </div>
+              </div>
+              <div class="border-l border-zinc-900 p-3 text-[11px] leading-snug">
+                <div><b>Código:</b> ${esc(p.codigo)}</div>
+                <div><b>Versão:</b> ${esc(p.versao)}</div>
+                <div><b>Emissão:</b> ${fmtDate(p.emissao)}</div>
+                <div><b>Revisão:</b> ${fmtDate(p.revisao)}</div>
+              </div>
+            </div>
+            <div class="bg-zinc-900 px-4 py-2.5 text-white">
+              <p class="text-[10px] font-semibold uppercase tracking-wider opacity-80">${esc(p.categoria)} · ${esc(p.norma)}</p>
+              <h2 class="text-base font-extrabold">${esc(p.titulo)}</h2>
+            </div>
+          </div>
+
+          <div class="mt-5 space-y-4 text-xs leading-relaxed">
+            <section>
+              <h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">1. Objetivo</h3>
+              <p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.objetivo || '—')}</p>
+            </section>
+            <section>
+              <h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">2. Campo de Aplicação / Abrangência</h3>
+              <p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.abrangencia || '—')}</p>
+            </section>
+            <section>
+              <h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">3. Materiais, Produtos e EPIs Necessários</h3>
+              <p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.materiais || '—')}</p>
+            </section>
+            <section>
+              <h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">4. Descrição Passo a Passo</h3>
+              <ol class="mt-1.5 list-decimal space-y-1.5 pl-5 text-zinc-800">
+                ${(p.passos || []).filter(Boolean).map(s => `<li>${esc(s)}</li>`).join('') || '<li>—</li>'}
+              </ol>
+            </section>
+            <section>
+              <h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">5. Riscos, Contraindicações e Ações em Caso de Intercorrência</h3>
+              <p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.riscos || '—')}</p>
+            </section>
+            <section>
+              <h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">6. Registros e Anexos Vinculados (Fichas / Anamneses)</h3>
+              <p class="mt-1.5 text-zinc-800">${esc(p.registros || '—')}</p>
+              ${(p.anexos && p.anexos.length) ? `<ul class="mt-1.5 list-disc pl-5 text-zinc-700">${p.anexos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+            </section>
+
+            <section class="pt-4">
+              <div class="grid grid-cols-2 gap-6 pt-4 text-center text-[11px]">
+                <div class="border-t border-zinc-900 pt-2">
+                  <p class="font-bold">${esc(p.elaboradoPor || b.prof)}</p>
+                  <p class="text-[10px] text-zinc-500">Elaborado por</p>
+                </div>
+                <div class="border-t border-zinc-900 pt-2">
+                  <p class="font-bold">${esc(p.responsavelTecnico || b.prof)}</p>
+                  <p class="text-[10px] text-zinc-500">Responsável Técnico · ${esc(p.registro || b.registro)}</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Painel de Edição Lateral -->
+        <aside class="no-print space-y-4">
+          <div class="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-500">Dados do POP</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-[11px] font-semibold">Código<input value="${esc(p.codigo)}" oninput="updateActiveField('codigo',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+              <label class="text-[11px] font-semibold">Versão<input value="${esc(p.versao)}" oninput="updateActiveField('versao',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+            </div>
+            <label class="block text-[11px] font-semibold">Título<input value="${esc(p.titulo)}" oninput="updateActiveField('titulo',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-[11px] font-semibold">Categoria<select onchange="updateActiveField('categoria',this.value);render()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+                ${['Biossegurança','Resíduos (PGRSS)','Gestão & Produtos','Atendimento & Fichas','Procedimentos'].map(c => `<option ${p.categoria===c?'selected':''}>${c}</option>`).join('')}
+              </select></label>
+              <label class="text-[11px] font-semibold">Status<select onchange="updateActiveField('status',this.value);render()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">
+                ${['Vigente','Rascunho'].map(s => `<option ${p.status===s?'selected':''}>${s}</option>`).join('')}
+              </select></label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-[11px] font-semibold">Emissão<input type="date" value="${esc(p.emissao)}" oninput="updateActiveField('emissao',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+              <label class="text-[11px] font-semibold">Próxima Revisão<input type="date" value="${esc(p.revisao)}" oninput="updateActiveField('revisao',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+            </div>
+            <label class="block text-[11px] font-semibold">Referência Normativa<input value="${esc(p.norma)}" oninput="updateActiveField('norma',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+            <label class="block text-[11px] font-semibold">Objetivo<textarea rows="2" oninput="updateActiveField('objetivo',this.value);rerenderPreviewOnly()" class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(p.objetivo)}</textarea></label>
+            <label class="block text-[11px] font-semibold">Materiais & EPIs<textarea rows="2" oninput="updateActiveField('materiais',this.value);rerenderPreviewOnly()" class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(p.materiais)}</textarea></label>
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <span class="text-[11px] font-semibold">Passos</span>
+                <button type="button" onclick="addStep()" class="text-[11px] font-bold text-zinc-900 hover:underline dark:text-zinc-100">+ Adicionar passo</button>
+              </div>
+              <div class="space-y-1.5">
+                ${(p.passos || []).map((s, idx) => `
+                  <div class="flex gap-1.5">
+                    <textarea rows="2" oninput="updateStep(${idx},this.value);rerenderPreviewOnly()" class="w-full rounded-lg border border-zinc-200 bg-zinc-50 p-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(s)}</textarea>
+                    <button type="button" onclick="removeStep(${idx})" class="h-8 w-8 shrink-0 rounded-lg border border-zinc-200 text-xs text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700">×</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <label class="block text-[11px] font-semibold">Riscos / Intercorrências<textarea rows="2" oninput="updateActiveField('riscos',this.value);rerenderPreviewOnly()" class="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-xs dark:border-zinc-700 dark:bg-zinc-950">${esc(p.riscos)}</textarea></label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-[11px] font-semibold">Resp. Técnico<input value="${esc(p.responsavelTecnico)}" oninput="updateActiveField('responsavelTecnico',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+              <label class="text-[11px] font-semibold">Registro<input value="${esc(p.registro)}" oninput="updateActiveField('registro',this.value);rerenderPreviewOnly()" class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" /></label>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-200 bg-white p-4 space-y-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-zinc-500">Vincular Fichas & Anexos</h3>
+              <a href="../fichas-fisicas/index.html" class="text-[11px] font-semibold text-zinc-900 underline dark:text-zinc-100">Abrir Fichas</a>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[...quickAnexos, ...savedFichas.map(f => f.nome)].map(nome => {
+                const active = (p.anexos || []).includes(nome);
+                return `<button type="button" onclick="toggleAnexo('${esc(nome).replace(/'/g,"\\'")}')"
+                  class="rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${active ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950' : 'border border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}">${active ? '✓ ' : '+ '}${esc(nome)}</button>`;
+              }).join('')}
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <input id="customAnexoInput" placeholder="Outro anexo/ficha..." class="h-8 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs dark:border-zinc-700 dark:bg-zinc-950" />
+              <button type="button" onclick="addCustomAnexo()" class="h-8 rounded-lg bg-zinc-900 px-3 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-950">Adicionar</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function rerenderPreviewOnly() {
+  const p = state.pops.find(x => x.id === state.activeId);
+  const el = document.getElementById('popA4Print');
+  if (!p || !el) return;
+  const b = state.brand;
+  el.innerHTML = `
+    <div class="border border-zinc-900">
+      <div class="grid grid-cols-[1fr_180px] border-b border-zinc-900">
+        <div class="flex items-center gap-3 p-4">
+          ${b.logo ? `<img src="${b.logo}" class="h-12 w-12 object-contain" alt="Logo" />` : `<div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-xs font-extrabold text-white">POP</div>`}
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Procedimento Operacional Padrão · ANVISA</p>
+            <p class="text-sm font-extrabold leading-tight text-zinc-900">${esc(b.clinica)}</p>
+            ${b.endereco ? `<p class="text-[10px] text-zinc-500">${esc(b.endereco)}</p>` : ''}
+          </div>
+        </div>
+        <div class="border-l border-zinc-900 p-3 text-[11px] leading-snug">
+          <div><b>Código:</b> ${esc(p.codigo)}</div>
+          <div><b>Versão:</b> ${esc(p.versao)}</div>
+          <div><b>Emissão:</b> ${fmtDate(p.emissao)}</div>
+          <div><b>Revisão:</b> ${fmtDate(p.revisao)}</div>
+        </div>
+      </div>
+      <div class="bg-zinc-900 px-4 py-2.5 text-white">
+        <p class="text-[10px] font-semibold uppercase tracking-wider opacity-80">${esc(p.categoria)} · ${esc(p.norma)}</p>
+        <h2 class="text-base font-extrabold">${esc(p.titulo)}</h2>
+      </div>
+    </div>
+    <div class="mt-5 space-y-4 text-xs leading-relaxed">
+      <section><h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">1. Objetivo</h3><p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.objetivo || '—')}</p></section>
+      <section><h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">2. Campo de Aplicação / Abrangência</h3><p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.abrangencia || '—')}</p></section>
+      <section><h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">3. Materiais, Produtos e EPIs Necessários</h3><p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.materiais || '—')}</p></section>
+      <section><h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">4. Descrição Passo a Passo</h3><ol class="mt-1.5 list-decimal space-y-1.5 pl-5 text-zinc-800">${(p.passos || []).filter(Boolean).map(s => `<li>${esc(s)}</li>`).join('') || '<li>—</li>'}</ol></section>
+      <section><h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">5. Riscos, Contraindicações e Ações em Caso de Intercorrência</h3><p class="mt-1.5 whitespace-pre-line text-zinc-800">${esc(p.riscos || '—')}</p></section>
+      <section><h3 class="border-b border-zinc-300 pb-1 text-[11px] font-extrabold uppercase tracking-wider">6. Registros e Anexos Vinculados (Fichas / Anamneses)</h3><p class="mt-1.5 text-zinc-800">${esc(p.registros || '—')}</p>${(p.anexos && p.anexos.length) ? `<ul class="mt-1.5 list-disc pl-5 text-zinc-700">${p.anexos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}</section>
+      <section class="pt-4"><div class="grid grid-cols-2 gap-6 pt-4 text-center text-[11px]"><div class="border-t border-zinc-900 pt-2"><p class="font-bold">${esc(p.elaboradoPor || b.prof)}</p><p class="text-[10px] text-zinc-500">Elaborado por</p></div><div class="border-t border-zinc-900 pt-2"><p class="font-bold">${esc(p.responsavelTecnico || b.prof)}</p><p class="text-[10px] text-zinc-500">Responsável Técnico · ${esc(p.registro || b.registro)}</p></div></div></section>
+    </div>
+  `;
+}
+
+function render() {
+  document.getElementById('appRoot').innerHTML = state.view === 'edit' ? renderEdit() : renderList();
+  if (window.lucide) lucide.createIcons();
+}
+
+render();
+</script>
+</body>
+</html>

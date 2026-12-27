@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.35",
-  "buildNumber": 60,
+  "centralVersion": "0.2.36",
+  "buildNumber": 61,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-27",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Estética v0.1.21 & Noko Bot v0.0.18: downloads reforçados no celular (ponte nativa Android + compartilhamento nativo) para PDFs, imagens, arquivos, vídeos e fichas físicas; links que abrem nova guia no computador agora abrem direto na mesma janela no celular."
+    "Estética v0.1.22: novo módulo POP Central (Vigilância Sanitária / ANVISA) com 12 modelos prontos alinhados às RDC 15/2012, RDC 222/2018 e RDC 63/2011, editor A4, vínculo com Fichas Físicas/Anamneses, controle de revisões e botões separados de Baixar em PDF e Imprimir."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.36",
+      "date": "27/12/2026",
+      "title": "Atualização v0.2.36 Beta — POP Central (Vigilância Sanitária / ANVISA)",
+      "notes": [
+        "Estética v0.1.22: novo módulo POPs (ANVISA) no menu Clínico (nova guia no computador, mesma janela no celular).",
+        "Estética v0.1.22: 12 modelos prontos de POPs obrigatórios (biossegurança, autoclave, resíduos/perfurocortantes, lote/validade, equipamentos, intercorrências, anamnese/TCLE e procedimentos).",
+        "Estética v0.1.22: editor A4 oficial com vínculo direto às Fichas Físicas salvas, controle de revisão vencida e Baixar em PDF / Imprimir separados."
+      ]
+    },
     {
       "version": "0.2.35",
       "date": "27/12/2026",
@@ -562,10 +572,19 @@
   ],
   "apps": {
     "fenix-estetica": {
-      "latestVersion": "0.1.21",
+      "latestVersion": "0.1.22",
       "releaseStage": "Beta",
       "updatedAt": "2026-12-27",
       "versions": [
+        {
+          "version": "0.1.22",
+          "date": "27/12/2026",
+          "title": "Atualização v0.1.22 Beta",
+          "notes": [
+            "Novo módulo POPs (Vigilância Sanitária / ANVISA) no menu Clínico com 12 modelos prontos alinhados às RDC 15/2012, RDC 222/2018 e RDC 63/2011.",
+            "Editor A4 oficial com preenchimento automático da clínica, controle de revisões, vínculo com Fichas Físicas/Anamneses e botões separados de Baixar em PDF (reforçado no celular) e Imprimir."
+          ]
+        },
         {
           "version": "0.1.21",
           "date": "27/12/2026",

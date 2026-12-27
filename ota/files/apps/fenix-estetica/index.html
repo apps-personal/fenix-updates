@@ -271,6 +271,10 @@
               <span class="flex items-center gap-2.5 min-w-0"><i data-lucide="clipboard-list" class="h-4 w-4 shrink-0"></i><span class="nav-label truncate">Formulários</span></span>
               <i data-lucide="external-link" class="nav-label h-3 w-3 shrink-0 opacity-60"></i>
             </button>
+            <button data-nav="pops-guia" class="nav-item flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 font-medium transition">
+              <span class="flex items-center gap-2.5 min-w-0"><i data-lucide="shield-check" class="h-4 w-4 shrink-0"></i><span class="nav-label truncate">POPs (ANVISA)</span></span>
+              <i data-lucide="external-link" class="nav-label h-3 w-3 shrink-0 opacity-60"></i>
+            </button>
           </div>
         </div>
 
@@ -1310,6 +1314,16 @@ function setNav(navId) {
 }
 
 document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.dataset.nav === 'pops-guia') {
+    if (isMobileClient()) {
+      window.location.href = './pops/index.html';
+      return;
+    }
+    window.open('./pops/index.html', '_blank', 'noopener');
+    $('sidebar').classList.add('-translate-x-full');
+    $('mobileBackdrop').classList.add('hidden');
+    return;
+  }
   if (btn.dataset.nav === 'formularios-guia') {
     if (isMobileClient()) {
       state.docTab = 'formularios';
