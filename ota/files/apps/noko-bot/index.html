@@ -54,6 +54,56 @@
     .dark .noko-glow-ring {
       background: radial-gradient(circle, rgba(244,244,245,0.18) 0%, transparent 70%);
     }
+    /* Efeito fluido escuro estilo "gosma" (Gemini image/video generation) */
+    @keyframes goopMoveA {
+      0%, 100% { transform: translate(-18%, -10%) scale(1); border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%; }
+      50% { transform: translate(22%, 14%) scale(1.22); border-radius: 68% 32% 40% 60% / 60% 38% 62% 40%; }
+    }
+    @keyframes goopMoveB {
+      0%, 100% { transform: translate(20%, 12%) scale(1.1); border-radius: 60% 40% 35% 65% / 55% 62% 38% 45%; }
+      50% { transform: translate(-16%, -14%) scale(0.92); border-radius: 38% 62% 65% 35% / 42% 52% 48% 58%; }
+    }
+    @keyframes goopShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .noko-goop-stage {
+      position: relative;
+      overflow: hidden;
+      background: #09090b;
+    }
+    .noko-goop-blob {
+      position: absolute;
+      width: 68%;
+      height: 110%;
+      filter: blur(34px);
+      opacity: 0.78;
+      pointer-events: none;
+    }
+    .noko-goop-a {
+      left: 5%; top: -5%;
+      background: radial-gradient(circle, #3f3f46 0%, #18181b 55%, transparent 78%);
+      animation: goopMoveA 4.6s ease-in-out infinite;
+    }
+    .noko-goop-b {
+      right: 5%; bottom: -8%;
+      background: radial-gradient(circle, #52525b 0%, #27272a 55%, transparent 78%);
+      animation: goopMoveB 5.2s ease-in-out infinite;
+    }
+    .noko-goop-c {
+      left: 26%; top: 10%;
+      width: 48%; height: 80%;
+      background: radial-gradient(circle, rgba(250,204,21,0.22) 0%, rgba(113,113,122,0.18) 55%, transparent 80%);
+      filter: blur(28px);
+      animation: goopMoveA 6.4s ease-in-out infinite reverse;
+      pointer-events: none;
+    }
+    .noko-goop-sheen {
+      position: absolute; inset: 0;
+      background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.08) 50%, transparent 70%);
+      animation: goopShimmer 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="h-screen overflow-hidden bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
@@ -2052,9 +2102,17 @@ ${matched.length ? `- CORRESPONDÊNCIAS EXATAS CITADAS AGORA:\n  ${matched.join(
                   <img src="${existingImg.dataUrl}" alt="${esc(title)}" class="mx-auto max-h-[420px] w-full rounded-xl object-contain" />
                 </div>
               ` : isGen ? `
-                <div class="flex items-center justify-center gap-2 px-4 py-8 text-xs text-zinc-500">
-                  <i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i>
-                  <span>Gerando imagem com Cloudflare AI...</span>
+                <div class="noko-goop-stage flex h-56 flex-col items-center justify-center gap-3 px-4 text-xs text-zinc-200">
+                  <div class="noko-goop-blob noko-goop-a"></div>
+                  <div class="noko-goop-blob noko-goop-b"></div>
+                  <div class="noko-goop-blob noko-goop-c"></div>
+                  <div class="noko-goop-sheen"></div>
+                  <div class="relative z-10 flex flex-col items-center gap-2">
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md">
+                      <i data-lucide="sparkles" class="h-4 w-4 animate-pulse text-white"></i>
+                    </span>
+                    <span class="text-xs font-semibold tracking-tight text-white/95">Criando imagem…</span>
+                  </div>
                 </div>
               ` : `
                 <div class="px-3.5 py-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
