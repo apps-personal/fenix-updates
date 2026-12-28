@@ -1,16 +1,25 @@
 {
-  "centralVersion": "0.2.39",
-  "buildNumber": 64,
+  "centralVersion": "0.2.40",
+  "buildNumber": 65,
   "releaseStage": "Beta",
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-28",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
   "apkUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps.apk",
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Designer v0.0.8: nova interface completa de Editor de Vídeo (9:16 e 16:9) com timeline interativa, corte (trim), velocidade (0.5× a 2×), filtros + brilho/contraste/saturação, textos/logos temporizados, música de fundo com mixer e exportação real em vídeo (.webm) com barra de progresso."
+    "Designer v0.0.9: integração ao vivo com o Blender 5.3 e primeiro objeto 3D de estúdio sem fundo (Mascote Noko 3D) adicionado na biblioteca Objetos."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.40",
+      "date": "28/12/2026",
+      "title": "Atualização v0.2.40 Beta — Mascote Noko 3D (Blender 5.3)",
+      "notes": [
+        "Designer v0.0.9: conexão oficial Blender Lab MCP validada ao vivo no Blender 5.3.1.",
+        "Designer v0.0.9: adicionado Mascote Noko 3D (PNG transparente, iluminação de estúdio) na biblioteca Objetos."
+      ]
+    },
     {
       "version": "0.2.39",
       "date": "27/12/2026",
@@ -853,10 +862,18 @@
       ]
     },
     "noko-designer": {
-      "latestVersion": "0.0.8",
+      "latestVersion": "0.0.9",
       "releaseStage": "Beta",
-      "updatedAt": "2026-12-27",
+      "updatedAt": "2026-12-28",
       "versions": [
+        {
+          "version": "0.0.9",
+          "date": "28/12/2026",
+          "title": "Atualização v0.0.9 Beta",
+          "notes": [
+            "Adicionado o Mascote Noko 3D (renderizado no Blender 5.3 com fundo transparente e iluminação de estúdio) na biblioteca de Objetos do Designer."
+          ]
+        },
         {
           "version": "0.0.8",
           "date": "27/12/2026",
