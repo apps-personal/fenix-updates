@@ -1,11 +1,11 @@
 {
-  "centralVersion": "0.2.40",
-  "buildNumber": 65,
+  "centralVersion": "0.2.41",
+  "buildNumber": 66,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-28",
-  "title": "Atualização v0.2.40 Beta — Mascote Noko 3D (Blender 5.3)",
+  "title": "Atualização v0.2.41 Beta — Noko 3D Animado, Partículas & Figurinhas no Chat",
   "notes": [
-    "Designer v0.0.9: integração ao vivo com o Blender 5.3 e primeiro objeto 3D de estúdio sem fundo (Mascote Noko 3D) adicionado na biblioteca Objetos."
+    "Noko Bot v0.0.20, Estética v0.1.24 & Chat v0.0.9: avatar Noko 3D flutuando e piscando no carregamento/tela inicial, fundo dinâmico de partículas brilhantes (claro/escuro) e barra rápida de reações e figurinhas no Chat."
   ],
   "baseUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/files/",
   "files": [
@@ -19,19 +19,19 @@
     },
     {
       "path": "version.json",
-      "size": 70084
+      "size": 70667
     },
     {
       "path": "assets/app.css",
-      "size": 180559
+      "size": 181692
     },
     {
       "path": "assets/app.js",
-      "size": 1238285
+      "size": 1238784
     },
     {
       "path": "apps/fenix-chat/index.html",
-      "size": 143806
+      "size": 147306
     },
     {
       "path": "apps/fenix-chat/sw.js",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/fenix-estetica/index.html",
-      "size": 448672
+      "size": 448923
     },
     {
       "path": "apps/fenix-estetica/anamnese/index.html",
@@ -151,7 +151,7 @@
     },
     {
       "path": "apps/noko-bot/index.html",
-      "size": 307084
+      "size": 309750
     },
     {
       "path": "apps/noko-bot/fichas-knowledge.json",

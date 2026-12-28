@@ -1,6 +1,6 @@
 {
-  "centralVersion": "0.2.40",
-  "buildNumber": 65,
+  "centralVersion": "0.2.41",
+  "buildNumber": 66,
   "releaseStage": "Beta",
   "updatedAt": "2026-12-28",
   "otaManifestUrl": "https://raw.githubusercontent.com/apps-personal/fenix-updates/main/ota/manifest.json",
@@ -8,9 +8,19 @@
   "exeUrl": "https://github.com/apps-personal/central-de-apps/raw/main/public/downloads/Central-de-Apps-Setup.exe",
   "downloadPageUrl": "https://github.com/apps-personal/central-de-apps",
   "notes": [
-    "Designer v0.0.9: integração ao vivo com o Blender 5.3 e primeiro objeto 3D de estúdio sem fundo (Mascote Noko 3D) adicionado na biblioteca Objetos."
+    "Noko Bot v0.0.20, Estética v0.1.24 & Chat v0.0.9: avatar Noko 3D flutuando e piscando no carregamento/tela inicial, fundo dinâmico de partículas brilhantes (claro/escuro) e barra rápida de reações e figurinhas no Chat."
   ],
   "centralVersions": [
+    {
+      "version": "0.2.41",
+      "date": "28/12/2026",
+      "title": "Atualização v0.2.41 Beta — Noko 3D Animado, Partículas & Figurinhas no Chat",
+      "notes": [
+        "Noko Bot v0.0.20: avatar Noko 3D (Blender 5.3) flutuando e piscando na tela inicial + fundo de partículas dinâmicas claro/escuro.",
+        "Estética v0.1.24: tela de carregamento animada com o Noko 3D piscando.",
+        "Fênix Chat v0.0.9: barra rápida de reações e figurinhas (incluindo Noko 3D)."
+      ]
+    },
     {
       "version": "0.2.40",
       "date": "28/12/2026",
