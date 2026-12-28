@@ -38,20 +38,16 @@
     .smart-ui-body ul { list-style: disc; padding-left: 1.15rem; margin-top: 0.35rem; }
     .smart-ui-body li + li { margin-top: 0.2rem; }
     @keyframes nokoFloat {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-7px) scale(1.03); }
-    }
-    @keyframes nokoBlink {
-      0%, 44%, 48%, 100% { transform: scaleY(1); }
-      46% { transform: scaleY(0.12); }
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
     }
     @keyframes nokoSparkle {
       0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
-      50% { transform: scale(1.22) rotate(16deg); opacity: 1; }
+      50% { transform: scale(1.2) rotate(14deg); opacity: 1; }
     }
-    .noko-3d-float { animation: nokoFloat 3.6s ease-in-out infinite; }
-    .noko-3d-blink { animation: nokoBlink 4.2s ease-in-out infinite; transform-origin: center 56%; }
-    .noko-sparkle-anim { animation: nokoSparkle 2.4s ease-in-out infinite; }
+    .noko-3d-float { animation: nokoFloat 3.8s ease-in-out infinite; }
+    .noko-3d-blink { animation: none; }
+    .noko-sparkle-anim { animation: nokoSparkle 2.6s ease-in-out infinite; }
     .noko-glow-ring {
       background: radial-gradient(circle, rgba(161,161,170,0.22) 0%, transparent 70%);
     }
